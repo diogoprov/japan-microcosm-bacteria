@@ -30,12 +30,15 @@ beta <- conv(post$Beta, "Beta")
 om <- post$Omega[[1]]
 keep <- sample(ncol(om[[1]]), min(1000, ncol(om[[1]])))
 omega <- conv(as.mcmc.list(lapply(om, \(x) x[, keep])), "Omega (1000 random pairs)")
+# Spatial scale of each latent factor; constant (non-varying) factors give NaN.
+alpha <- conv(post$Alpha[[1]], "Alpha (spatial scale per factor)")
 
-summ <- bind_rows(beta, omega) |>
+summ <- bind_rows(beta, omega, alpha) |>
   group_by(parameter) |>
   summarise(n = n(),
-            rhat_median = median(rhat), rhat_q95 = quantile(rhat, 0.95),
-            rhat_max = max(rhat), prop_rhat_gt_1.1 = mean(rhat > 1.1),
+            n_nan = sum(is.na(rhat)),
+            rhat_median = median(rhat, na.rm = TRUE), rhat_q95 = quantile(rhat, 0.95, na.rm = TRUE),
+            rhat_max = max(rhat, na.rm = TRUE), prop_rhat_gt_1.1 = mean(rhat > 1.1, na.rm = TRUE),
             ess_median = median(ess), ess_q05 = quantile(ess, 0.05),
             ess_min = min(ess), .groups = "drop")
 
@@ -60,7 +63,7 @@ priors <- tibble(
 
 write_csv(summ, file.path(out_dir, paste0(stub, "_convergence.csv")))
 write_csv(fit_df, file.path(out_dir, paste0(stub, "_fit_by_otu.csv")))
-saveRDS(list(convergence = summ, beta = beta, omega = omega, n_factors = n_factors,
+saveRDS(list(convergence = summ, beta = beta, omega = omega, alpha = alpha, n_factors = n_factors,
              fit = fit_df, fit_summary = fit_summ, priors = priors),
         file.path(out_dir, paste0(stub, "_diagnostics.rds")))
 
