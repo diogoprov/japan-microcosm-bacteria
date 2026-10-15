@@ -318,3 +318,38 @@ fixos do M2 e efeito latente espacial por amostra (paisagens separadas em
   convergidas, só para checar o funcionamento): paisagem 0,49; seed 0,07;
   presas 0,06; *Didinium* 0,01; borda 0,02; espaço latente 0,35. **Não
   interpretar.**
+
+## 14. Hmsc M2 (R-PA) — diagnósticos da rodada de produção (2026-10-15)
+
+`analysis/09_hmsc_fit.R`: 4 cadeias, transient 2500, 250 amostras, thin 10.
+Levou 56,5 min. Diagnósticos em `analysis/10_hmsc_diagnostics.R`.
+
+| Parâmetros | n | R-hat mediano | R-hat máx. | % R-hat > 1,1 | ESS mín. |
+|---|---|---|---|---|---|
+| Beta (efeitos fixos) | 4194 | 1,02 | 1,51 | 4,8% | 76 |
+| Omega (1000 pares sorteados) | 1000 | 1,02 | 2,03 | 11,9% | 46 |
+| **Alpha (escala espacial dos fatores)** | 6 | **4,6–5,9** | — | — | **12–22** |
+
+### Beta por covariável
+
+- **Bem convergidos:** *Didinium*, borda e *Colpidium* (R-hat máx. ≤ 1,13).
+- **Pior convergência:** seed (10,5% > 1,1), a dummy High_3 (17,6%), o
+  intercepto e *Paramecium*.
+
+### Outros resultados
+
+- **Fatores latentes:** 6 nas 4 cadeias.
+- **Ajuste explicativo** (dentro da amostra; inflado pelos fatores latentes):
+  AUC mediano 0,90 (0,81–0,98); R² de Tjur mediano 0,41 (0,22–0,66).
+
+**Conclusão: NÃO convergiu.** O componente espacial (Alpha) está longe de
+convergir, e esse é justamente o componente que entra na partição
+"espaço". A partição de variância e as associações não devem ser
+interpretadas.
+
+### Opções de correção
+
+1. Aumentar `thin` para 100: o tempo vai a ~9–10 h, rodando de madrugada com
+   `nohup`.
+2. Limitar o número de fatores latentes (`nfMax = 3`) para melhorar a mistura.
+3. Combinar 1 e 2.
