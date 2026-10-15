@@ -268,3 +268,37 @@ componentes), 176 MEMs (44 por paisagem), `sampling = 1000`, CPU.
 3. Rodar o `anova()` só no modelo final de cada conjunto de resposta, com
    estabilidade entre seeds avaliada nos coeficientes e na loss, não em
    repetições do `anova()`.
+
+## 12. Teste com espaço reduzido e decisão (2026-10-15)
+
+Script `analysis/07_sjsdm_spatial_test.R`: R-PA com 15 MEMs por paisagem
+(60 colunas), `lambda` espacial = 0,1 e 300 iterações; `anova()` com 500
+samples (73 min).
+
+Critérios: log-verossimilhanças ordenadas Null ≤ submodelos ≤ Saturated, o
+modelo completo ajustando melhor que cada submodelo aninhado, e frações de
+McFadden entre 0 e 1. **Resultado: FALHOU.**
+
+| Modelo | log-verossimilhança | R² McFadden |
+|---|---|---|
+| Null | −78 940 | 0 |
+| Só ambiente (A) | −76 113 | 0,036 |
+| Só associações (B) | −58 254 | 0,262 |
+| Só espaço (S) | −79 874 | −0,012 |
+| Completo | −60 395 | 0,235 |
+| Saturated | −63 466 | — |
+| Compartilhada A+B+S | — | −0,302 |
+
+- O "saturado" ajustou pior que o completo.
+- O submodelo só de associações ajustou melhor que o completo.
+- O espaço ficou abaixo do modelo nulo.
+
+Esses problemas aparecem também com o bloco espacial reduzido. A partição por
+reajuste de submodelos do `anova()` não é confiável para estes dados, então o
+problema não é só o número de MEMs.
+
+**Decisão:** migrar a estrutura interna para **Hmsc**. O espaço entra como
+efeito latente por sítio, com as paisagens separadas no espaço de coordenadas,
+e a partição de variância vem do preditor linear (`computeVariancePartitioning`).
+O sjSDM fica só como referência; o tempo do piloto do Hmsc está em
+`analysis/08_hmsc_pilot.R`.
