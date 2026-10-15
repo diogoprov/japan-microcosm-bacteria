@@ -302,3 +302,19 @@ efeito latente por sítio, com as paisagens separadas no espaço de coordenadas,
 e a partição de variância vem do preditor linear (`computeVariancePartitioning`).
 O sjSDM fica só como referência; o tempo do piloto do Hmsc está em
 `analysis/08_hmsc_pilot.R`.
+
+## 13. Piloto Hmsc (2026-10-15)
+
+`analysis/08_hmsc_pilot.R`: R-PA (466 OTUs × 290 sítios), probit, efeitos
+fixos do M2 e efeito latente espacial por amostra (paisagens separadas em
+100 unidades de coordenada). Rodada curta: 2 cadeias × 100 iterações.
+
+- **Tempo:** 34 s no total, 0,34 s/iteração. A projeção para 5000 iterações
+  por cadeia (cadeias em paralelo) é de ~0,5 h. O número de fatores latentes
+  ainda estava em 5 no fim do piloto; se ele crescer numa rodada longa, o
+  tempo aumenta. Espero 0,5–2 h por modelo.
+- **Partição de variância:** `computeVariancePartitioning` rodou em 1,4 s, e
+  as frações somam 1 em todos os OTUs. Os valores do piloto (cadeias não
+  convergidas, só para checar o funcionamento): paisagem 0,49; seed 0,07;
+  presas 0,06; *Didinium* 0,01; borda 0,02; espaço latente 0,35. **Não
+  interpretar.**
