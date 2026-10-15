@@ -1,0 +1,541 @@
+---
+title: "Phase 0 — Data curation and QC"
+subtitle: "Bacterial communities in protist microcosm landscapes (week 6)"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    embed-resources: true
+    code-fold: true
+    fig-width: 8
+    fig-height: 5
+execute:
+  warning: false
+  message: false
+knitr:
+  opts_knit:
+    root.dir: ".."
+params:
+  min_depth: 2000
+  n_rarefy: 20
+---
+
+```{r setup}
+suppressPackageStartupMessages({
+  library(tidyverse)
+  library(vegan)
+})
+source("R/functions.R")
+theme_set(theme_bw(base_size = 11))
+set.seed(20261015)
+
+counts_all <- readRDS("data/derived/otu_counts_all.rds")
+counts <- readRDS("data/derived/otu_counts_prokaryote.rds")
+tax <- read_csv("data/derived/taxonomy.csv", show_col_types = FALSE)
+samples <- read_csv("data/derived/samples.csv", show_col_types = FALSE) |>
+  mutate(disturbance = factor(disturbance, c("No", "High")),
+         landscape = factor(landscape),
+         land_id = factor(land_id, c("No_2", "No_3", "High_2", "High_3")))
+patches <- read_csv("data/derived/patches_all400.csv", show_col_types = FALSE) |>
+  mutate(land_id = factor(paste(disturbance, landscape, sep = "_"),
+                          c("No_2", "No_3", "High_2", "High_3")))
+stopifnot(identical(samples$sample_id, colnames(counts)))
+min_depth <- params$min_depth
+```
+
+# Summary
+
+Raw files were copied unchanged and read-only into `data/raw/`; the original
+Dropbox folders were left untouched. `analysis/01_curation.R` builds every
+derived object in `data/derived/`. This report checks integrity, sampling
+coverage, taxonomic filtering, sequencing depth and how sensitive
+beta-diversity is to the normalisation choice. **No ecological model is fitted
+here.**
+
+```{r summary-numbers}
+n_keep <- sum(samples$depth_prok >= min_depth)
+tibble(
+  item = c("Patches in the design (4 landscapes x 100)",
+           "Samples in OTU table", "Samples with 0 reads",
+           paste0("Samples with >= ", min_depth, " prokaryotic reads"),
+           "OTUs (all)", "Prokaryotic OTUs retained",
+           "Chloroplast OTUs (set aside)", "Mitochondrial OTUs (set aside)"),
+  value = c(nrow(patches), ncol(counts_all), sum(samples$depth == 0), n_keep,
+            nrow(counts_all), nrow(counts), sum(tax$otu_class == "chloroplast"),
+            sum(tax$otu_class == "mitochondria"))
+) |> knitr::kable()
+```
+
+# 1. Integrity checks
+
+* **Sample IDs.** IDs follow `<Disturbance><Landscape>-<X>-<Y>`. One sample was
+  labelled with a lower-case `n3`, which was corrected to `N3`. After the fix all
+  352 IDs are unique and every one matches a patch in the week-6 protist file.
+* **Masterfile vs. week-6 protist file.** Week-6 *Paramecium* and *Colpidium*
+  counts in `masterfile.xlsx` match `protists_week6.csv` exactly for all 400
+  patches, and `E = 1` corresponds to seed patches in every case (enforced by
+  `stopifnot()` in the curation script).
+* **Duplicated files.** The OTU table and SILVA taxonomy in `a place to start!/`
+  are byte-identical (same MD5) to the ones in `bacteria data/`.
+
+## Definition of "Didinium present"
+
+The JAE week-6 file has a `Didinium` presence column. It does not match the
+week-6 counts of active *Didinium* plus cysts in the masterfile perfectly:
+
+```{r didinium-def}
+patches |>
+  count(land_id, didinium_jae, didinium_w6) |>
+  pivot_wider(names_from = didinium_w6, values_from = n, values_fill = 0,
+              names_prefix = "count_w6_") |>
+  knitr::kable(caption = "JAE presence flag vs. week-6 counts (active + cysts > 0)")
+
+patches |>
+  filter(didinium_jae, !didinium_w6) |>
+  count(land_id, didinium_w5, didinium_ever) |>
+  knitr::kable(caption = "Patches flagged 'present' in the JAE file with zero week-6 counts")
+```
+
+**Resolved with the JAE analysis files.** `didinium.all.csv` is the
+*Didinium* matrix that `supplementary_script_GFL.Rnw` feeds into `varpart()`.
+It holds weekly presence/absence for weeks 3–6, and its week-6 column is
+identical to the JAE flag for all 400 patches. The flag behaves as an
+**established predator population**: a patch is "present" if *Didinium*
+(active or cyst) was observed in any week since week 3 and no later disturbance
+reset the patch. This matches the paper's statement that patches with cysts
+are permanent predator populations. A carry-forward rule reproduces the flag
+in 392 of 400 patches; the 8 exceptions are presumably manual corrections.
+
+```{r didinium-rule}
+cnt <- \(w) (coalesce(patches[[paste0("didi_w", w)]], 0) +
+               coalesce(patches[[paste0("cyst_w", w)]], 0)) > 0
+dist_wk <- \(w) {
+  m <- map_dfr(2:3, \(r) {
+    d <- readxl::read_excel("data/raw/masterfile.xlsx", sheet = paste0("Landscape_", r))
+    tibble(landscape = r, x = d[[1]], y = d[[2]], hit = d[[paste0("H_dist_wk", w)]])
+  })
+  patches |> left_join(m, by = c("landscape", "x", "y")) |>
+    transmute(hit = disturbance == "High" & coalesce(hit == 1, FALSE)) |> pull(hit)
+}
+rule <- cnt(3)
+for (w in 4:6) rule <- cnt(w) | (rule & !dist_wk(w - 1))
+patches |>
+  mutate(rule = rule) |>
+  count(land_id, jae_flag = didinium_est_w6, carry_forward_rule = rule) |>
+  knitr::kable(caption = "JAE week-6 flag vs. carry-forward rule (observed since wk 3, reset by disturbance)")
+```
+
+**Decision:** `didinium_jae` (= `didinium_est_w6`) is the primary predator
+variable. It keeps continuity with the JAE paper and is ecologically sensible,
+because cysts are not always detected in a 100 µL subsample. The weekly flags
+(`didinium_est_w3`–`w6`) are kept for the legacy analyses (Phase 4).
+`didinium_w6` (raw week-6 counts) is kept as a sensitivity check.
+
+## Inoculation codes
+
+The paper says one-third of patches were inoculated with each prey and
+one-third were left empty. The table cross-tabulates `Inoc_sp` with prey
+occupancy at week 2:
+
+```{r inoc}
+patches |>
+  mutate(wk2 = case_when(para_w2 > 0 & colp_w2 > 0 ~ "both",
+                         para_w2 > 0 ~ "Paramecium only",
+                         colp_w2 > 0 ~ "Colpidium only",
+                         TRUE ~ "empty")) |>
+  count(inoc_sp_code, wk2) |>
+  pivot_wider(names_from = wk2, values_from = n, values_fill = 0) |>
+  knitr::kable()
+```
+
+The pattern suggests **1 = *Paramecium*, 2 = *Colpidium*, 3 = empty**, with
+*Paramecium* quickly colonising empty patches by dispersal. This mapping is
+**inferred, not documented**. In landscape 2, the no-disturbance landscape has
+its own *Didinium* inoculation column (`Inoc_D_N`), which I used for N2. That
+interpretation also needs confirmation.
+
+## Patch age (disturbance history)
+
+Patch age is the number of weeks since a patch was last defaunated
+(disturbances in weeks 2–5; sampling in week 6). Undisturbed patches get 6.
+
+```{r age}
+samples |>
+  count(land_id, patch_age) |>
+  pivot_wider(names_from = patch_age, values_from = n, values_fill = 0,
+              names_prefix = "age_") |>
+  knitr::kable(caption = "Sequenced samples by patch age (weeks)")
+```
+
+Patch age varies only in the High landscapes. In the No landscapes it is
+constant, so it cannot be estimated there and is perfectly confounded with the
+disturbance treatment.
+
+## Sample provenance (extraction protocol and 2014 pilot)
+
+According to the extraction protocol (`protocol_for_bacteria_samples_GFL.docx`,
+G. Livingston, summer 2014):
+
+* Each sample is the full volume of one microcosm, frozen at −20 °C in a
+  15 mL tube. Tubes were stored in one bag per landscape and labelled only
+  `x.y` within each bag.
+* Bacteria were pelleted (10,000 g, 30 min, 6–8 tubes per run, over several
+  days). DNA was extracted with the Qiagen DNeasy Blood & Tissue kit
+  (Gram-positive pre-treatment), and 65 µL per sample was shipped to Sweden
+  for sequencing.
+* Ten whole samples each from N3 and H3 had already been used for the 2014
+  pilot, and two H3 samples were spilled. That left 378 tubes for extraction:
+  N2 = 100, H2 = 100, N3 = 90, H3 = 88.
+
+```{r provenance}
+pil <- patches |> filter(pilot_2014)
+samples |> count(land_id, name = "in_otu_table") |>
+  left_join(tibble(land_id = factor(c("No_2", "No_3", "High_2", "High_3")),
+                   tubes_extracted = c(100, 90, 100, 88)), by = "land_id") |>
+  left_join(patches |> filter(!sequenced) |> count(land_id, pilot_2014) |>
+              pivot_wider(names_from = pilot_2014, values_from = n, values_fill = 0,
+                          names_prefix = "missing_pilot_"), by = "land_id") |>
+  knitr::kable(caption = "Sample accounting per landscape")
+
+samples |> filter(pilot_2014) |> select(sample_id, depth_prok) |>
+  knitr::kable(caption = "Pilot patches that ALSO appear in the full OTU table")
+```
+
+* The 2014 pilot key (`number_key_japan.xlsx`) lists 20 patches. Their
+  *Paramecium*, *Colpidium* and chlorophyll values match the week-6 data
+  exactly, which confirms that the labels mean `x.y` and that the pilot came
+  from week 6.
+* 18 of these 20 patches are missing from the full OTU table, as expected.
+* **Two (H3-10-1 and H3-2-3) are present in both.** That should be impossible
+  if the whole tube went to the pilot, so these two samples may be mislabelled.
+  They are flagged (`pilot_2014`) and should be excluded in a sensitivity
+  analysis.
+* Excluding the pilot and spilled tubes, the samples lost between extraction
+  and the OTU table are 3 (N2), 15 (N3), 0 (H2) and 10 (H3): 12 non-pilot
+  patches are missing in H3, minus the 2 spilled. On top of these come the
+  samples with zero or very few reads.
+* **The pilot OTU table cannot be merged** with the full dataset. It uses a
+  different OTU numbering (`OTU_0`, `OTU_1`, …), its rows are named only by
+  category (`Colpidium.1`, `Seed.2`, …), and there is no key linking them to
+  patches. The two sample-number columns in the key also disagree with each
+  other.
+
+**What the project folder does not contain:** raw reads (FASTQ),
+representative OTU sequences (FASTA), the primer/region and the clustering
+pipeline. Without the sequences, the dominant *Legionella*-like OTUs cannot be
+placed phylogenetically and the data cannot be reprocessed into ASVs. The only
+other known source is the 2014 email attachment `Sequences_george.zip`, which
+refers to the pilot. The Methods section will have to describe the pipeline
+from what the file names imply (`r1.5`, `sid_95`: OTU clustering and SILVA
+assignment at 95% identity), or the sequencing lab will have to be asked.
+
+# 2. Sampling coverage and missingness
+
+```{r map-depth, fig.height=6.5}
+grid <- patches |>
+  select(land_id, x, y, patch_id, seed) |>
+  left_join(select(samples, patch_id, depth_prok), by = "patch_id") |>
+  mutate(status = case_when(is.na(depth_prok) ~ "not sequenced",
+                            depth_prok == 0 ~ "0 reads",
+                            depth_prok < min_depth ~ paste0("< ", min_depth, " reads"),
+                            TRUE ~ "retained"),
+         status = factor(status, c("retained", paste0("< ", min_depth, " reads"),
+                                   "0 reads", "not sequenced")))
+ggplot(grid, aes(x, y, fill = status)) +
+  geom_tile(colour = "white") +
+  geom_point(data = filter(grid, seed), shape = 1, size = 1.2, colour = "grey20") +
+  facet_wrap(~land_id) +
+  scale_fill_manual(values = c("#4C9F70", "#F2B134", "#D1495B", "grey75")) +
+  scale_x_continuous(breaks = 1:10) + scale_y_continuous(breaks = 1:10) +
+  coord_equal() +
+  labs(fill = NULL, caption = "Open circles = seed patches")
+```
+
+Failed and low-depth samples are **clustered along lattice rows (x), not
+columns (y)**. Rows with 80–100% losses include x = 2 and x = 10 in N2,
+x = 10 in H2 and x = 6 in N3; rows x = 3–4 in H3 lost about 60%. Columns show
+no comparable pattern (see the figure below). That looks like a processing
+batch, such as samples extracted or loaded by row, rather than biology. Losses
+are not associated with seed, *Didinium*, prey abundance or patch age (GLMs
+below), so missingness looks ignorable with respect to the biological
+covariates. It is still spatially structured, so it matters for the spatial
+analyses: MEMs on an incomplete lattice can pick it up.
+
+```{r missing-model}
+fail_df <- grid |>
+  left_join(select(patches, patch_id, didinium_jae, patch_age, paramecium,
+                   colpidium), by = "patch_id") |>
+  mutate(fail = status != "retained")
+fit_fail <- glm(fail ~ land_id + seed + didinium_jae + log1p(paramecium) +
+                  log1p(colpidium), family = binomial, data = fail_df)
+broom::tidy(fit_fail) |> mutate(across(where(is.numeric), \(v) round(v, 3))) |>
+  knitr::kable(caption = "Probability of a sample being lost/low-depth (logistic GLM)")
+
+fit_age <- glm(fail ~ landscape + factor(patch_age == 6), family = binomial,
+               data = filter(fail_df, str_detect(land_id, "High")) |>
+                 mutate(landscape = str_sub(land_id, -1)))
+broom::tidy(fit_age) |> mutate(across(where(is.numeric), \(v) round(v, 3))) |>
+  knitr::kable(caption = "High landscapes only: failure vs. undisturbed (age 6) patches")
+```
+
+```{r fail-by-row}
+fail_df |>
+  group_by(land_id, x) |>
+  summarise(prop_fail = mean(fail), .groups = "drop") |>
+  ggplot(aes(factor(x), prop_fail)) + geom_col() + facet_wrap(~land_id) +
+  labs(x = "Lattice row (x)", y = "Proportion lost or < threshold")
+```
+
+# 3. Taxonomic filtering
+
+```{r tax-table}
+tax |>
+  count(otu_class, silva_domain, rdp_domain) |>
+  knitr::kable(caption = "OTU classes (SILVA at 95% identity vs. RDP classifier)")
+```
+
+* **No eukaryotic OTUs** are present in this table, unlike the 2014 pilot
+  (20 samples) where George mentioned OTUs matching *Colpidium* and
+  *Paramecium*. A read-based check of the protist counts is therefore not
+  possible.
+* **42 OTUs** are "Unclassified" in SILVA (no hit at ≥ 95% identity). RDP
+  assigns 14 of them to chloroplast (removed) and 28 to Bacteria (kept). The
+  28 include the most abundant OTUs: a group of OTUs assigned to *Legionella*
+  at low genus-level confidence (0.55–0.82). Together the top five make up a
+  median of about 30% of the reads per sample.
+  - **Interpretation, not tested:** they may be Legionellales lineages
+    associated with ciliates (symbionts or bacteria resistant to digestion).
+    Descriptively, their share is higher in patches with *Didinium*
+    (median 0.40 vs. 0.28) and does not correlate with *Paramecium* or
+    *Colpidium* counts (Spearman ρ ≈ 0.01).
+  - These OTUs deserve their own phylogenetic placement once the sequences
+    (FASTA) are recovered.
+
+```{r unclassified}
+tax |>
+  filter(silva_domain == "Unclassified", otu_class == "prokaryote") |>
+  mutate(reads = rowSums(counts_all[otu, ])) |>
+  arrange(desc(reads)) |>
+  select(otu, reads, rdp_phylum, rdp_phylum_conf, rdp_genus, rdp_genus_conf) |>
+  head(15) |>
+  knitr::kable(caption = "Top SILVA-unclassified OTUs")
+```
+
+## Chloroplast reads as an internal validation
+
+Seedless patches received *Chlamydomonas* stock and were illuminated, so
+chloroplast 16S should be more common there and should track chlorophyll
+fluorescence.
+
+```{r chloro, fig.height=4}
+chl <- samples |>
+  filter(depth > 0) |>
+  mutate(chloro_prop = depth_chloro / depth)
+p1 <- ggplot(chl, aes(resource, chloro_prop)) +
+  geom_boxplot(outlier.shape = NA) + geom_jitter(width = .15, alpha = .4, size = .8) +
+  facet_wrap(~land_id, nrow = 1) + scale_y_sqrt() +
+  labs(x = NULL, y = "Chloroplast read proportion (sqrt)")
+p1
+cor.test(chl$chloro_prop, chl$chla_w6, method = "spearman", exact = FALSE) |>
+  broom::tidy() |> select(estimate, p.value) |>
+  knitr::kable(caption = "Spearman correlation: chloroplast proportion vs. week-6 chlorophyll")
+```
+
+This works as expected. Chloroplast reads are more common in seedless patches
+(median proportion 0.029 vs. 0.016 in seed patches) and correlate positively
+with chlorophyll (ρ ≈ 0.29). That supports the integrity of the
+sample-to-patch mapping and the sample labels.
+
+# 4. Sequencing depth
+
+```{r depth-hist, fig.height=4}
+ggplot(samples, aes(depth_prok + 1)) +
+  geom_histogram(bins = 50) +
+  geom_vline(xintercept = min_depth, linetype = 2, colour = "red") +
+  scale_x_log10() + facet_wrap(~land_id) +
+  labs(x = "Prokaryotic reads per sample (+1, log scale)", y = "Samples")
+```
+
+```{r threshold-curve, fig.height=3.5}
+thr <- c(500, 1000, 2000, 3000, 5000, 8000, 10000)
+map_dfr(thr, \(t) samples |> group_by(land_id) |>
+          summarise(n = sum(depth_prok >= t), .groups = "drop") |> mutate(threshold = t)) |>
+  ggplot(aes(threshold, n, colour = land_id)) + geom_line() + geom_point() +
+  scale_x_log10() + labs(y = "Samples retained", colour = NULL)
+```
+
+```{r depth-covariates}
+ok <- filter(samples, depth_prok >= min_depth)
+summary(lm(log10(depth_prok) ~ land_id + resource + didinium_jae +
+             log1p(paramecium) + log1p(colpidium), data = ok))$coefficients |>
+  round(3) |> knitr::kable(caption = "Depth (log10) vs. design/biotic covariates, retained samples")
+```
+
+```{r rarecurve, fig.height=4.5}
+rc <- rarecurve(t(counts[, samples$depth_prok >= 200]), step = 250, tidy = TRUE)
+rc |>
+  left_join(select(samples, sample_id, land_id), by = c("Site" = "sample_id")) |>
+  ggplot(aes(Sample, Species, group = Site, colour = land_id)) +
+  geom_line(alpha = .35, linewidth = .3) +
+  geom_vline(xintercept = min_depth, linetype = 2) +
+  coord_cartesian(xlim = c(0, 30000)) +
+  labs(x = "Reads", y = "OTUs", colour = NULL)
+
+good <- 1 - colSums(counts == 1) / pmax(colSums(counts), 1)
+tibble(sample_id = names(good), goods = good) |>
+  inner_join(select(ok, sample_id, land_id), by = "sample_id") |>
+  group_by(land_id) |>
+  summarise(min = min(goods), median = median(goods), .groups = "drop") |>
+  knitr::kable(digits = 4, caption = "Good's coverage in retained samples")
+```
+
+The pipeline left **no global singleton OTUs** (every OTU has more than one
+read across the dataset), but there are within-sample singletons, so Good's
+coverage is meaningful at the sample level.
+
+# 5. Comparison with Cuellar-Gempeler's 2017 table
+
+```{r catalina}
+ct <- read.delim("data/raw/otu_table_cuellar2017.tsv", check.names = FALSE)
+cc_ids <- colnames(ct) |> str_remove("^Sample_") |> str_remove("\\.merged$") |>
+  str_replace_all("\\.", "-") |> str_replace("^n3", "N3")
+ours <- samples |> mutate(code = str_remove(str_remove(sample_id, "^Sample_"), "\\.merged$"))
+dropped <- ours |> filter(!code %in% cc_ids)
+tibble(
+  item = c("Samples in her table", "OTUs in her table",
+           "Our samples absent from her table", "Max depth among absent samples",
+           "Her samples not in ours", "Column sums (min–max)"),
+  value = c(ncol(ct), nrow(ct), nrow(dropped), max(dropped$depth),
+            length(setdiff(cc_ids, ours$code)),
+            paste(round(range(colSums(ct)), 3), collapse = "–"))
+) |> knitr::kable()
+```
+
+Her table holds relative abundances (columns sum to 1) for 339 samples and 385
+OTUs. She dropped the 12 zero-read samples plus `N3-8-2` (4219 reads; reason
+unknown) and an unknown subset of OTUs. She did not filter on depth: her table
+keeps **31 samples with fewer than 50 reads** and 50 with fewer than 2000.
+Compositions built from a handful of reads are very noisy. Because these
+samples are clustered in particular rows and landscapes (Section 2), they may
+explain part of the landscape differences she reported.
+
+# 6. Sensitivity of beta-diversity to normalisation
+
+Distance matrices among retained samples (n = `r nrow(ok)`, threshold
+`r min_depth` reads):
+
+* **R-Hel**: Hellinger on counts rarefied to `r min_depth` reads (one draw)
+* **R-BC**: Bray–Curtis on the same rarefied counts
+* **Rel-Hel**: Hellinger on relative abundances (no rarefaction)
+* **rCLR**: Euclidean on robust CLR (Aitchison-type, no rarefaction)
+
+```{r sensitivity}
+m_ok <- t(counts[, ok$sample_id])
+m_ok <- m_ok[, colSums(m_ok) > 0]
+rar <- rrarefy(m_ok, min_depth)
+d <- list(
+  `R-Hel` = dist(decostand(rar, "hellinger")),
+  `R-BC` = vegdist(rar, "bray"),
+  `Rel-Hel` = dist(decostand(m_ok, "hellinger")),
+  rCLR = dist(decostand(m_ok, "rclr"))
+)
+pairs <- combn(names(d), 2, simplify = FALSE)
+map_dfr(pairs, \(p) tibble(a = p[1], b = p[2],
+                           mantel_r = cor(as.vector(d[[p[1]]]), as.vector(d[[p[2]]]),
+                                          method = "spearman"))) |>
+  knitr::kable(digits = 3, caption = "Spearman correlation between distance matrices")
+
+# Variability among rarefaction draws (Procrustes correlation of PCoA scores)
+ref <- cmdscale(d$`R-Hel`, k = 5)
+proc <- map_dbl(seq_len(params$n_rarefy), \(i) {
+  r_i <- rrarefy(m_ok, min_depth)
+  sqrt(1 - procrustes(ref, cmdscale(dist(decostand(r_i, "hellinger")), k = 5),
+                      symmetric = TRUE)$ss)
+})
+cat("Procrustes r across", params$n_rarefy, "rarefaction draws: min =",
+    round(min(proc), 3), "; median =", round(median(proc), 3), "\n")
+```
+
+**Reading:** rarefaction is irrelevant at this depth. Hellinger on rarefied vs.
+relative abundances gives r = 0.996, and different rarefaction draws are
+practically identical. The choice between the Hellinger (abundance-weighted)
+and rCLR (log-ratio, which weights rare OTUs more) families **is not
+irrelevant**: r ≈ 0.64 between them. Phase 1 results must be shown under both.
+
+```{r threshold-sensitivity}
+# Do conclusions about the main design factors depend on the depth threshold?
+thr_sens <- map_dfr(c(1000, 2000, 5000), \(t) {
+  s_t <- filter(samples, depth_prok >= t)
+  x <- t(counts[, s_t$sample_id]); x <- rrarefy(x, t)
+  x <- decostand(x[, colSums(x) > 0], "hellinger")
+  map_dfr(levels(s_t$land_id), \(L) {
+    i <- s_t$land_id == L
+    a <- adonis2(x[i, ] ~ resource + didinium_jae, data = s_t[i, ],
+                 by = "margin", permutations = 499)
+    tibble(threshold = t, land_id = L, n = sum(i),
+           term = rownames(a)[1:2], R2 = a$R2[1:2], p = a$`Pr(>F)`[1:2])
+  })
+})
+thr_sens |> knitr::kable(digits = 3,
+  caption = "Descriptive only: marginal PERMANOVA per landscape at three thresholds (not a model of interest; checks stability, not effects)")
+```
+
+# 7. Descriptive ordination
+
+```{r pcoa, fig.height=5}
+pc <- cmdscale(d$`R-Hel`, k = 2, eig = TRUE)
+ve <- round(100 * pc$eig[1:2] / sum(pc$eig[pc$eig > 0]), 1)
+bind_cols(ok, as_tibble(pc$points, .name_repair = ~c("PCo1", "PCo2"))) |>
+  ggplot(aes(PCo1, PCo2, colour = land_id, shape = resource)) +
+  geom_point(alpha = .7) +
+  labs(x = paste0("PCo1 (", ve[1], "%)"), y = paste0("PCo2 (", ve[2], "%)"),
+       colour = NULL, shape = NULL,
+       caption = "Hellinger on rarefied counts. Landscape identity is confounded with disturbance (n = 2 per level).")
+```
+
+# 8. Decisions and open questions
+
+**Decisions taken (all reversible via `params` or the curation script):**
+
+1. Retain prokaryotic OTUs only; set chloroplast (31) and mitochondrial (1)
+   OTUs aside. Chloroplast reads are kept as a possible algal covariate.
+2. Primary depth threshold: **`r min_depth` reads**, with 1000 and 5000 as
+   sensitivity checks.
+3. Main normalisation: Hellinger on rarefied counts. rCLR on unrarefied counts
+   is a mandatory robustness check, because the two families differ
+   substantially (r ≈ 0.64; Section 6). The results of the descriptive
+   PERMANOVA are stable across depth thresholds of 1000–5000 reads.
+4. *Didinium*: the JAE "established population" flag is the primary variable
+   (Section 1), with raw week-6 counts as a sensitivity check.
+5. Work with the OTU table as delivered; reprocessing is not possible with the
+   material in the folder. The 2014 pilot is excluded (it cannot be merged).
+6. Flag H3-10-1 and H3-2-3 (`pilot_2014`) and exclude them in a sensitivity
+   analysis.
+7. Processing batch: no record exists. Tubes were labelled `x.y` and were very
+   likely processed in label order. The row clustering of failures is
+   therefore consistent with processing runs (interpretation, not documented).
+   Lattice row (`x`) can be used as a proxy batch factor in a sensitivity
+   check.
+8. Spatial weights: the JAE script built the MEMs with
+   `cell2nb(10, 10, "rook", torus = TRUE)`, which connects opposite edges of
+   the lattice. Dispersal in the experiment did not wrap around the landscape,
+   so Phase 1 will use `torus = FALSE` and report the torus version only for
+   comparability with the 2017 paper.
+
+**Still open (cannot be resolved from the folder; only George/Kayoko or the
+sequencing lab could answer):**
+
+1. The `Inoc_sp` codes, and whether `Inoc_D_N` applies to landscape N2.
+2. The primers/region and the bioinformatic pipeline, needed for the Methods
+   section.
+3. Why two pilot patches also appear in the full table.
+
+**Implication for the design:** patch age varies only under High disturbance,
+and disturbance has n = 2 landscapes per level. Phase 1 should model patch-level
+effects within landscapes, with landscape as a grouping factor. Treatment-level
+contrasts should be reported descriptively.
+
+```{r session}
+sessionInfo()
+```

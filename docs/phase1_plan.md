@@ -1,0 +1,270 @@
+# Fase 1 — Plano de análise: estrutura interna com sjSDM + db-RDA
+
+Status: **rascunho para aprovação. Nada foi rodado.**
+Base: dados curados na Fase 0 (`data/derived/`, relatório `output/02_qc_report.html`).
+
+---
+
+## 1. Perguntas e predições
+
+O experimento manipulou recurso (seed/no seed), predador (via inoculação e
+distúrbio) e dispersão (vizinhança rook). As perguntas da Fase 1:
+
+| # | Pergunta | Predição |
+|---|---|---|
+| Q1 | O predador estrutura a comunidade bacteriana através das presas (cascata)? | O efeito de *Didinium* sobre as bactérias diminui quando *Paramecium*/*Colpidium* entram no modelo. Patches com *Colpidium* (bacterívoro) se distinguem mais. |
+| Q2 | O recurso (seed vs. alga) filtra bactérias? | Há efeito de seed, maior nos OTUs heterotróficos. Os PERMANOVAs descritivos da Fase 0 já sugerem R² ≈ 0,02–0,06. |
+| Q3 | Existe sinal espacial (mass effects via palito)? | Há fração espacial positiva em escala fina, porque a dispersão transfere bactérias entre vizinhos. |
+| Q4 | A estrutura interna difere entre patches? | Patches recém-defaunados (idade baixa, só em High) e de borda devem ter partição dominada por espaço ou codistribuição, e menos por ambiente. Patches com *Didinium* devem ter mais "ambiente". |
+| Q5 | Que OTUs respondem a quê? | OTUs prevalentes (incluindo o grupo *Legionella*-like) devem ser dominados por codistribuição/ambiente; OTUs raros, por espaço. |
+
+**Limite de inferência (Fase 0):** o distúrbio tem n = 2 paisagens por nível e
+a idade do patch só varia em High. Tudo o que se compara entre tratamentos de
+distúrbio é **descritivo**. A inferência é sobre patches dentro das paisagens.
+
+## 2. Unidades e dados
+
+- **Amostras:** 290 com ≥ 2000 reads procarióticos (N2 = 74, N3 = 66, H2 = 81,
+  H3 = 69).
+- **Exclusões em sensibilidade:** os 2 patches marcados `pilot_2014`
+  (H3-10-1, H3-2-3).
+- **Respostas — dois conjuntos.** Um modelo só de presença/ausência perderia a
+  maior parte da comunidade: os 48 OTUs com prevalência > 90% carregam 71% dos
+  reads.
+  - **R-PA (presença/ausência):** OTUs com prevalência entre 10% e 90%
+    (n = 466; 29% dos reads). É o componente de turnover, o "species
+    sorting" clássico.
+  - **R-AB (abundância):** os 150 OTUs mais abundantes (94% dos reads),
+    usando contagens rarefeitas a 2000 reads.
+
+## 3. Preditores
+
+### Ambiente (`env`, efeitos lineares, padronizados)
+
+| Variável | Tipo | Nota |
+|---|---|---|
+| `seed` | binária | recurso |
+| `didinium_jae` | binária | população estabelecida (Fase 0) |
+| `log1p(paramecium)`, `log1p(colpidium)` | contínuas | presas, contagem semana 6 |
+| `land_id` | fator (4 níveis) | intercepto por paisagem; absorve distúrbio e réplica |
+
+- **Fora do modelo principal:**
+  - `chla_w6`: é consequência da herbivoria de *Paramecium*, um mediador, e
+    entra só em sensibilidade.
+  - `patch_age`: entra num modelo só das paisagens High (seção 5, M4).
+- **Colinearidade:** checar VIF e correlações antes de ajustar. *Didinium* e
+  *Paramecium* são negativamente correlacionados por construção, e é por isso
+  que a cascata é testada pela comparação entre modelos (M1a vs. M1b).
+
+### Espaço (`spatial`)
+
+- MEMs construídos **por paisagem** sobre o lattice completo 10×10 (rook,
+  binário, `torus = FALSE`). Os patches não sequenciados também trocavam
+  dispersores, então a rede tem de ser a real.
+- Depois os MEMs são subconjuntados para os patches amostrados. Mantenho só os
+  MEMs com I de Moran positivo.
+- Os MEMs entram como **matriz bloco-diagonal**: os MEMs de cada paisagem valem
+  zero nas outras. O espaço então descreve só a estrutura dentro de cada
+  paisagem, sem confundir com a diferença entre paisagens.
+- Total esperado: cerca de 4 × 40 colunas. Isso é controlado por
+  regularização elastic net no `linear(..., lambda, alpha)` do sjSDM. Não faço
+  seleção forward dentro do JSDM.
+- **Comparabilidade com o JAE:** uma versão com `torus = TRUE` entra só como
+  sensibilidade.
+- **Covariável de borda:** número de vizinhos no lattice (2, 3 ou 4). Patches
+  de borda recebem menos dispersão, o que é relevante para Q3 e Q4.
+
+### Bióticos (`biotic`)
+
+- Matriz de covariância residual entre OTUs, `bioticStruct()` com
+  regularização.
+- Interpreto como **codistribuição**, não como interação: JSDMs não separam
+  interação de ambiente não medido (Poggiato et al. 2021, *TREE*,
+  doi:10.1016/j.tree.2021.01.002).
+
+## 4. Estratégia de ajuste (sjSDM 1.0.7, CPU)
+
+**Modelo principal: um modelo conjunto com as 4 paisagens (n = 290).** O
+alternativo, um modelo por paisagem (n = 66–81), estima mal a covariância
+residual com centenas de OTUs. Os modelos por paisagem entram só como checagem
+descritiva da Q4 entre tratamentos.
+
+- **Família:**
+  - R-PA: `binomial("probit")`, o padrão do pacote e o usado no framework de
+    estrutura interna.
+  - R-AB: `"nbinom"` sobre as contagens rarefeitas. A documentação do pacote
+    chama essa família de "still somewhat experimental".
+  - Plano B para R-AB, se não convergir ou ficar instável:
+    `gaussian("identity")` sobre CLR. Decido pela estabilidade entre seeds e
+    pelo ajuste.
+- **Regularização:**
+  - `lambda` e `alpha` de `env`, `spatial` e `biotic` são escolhidos por
+    `sjSDM.tune` com validação cruzada em k = 5 folds.
+  - Os folds são **blocos espaciais**: quadrantes 5×5 dentro de cada paisagem,
+    para não vazar autocorrelação.
+  - Grade pequena: cerca de 30 combinações.
+- **Configuração:** `iter` ≈ 150–300 (definido pela curva de loss),
+  `sampling = 1000`, `se = TRUE` para os coeficientes ambientais.
+
+### Diagnósticos
+
+O modelo não é bayesiano, então não há R-hat nem ESS. Os equivalentes:
+
+1. **Convergência:** histórico de loss estabilizado (figura obrigatória).
+2. **Estabilidade:** refit com 5 seeds; partições globais e por sítio devem
+   variar pouco (reporto o desvio-padrão entre seeds).
+3. **Desempenho preditivo fora da amostra:** AUC por OTU (R-PA) e correlação
+   observado-predito (R-AB) na CV espacial. Comparo com um modelo nulo só com
+   `land_id`.
+4. **Checagem de calibração:** prevalência e riqueza simuladas vs. observadas
+   por sítio, o análogo de uma checagem preditiva posterior.
+
+## 5. Modelos
+
+| Modelo | Respostas | env | Objetivo |
+|---|---|---|---|
+| **M1a** "efeito total" | R-PA, R-AB | seed + *Didinium* + `land_id` | efeito do predador sem as presas |
+| **M1b** "cascata" | R-PA, R-AB | M1a + log presas | quanto do efeito de *Didinium* passa pelas presas (Q1) |
+| **M2** estrutura interna | R-PA, R-AB | M1b + borda | `anova()` → `internalStructure()` para sítios e OTUs (Q3–Q5) |
+| **M3** protistas como respostas | R-PA + *P*, *C*, *D* (presença) | seed + `land_id` | covariâncias residuais protista–bactéria como sinal complementar da cascata |
+| **M4** só High | R-PA | M1b + `patch_age` | efeito da idade/defaunação (Q4), n = 150 |
+
+### Leitura da cascata (Q1)
+
+1. Comparo os coeficientes de *Didinium* por OTU entre M1a e M1b. A atenuação
+   mediana e a fração de OTUs cujo efeito perde suporte indicam quanto do
+   efeito passa pelas presas.
+2. Comparo a fração ambiental do `anova()` entre M1a e M1b.
+3. É uma leitura de **mediação descritiva**, não um teste causal formal.
+
+### Estrutura interna (Q4–Q5)
+
+- `anova(M2)` dá as frações global, por sítio e por espécie de env, space e
+  codist. Uso R² de McFadden, tratando as frações compartilhadas com
+  `"discard"` e com `"proportional"` (reporto as duas).
+- Relaciono as partições por sítio com: seed, *Didinium*, idade do patch
+  (High), borda, riqueza, **LCBD** (Hellinger, por paisagem) e a unicidade
+  ambiental e espacial (`plotAssemblyEffects`). É aqui que a sua ideia de LCBD
+  entra no fluxo.
+- **Modelagem das partições por sítio:** regressão beta em `brms`, com priors
+  explícitos, efeito de grupo por paisagem e CAR na grade. Faço diagnósticos
+  completos (R-hat, ESS, divergências, checagens preditivas posteriores).
+- Relaciono as partições por OTU com: prevalência, abundância média, filo e o
+  grupo *Legionella*-like.
+
+## 6. Complemento: db-RDA e partição de variação (ponte com o JAE)
+
+- **Respostas:** Hellinger sobre as contagens rarefeitas e Aitchison (rCLR). A
+  Fase 0 mostrou que as duas famílias discordam (r ≈ 0,64), então reporto
+  ambas.
+- **Por paisagem**, com os mesmos blocos do JAE: ambiente (seed), *Didinium*,
+  presas, MEMs broad e fine. `varpart()` com R² ajustado.
+- **Seleção de MEMs:** forward selection com double-stopping criterion
+  [CITAR: Blanchet et al. 2008 — não verifiquei]. Faço isso por paisagem e
+  separadamente para as bactérias.
+- **Pooled:** db-RDA com `land_id` como condicionante e permutações restritas
+  dentro da paisagem (`how(blocks = land_id)`).
+- **Ressalva:** a fração ambiental pode ser inflada quando ambiente e espécies
+  são ambos espacialmente autocorrelacionados (Clappe et al. 2018, *Ecology*,
+  doi:10.1002/ecy.2376). *Didinium* é espacialmente agregado no JAE, então
+  aplico o ajuste deles (fração ambiental corrigida por MSR) se o pacote
+  estiver disponível. Senão, faço permutações espacialmente restritas.
+- **Resultado comparável ao JAE:** um painel mostrando como a partição das
+  bactérias se compara à partição dos protistas publicada (descritivo).
+
+## 7. Sensibilidade (rodadas reduzidas, só os resultados principais)
+
+1. Limiar de profundidade: 1000 e 5000 reads.
+2. Excluir os 2 patches `pilot_2014`.
+3. *Didinium* = contagem bruta da semana 6 em vez do flag JAE.
+4. Linha do lattice (`x`) como fator de lote proxy em `env`.
+5. MEMs com `torus = TRUE`.
+6. Janela de prevalência de 20–80% para R-PA.
+7. `chla_w6` em `env`.
+
+## 8. Confundimento espacial
+
+As falhas de sequenciamento são agrupadas por linha (Fase 0), *Didinium* é
+espacialmente agregado e a regularização encolhe mais os MEMs do que poucos
+preditores ambientais. Por isso:
+
+- Comparo os coeficientes ambientais com e sem `spatial` (Hui et al. 2024,
+  *MEE*, doi:10.1111/2041-210x.14420, discutem o problema).
+- Reporto quanto a fração ambiental muda.
+- Interpreto a fração espacial só quando ela sobrevive à sensibilidade 4.
+
+## 9. Execução, tempo e produtos
+
+| Passo | Script | Tempo estimado (M5 Pro, CPU) |
+|---|---|---|
+| Preparar matrizes, MEMs, folds | `analysis/04_prepare_phase1.R` | < 1 min |
+| Tuning por CV (R-PA, R-AB) | `analysis/07_sjsdm_tune.R` | ~30–90 min (**confirmo antes**) |
+| Ajustes M1–M4 + 5 seeds + anova | `analysis/08_sjsdm_fit.R` | ~30–60 min |
+| db-RDA / varpart | `analysis/06_dbrda.R` | ~10 min |
+| Modelos `brms` das partições por sítio | `analysis/09_site_partitions_brms.R` | ~15 min |
+| Relatório | `analysis/10_phase1_report.qmd` | — |
+
+Os modelos ajustados vão em `output/models/*.rds` e as figuras em
+`output/figures/`. Os tempos são estimativas e vou medi-los no primeiro
+ajuste-piloto (com poucas iterações) antes do tuning completo.
+
+## 10. Decisões que preciso de você
+
+1. **Modelo principal conjunto** (4 paisagens, MEMs bloco-diagonais) vs. **um
+   por paisagem**. Recomendo o conjunto.
+2. **Abundância:** `nbinom` (experimental) com gaussiano/CLR como plano B, ou
+   ir direto no gaussiano/CLR.
+3. Incluir **M3** (protistas como respostas)? É barato e diz algo sobre a
+   cascata, mas soma mais uma camada de interpretação.
+4. Rodar o **tuning por CV** (~1 h) ou começar com regularização fixa
+   (`lambda = 0.01`, `alpha = 0.5`, como na documentação) e tunar só se o
+   desempenho preditivo for ruim.
+
+## Referências verificadas
+
+- **Leibold et al. (2022)**, *Oikos*, "The internal structure of
+  metacommunities". Citado na documentação do `sjSDM::internalStructure`. O
+  preprint (bioRxiv, doi:10.1101/2020.07.04.187955) foi verificado; o DOI da
+  versão final não.
+- **Pichler & Hartig**, *Methods Ecol. Evol.*, doi:10.1111/2041-210x.13687
+  (sjSDM).
+- **Poggiato et al. (2021)**, *TREE*, doi:10.1016/j.tree.2021.01.002.
+- **Hui et al. (2024)**, *Methods Ecol. Evol.*, doi:10.1111/2041-210x.14420.
+- **Clappe et al. (2018)**, *Ecology*, doi:10.1002/ecy.2376.
+- **Livingston et al. (2017)**, *J. Anim. Ecol.* 86: 501–510,
+  doi:10.1111/1365-2656.12639.
+- **Blanchet et al. 2008:** não verificado, deixado como `[CITAR]`.
+
+---
+
+## 11. Resultado do piloto (2026-10-15)
+
+Modelo M2 com regularização fixa (`lambda = 0.01`, `alpha = 0.5` em todos os
+componentes), 176 MEMs (44 por paisagem), `sampling = 1000`, CPU.
+
+| Passo | Tempo |
+|---|---|
+| Ajuste R-PA (466 OTUs, probit), 200 iterações | 166 s (0,8 s/iteração) |
+| Ajuste R-AB (150 OTUs, nbinom), 200 iterações | 150 s (0,8 s/iteração) |
+| `anova()` com 500 samples, R-PA | **4005 s (67 min)** |
+
+- **Convergência:** a loss estabiliza em cerca de 50 iterações (R-PA) e
+  150 iterações (R-AB; −0,18% entre 150 e 200). O `nbinom` convergiu, então o
+  plano B gaussiano/CLR não foi necessário até aqui.
+- **Partição inválida:** o `anova()` produziu frações impossíveis. O R² de
+  McFadden espacial foi 1,08 e o completo 0,12; a fração compartilhada tripla
+  foi −2,18; o Nagelkerke chegou a ≈ −10¹⁹⁸. O submodelo só espacial teve
+  deviance menor que o modelo completo, o que indica reestimativas instáveis.
+  A causa provável são os 176 MEMs com regularização fraca.
+- **Custo:** o `anova()` domina o tempo. Com 5000 samples ele seria inviável
+  na escala planejada (5 seeds × 5 modelos).
+
+**Ajustes antes da Fase 1 completa (a decidir):**
+
+1. Reduzir o bloco espacial: os primeiros ~10–20 MEMs por paisagem (escalas
+   ampla a intermediária) e/ou `lambda` espacial maior escolhido por CV.
+2. Repetir o `anova()` num modelo reduzido para checar se as frações ficam no
+   intervalo [0, 1] antes de escalar.
+3. Rodar o `anova()` só no modelo final de cada conjunto de resposta, com
+   estabilidade entre seeds avaliada nos coeficientes e na loss, não em
+   repetições do `anova()`.
