@@ -1,0 +1,76 @@
+# Phase 1: variance partitioning with the random component split by factor --
+# Replicates Hmsc::computeVariancePartitioning (fixed groups + random level)
+# but splits the sample-level random part into the spatial latent factor(s)
+# (alpha > 0) and the non-spatial factors (alpha = 0, i.e. codistribution).
+# Also computes an exploratory site-level analogue for the internal-structure
+# approach: for each site, the share of squared deviations of the linear
+# predictor (around each OTU's mean) contributed by each component.
+# Usage: Rscript analysis/11_hmsc_vp_split.R <model.rds>
+
+suppressPackageStartupMessages({
+  library(tidyverse)
+  library(Hmsc)
+})
+
+args <- commandArgs(trailingOnly = TRUE)
+model_file <- if (length(args)) args[1] else
+  "output/models/hmsc_m2_pa_s250_t100_tr2500_c4_nf3.rds"
+m <- readRDS(model_file)
+stub <- sub("\\.rds$", "", basename(model_file))
+out_dir <- "output/phase1/hmsc"
+
+X <- m$X
+group <- c(1, 1, 1, 1, 2, 3, 4, 4, 5)
+gnames <- c("landscape", "seed", "didinium", "prey", "edge")
+stopifnot(ncol(X) == length(group))
+cM <- cov(X)
+post <- poolMcmcChains(m$postList)
+alphapw <- m$rL$sample$alphapw[, 1]
+ns <- m$ns; ny <- m$ny
+centre <- \(z) sweep(z, 2, colMeans(z))
+
+sp_acc <- matrix(0, ns, length(gnames) + 2,
+                 dimnames = list(m$spNames, c(gnames, "spatial", "nonspatial")))
+site_acc <- matrix(0, ny, 3, dimnames = list(rownames(m$Y), c("fixed", "spatial", "nonspatial")))
+check_random <- numeric(ns)
+
+for (p in post) {
+  B <- p$Beta; L <- p$Lambda[[1]]; E <- p$Eta[[1]]
+  is_sp <- alphapw[p$Alpha[[1]]] > 0
+  fixed <- colSums(B * (cM %*% B))                      # t(b) cM b per OTU
+  split <- sapply(seq_along(gnames), \(k) {
+    s <- group == k
+    colSums(B[s, , drop = FALSE] * (cM[s, s] %*% B[s, , drop = FALSE]))
+  })
+  split <- split / rowSums(split)
+  r_sp <- colSums(L[is_sp, , drop = FALSE]^2)
+  r_ns <- colSums(L[!is_sp, , drop = FALSE]^2)
+  tot <- fixed + r_sp + r_ns
+  sp_acc <- sp_acc + cbind((fixed / tot) * split, r_sp / tot, r_ns / tot)
+  check_random <- check_random + (r_sp + r_ns) / tot
+
+  # Site-level: squared deviations of each component's linear predictor.
+  f <- centre(X %*% B)
+  e_sp <- centre(E[, is_sp, drop = FALSE] %*% L[is_sp, , drop = FALSE])
+  e_ns <- centre(E[, !is_sp, drop = FALSE] %*% L[!is_sp, , drop = FALSE])
+  d <- cbind(rowSums(f^2), rowSums(e_sp^2), rowSums(e_ns^2))
+  site_acc <- site_acc + d / rowSums(d)
+}
+n <- length(post)
+species <- as_tibble(sp_acc / n, rownames = "otu") |>
+  mutate(prevalence = colMeans(m$Y))
+sites <- as_tibble(site_acc / n, rownames = "sample_id")
+
+# Check against Hmsc's own partition (random total and fixed groups).
+vp <- computeVariancePartitioning(m, group = group, groupnames = gnames)
+chk <- tibble(
+  component = c(gnames, "random (spatial + nonspatial)"),
+  hmsc = c(rowMeans(vp$vals[gnames, ]), mean(vp$vals[nrow(vp$vals), ])),
+  this_script = c(colMeans(species[gnames]), mean(species$spatial + species$nonspatial))
+)
+write_csv(species, file.path(out_dir, paste0(stub, "_vp_split_species.csv")))
+write_csv(sites, file.path(out_dir, paste0(stub, "_vp_split_sites.csv")))
+write_csv(chk, file.path(out_dir, paste0(stub, "_vp_split_check.csv")))
+print(chk, n = Inf)
+print(summarise(species, across(c(all_of(gnames), spatial, nonspatial), mean)), width = Inf)
+print(summarise(sites, across(c(fixed, spatial, nonspatial), list(mean = mean, sd = sd))), width = Inf)

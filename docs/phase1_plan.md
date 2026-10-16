@@ -397,3 +397,79 @@ Adotar **nfMax = 3** como modelo principal de R-PA. Antes de interpretar:
    estrutura interna exige separar os dois por fator.
 2. **Ajuste por validação cruzada** em blocos espaciais.
 3. **Sensibilidade a α:** fixar a escala em valores alternativos.
+
+## 16. Partição com o aleatório separado por fator (2026-10-16)
+
+`analysis/11_hmsc_vp_split.R` reproduz `computeVariancePartitioning` no modelo
+nfMax = 3. Ele separa o componente "Random: sample" em fator espacial
+(α > 0) e fatores não espaciais (α = 0, a codistribuição). O total aleatório
+confere com o do Hmsc (0,771). Os grupos fixos diferem em ≤ 0,003, porque o
+Hmsc tira a média do total fixo e da divisão separadamente.
+
+| Componente (média sobre 466 OTUs) | Fração |
+|---|---|
+| Paisagem | 0,142 |
+| Seed | 0,049 |
+| Presas | 0,025 |
+| *Didinium* | 0,007 |
+| Borda | 0,006 |
+| **Espacial (1 fator, α ≈ 3,1)** | **0,326** |
+| **Não espacial (2 fatores)** | **0,445** |
+
+Também calculei um análogo exploratório por sítio: a fração dos desvios
+quadráticos do preditor linear de cada componente. Médias: fixo 0,24;
+espacial 0,40; não espacial 0,36. **Ainda não interpretar:** falta a
+validação cruzada e a sensibilidade a α.
+
+## 17. Plano: validação cruzada espacial e sensibilidade a α
+
+### 17.1 Validação cruzada em blocos espaciais (`analysis/12_hmsc_cv.R`)
+
+- **Blocos:** quadrantes 5 × 5 de cada paisagem, 16 blocos no total.
+  - **4 folds.** Cada fold deixa de fora **um quadrante de cada paisagem**, e
+    os folds giram os quadrantes entre as paisagens. Assim cada fold de
+    treino contém as 4 paisagens, o que é necessário porque `land_id` é
+    efeito fixo.
+  - Os quadrantes têm 5 patches de lado, maiores que a escala espacial
+    estimada (α ≈ 3,1). Só os patches da borda do bloco têm vizinhos no
+    treino.
+- **Previsão para os sítios deixados de fora:** efeitos fixos mais o fator
+  espacial interpolado a partir das coordenadas (condicional gaussiano do
+  Hmsc). Os fatores não espaciais valem 0 em sítios novos.
+- **Fora desta rodada:** a previsão condicional às outras espécies
+  (`partition.sp`) multiplica o custo pelo número de grupos de espécies.
+- **MCMC:** as mesmas configurações do modelo principal (4 cadeias,
+  transient 2500, 250 amostras, thin 100, nfMax = 3), via
+  `computePredictedValues(m, partition = fold, nParallel = 4)`. Os folds
+  rodam em sequência.
+- **Métricas:** AUC e R² de Tjur por OTU, com `evaluateModelFit`. Comparo
+  com o ajuste dentro da amostra (AUC 0,87; Tjur 0,37) e reporto a queda.
+- **Linha de base (opcional, mesmo custo):** a mesma CV para um modelo só com
+  efeitos fixos, sem nível aleatório. Mostra quanto o fator espacial melhora
+  a previsão de sítios não amostrados.
+- **Custo estimado:** 4 folds × ~60–80 min, cerca de **4–5 h**, ou ~8–10 h
+  com a linha de base.
+
+### 17.2 Sensibilidade a α (`analysis/13_hmsc_alpha_sens.R`)
+
+O amostrador não sai do valor da grade para α, então a escala espacial ficou
+fixada na prática em 3,1. Refaço o modelo nfMax = 3 com a grade de α
+restrita a {0, α*} (probabilidade 0,5 cada), de modo que cada fator seja não
+espacial ou tenha a escala α*:
+
+| Rodada | α* | Pergunta |
+|---|---|---|
+| S0 | só 0 (sem espaço) | quanto da fração espacial passa para a codistribuição? |
+| S1 | 1,5 (metade) | a partição muda com uma escala mais curta? |
+| S2 | 6,2 (dobro) | e com uma escala mais longa? |
+
+- **Saídas:** a partição separada (script 11), a correlação dos Betas com o
+  modelo principal e o WAIC (`computeWAIC`) para comparar os ajustes.
+- **Custo:** 3 rodadas × ~82 min. Podem rodar em paralelo com a CV, já que a
+  máquina tem 18 núcleos e cada rodada usa 4. Total de ~1,5–2 h, ou ~2,5 h
+  com tudo em paralelo.
+
+### Rodada noturna proposta
+
+CV (4–5 h, sem linha de base) e as 3 rodadas de α em paralelo, tudo com
+`nohup` e diagnósticos automáticos. Resultado na manhã seguinte.
