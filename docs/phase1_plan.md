@@ -643,3 +643,28 @@ sensibilidade a α antes de interpretar.
 
 A CV espacial ainda está no fold 1 de 4 depois de 6 h, por concorrência de
 CPU com as rodadas de α (agora terminadas).
+
+## 23. Pasta "PredProt" no Google Drive (Catalina, encontrada em 2026-10-16)
+
+Pasta de cc349@humboldt.edu, criada em 2025-08-06. Conteúdo:
+
+- `DATA Diogo and Silke-20250806T182315Z-1-004.zip` (2,1 GB, ago/2025).
+  - O nome segue o padrão de download dividido do Google Drive, então deve
+    ser a **parte 4** de uma pasta chamada "DATA Diogo and Silke".
+  - As partes 1–3 não aparecem para dbprovete@gmail.com.
+  - Pode conter leituras brutas ou sequências da Silke; o conteúdo não foi
+    verificado.
+- `RoadMap.docx` (Catalina, dez/2025): bactérias vs. consumidores, efeito do
+  predador, recurso, espaço, cadeia trófica e distúrbio; métodos planejados
+  GLM, varpart e JSDM.
+- `JSDM Demo Videos` (Jasper, jan/2026): dois tutoriais de Hmsc. O grupo dela
+  também planeja usar Hmsc.
+- Uma cópia da tabela de OTUs (do Jasper) e uma subpasta "Content from old
+  dropbox folder" criada pela conta diogo.provete@ufms.br, que não está
+  conectada aqui.
+
+Pendente:
+
+- Perguntar à Catalina sobre as partes 1–3. Já está incluído no rascunho
+  para ela.
+- Abrir a parte 4 para listar o conteúdo, o que exige baixar 2,1 GB.
