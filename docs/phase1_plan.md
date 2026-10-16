@@ -353,3 +353,47 @@ interpretadas.
    `nohup`.
 2. Limitar o número de fatores latentes (`nfMax = 3`) para melhorar a mistura.
 3. Combinar 1 e 2.
+
+## 15. Rodadas noturnas thin = 100 (2026-10-15/16)
+
+Duas rodadas com 4 cadeias, transient 2500, 250 amostras e thin 100 (27 500
+iterações por cadeia). Diagnósticos em
+`output/phase1/hmsc/*_t100_*_convergence.csv`.
+
+| Modelo | Tempo | Beta R-hat máx. (% > 1,1) | Omega R-hat máx. (% > 1,1) | ESS mín. Beta / Omega | Fatores | AUC / Tjur R² (medianas, dentro da amostra) |
+|---|---|---|---|---|---|---|
+| nf livre | ~7,5 h | 1,73 (7,3%) | 2,58 (15,7%) | 274 / 146 | 6 | 0,90 / 0,41 |
+| **nfMax = 3** | 82 min | **1,04 (0%)** | **1,09 (0%)** | **383 / 187** | 3 | 0,87 / 0,37 |
+
+### Alpha (escala espacial)
+
+As duas rodadas têm a mesma configuração nas 4 cadeias: um fator espacial
+com α ≈ 3,1 unidades de coordenada e os demais não espaciais (α = 0).
+
+- **R-hat = Inf e ESS = 0** vêm de duas coisas: troca de rótulo (o fator
+  espacial ocupa posições diferentes em cada cadeia) e um amostrador que
+  quase não sai do valor da grade discreta.
+- **A configuração é reprodutível, mas a incerteza da escala espacial não é
+  estimada.** A partição é condicional a α ≈ 3,1.
+
+### Modelo nf livre
+
+Os Betas que não convergem (seed, High_3) diferem *entre* cadeias, mesmo com
+ESS alto dentro de cada cadeia. Os fatores não espaciais extras competem com
+os efeitos fixos: a fração de seed cai de 0,050 (nfMax = 3) para 0,010.
+
+### Estabilidade da partição por cadeia (nfMax = 3)
+
+As frações variam ±0,002 entre cadeias: paisagem 0,138–0,141; seed
+0,050–0,051; presas 0,026; *Didinium* 0,007–0,008; borda 0,006; aleatório
+0,769–0,773. No modelo nf livre, a variação vai até ±0,03.
+
+### Decisão proposta
+
+Adotar **nfMax = 3** como modelo principal de R-PA. Antes de interpretar:
+
+1. **Separar o componente aleatório.** "Random: sample" junta o fator
+   espacial e os não espaciais, isto é, espaço e codistribuição. A
+   estrutura interna exige separar os dois por fator.
+2. **Ajuste por validação cruzada** em blocos espaciais.
+3. **Sensibilidade a α:** fixar a escala em valores alternativos.
