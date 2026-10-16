@@ -696,3 +696,67 @@ gráficos de qualidade. Os FASTQ foram copiados para
 DADA2 e obter ASVs com sequência para todos os táxons. Isso resolveria a
 filogenia do grupo *Legionella*-like e permitiria juntar o piloto de 2014
 pela sequência.
+
+## 25. db-RDA e partição de variação — resultados (2026-10-16)
+
+`analysis/06_dbrda.R 2000 799`: uma análise por paisagem, com rarefação a
+2000 reads (n = 66–81 patches e 491–529 OTUs). Os blocos são recurso (seed,
+mais `patch_age` nas High), predador (*Didinium*, flag do JAE), presas
+(log *Paramecium*, log *Colpidium*) e espaço (MEMs por seleção forward, só
+quando o teste global é significativo). As frações ambientais foram testadas
+por translação toroidal (799 aleatorizações). Arquivos em
+`output/phase1/dbrda_*_d2000.csv`.
+
+Frações únicas (R²adj; Hellinger / rCLR):
+
+| Paisagem | Espaço | Recurso | Presas | Predador |
+|---|---|---|---|---|
+| No_2 | 0,114 / 0,279 (5 e 7 MEMs; p = 0,001) | 0,018 / 0,027 (p = 0,013 / 0,025) | 0,005 / −0,007 | −0,001 / −0,007 |
+| No_3 | 0,104 (6 MEMs) / — (global p = 0,093) | 0,012 / 0,057 (p = 0,040 / 0,006) | 0,007 / 0,021 (n.s.) | 0,010 (p = 0,083) / −0,010 |
+| High_2 | — (global p = 0,64 / 0,69) | 0,018 / 0,018 (p = 0,035 / 0,13) | 0,006 / 0,010 (n.s.) | 0,011 / 0,021 (p = 0,064 / 0,075) |
+| High_3 | — (global p = 0,14 / 0,53) | 0,097 / 0,220 (p = 0,001) | 0,049 / 0,115 (p = 0,004 / 0,003) | 0,005 / 0,023 (p = 0,21 / 0,11) |
+
+- **High, seed vs. idade do patch:** em High_3 a idade domina (fração única
+  0,064 / 0,193, p = 0,001) sobre o seed (0,034 / 0,029). Em High_2 só o seed
+  aparece, e só com Hellinger (0,014, p = 0,039).
+- **Efeito do *Didinium* mediado pelas presas:** como o efeito total é
+  ≈ 0, a razão "mediada" sai negativa ou maior que 1. Não é interpretável.
+- **MEMs com e sem toro (todos os MEMs positivos, sem seleção):** sem toro
+  dão R²adj maior nas No (0,15 vs. 0,11 em No_2 / Hellinger). Nas High a
+  diferença é pequena e o R² fica próximo de zero.
+- **Translação toroidal vs. permutação livre:** a translação é mais
+  conservadora. Em High_3 / rCLR, o predador dá p = 0,106 por translação e
+  0,029 por permutação.
+
+**Leitura descritiva (n = 2 paisagens por nível de distúrbio, então não é
+teste de efeito do distúrbio):**
+
+- Sem distúrbio, a composição tem forte estrutura espacial e um efeito
+  pequeno e consistente do recurso.
+- Com distúrbio, a estrutura espacial desaparece. Em High_3, recurso
+  (sobretudo a idade do patch) e presas explicam mais.
+- O *Didinium* não tem efeito direto detectável em nenhuma paisagem.
+- A leitura da idade do patch depende de como os patches perturbados foram
+  repostos (pergunta ainda aberta com o George, seção 18).
+
+## 26. Queda do app e reagendamento (2026-10-16, noite)
+
+O app do Claude travou por volta das 18:54 e matou os jobs lançados a partir
+da sessão:
+
+- o `nohup` do modelo de dois níveis, que dormia até as 22:00;
+- a CV espacial em 4 folds (`analysis/12`), ainda no fold 1.
+
+A db-RDA já tinha terminado.
+
+- **Modelo de dois níveis:** reagendado para as 22:00 com os mesmos
+  parâmetros (250 / 100 / 2500 / 4 cadeias), via
+  `output/models/run_2lev_tonight.sh`, desacoplado (PPID 1). Os diagnósticos
+  (`analysis/10`) rodam em seguida.
+- **Checagem automática:** `output/models/check_2lev_when_done.sh` espera a
+  linha de saída do log e roda `analysis/15_hmsc_2lev_check.R`. O relatório
+  sai em `output/phase1/hmsc/hmsc_m2_pa_2lev_s250_t100_tr2500_c4_check.md`,
+  com convergência por nível, fatores, α por fator, ajuste, WAIC e partição
+  de variância.
+- **CV espacial:** por decisão do Diogo, só volta a rodar depois que o
+  modelo de dois níveis convergir, e sobre esse modelo.
