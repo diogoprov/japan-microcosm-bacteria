@@ -21,6 +21,28 @@ build_hmsc_m2 <- function(d, nf_max = Inf, alphapw = NULL) {
              ranLevels = list(sample = rl), distr = "probit")
 }
 
+# Same fixed effects, but two random levels on the same sampling units: a
+# spatial level (latent factors with spatial structure, nf_sp factors) and a
+# non-spatial level (residual co-distribution, nf_ns factors). The spatial
+# level is listed first.
+build_hmsc_m2_2lev <- function(d, nf_sp = 2, nf_ns = 3, alphapw = NULL) {
+  s <- d$samples
+  X <- d$env[, c("land_id", "seed", "didinium", "paramecium", "colpidium", "edge")]
+  xy <- data.frame(x = s$x + (as.integer(s$land_id) - 1) * 100, y = s$y)
+  rownames(xy) <- s$sample_id
+  rl_sp <- Hmsc::HmscRandomLevel(sData = xy)
+  pr <- list(rL = rl_sp, nfMax = nf_sp, nfMin = min(2, nf_sp))
+  if (!is.null(alphapw)) pr$alphapw <- alphapw
+  rl_sp <- do.call(Hmsc::setPriors, pr)
+  rl_ns <- Hmsc::HmscRandomLevel(units = s$sample_id)
+  rl_ns <- Hmsc::setPriors(rl_ns, nfMax = nf_ns, nfMin = min(2, nf_ns))
+  study <- data.frame(space = factor(s$sample_id), sample = factor(s$sample_id))
+  Hmsc::Hmsc(Y = d$Y_pa, XData = X,
+             XFormula = ~ land_id + seed + didinium + paramecium + colpidium + edge,
+             studyDesign = study, ranLevels = list(space = rl_sp, sample = rl_ns),
+             distr = "probit")
+}
+
 # Spatial CV folds: 5 x 5 quadrants within each landscape; each fold holds out
 # one quadrant per landscape, rotating quadrants across landscapes so every
 # training set contains all four landscapes.

@@ -27,11 +27,19 @@ conv <- function(mc, label) {
          ess = effectiveSize(mc))
 }
 beta <- conv(post$Beta, "Beta")
-om <- post$Omega[[1]]
-keep <- sample(ncol(om[[1]]), min(1000, ncol(om[[1]])))
-omega <- conv(as.mcmc.list(lapply(om, \(x) x[, keep])), "Omega (1000 random pairs)")
-# Spatial scale of each latent factor; constant (non-varying) factors give NaN.
-alpha <- conv(post$Alpha[[1]], "Alpha (spatial scale per factor)")
+# Residual associations and spatial scales, for every random level.
+omega <- map_dfr(seq_along(post$Omega), \(l) {
+  om <- post$Omega[[l]]
+  keep <- sample(ncol(om[[1]]), min(1000, ncol(om[[1]])))
+  conv(as.mcmc.list(lapply(om, \(x) x[, keep])),
+       sprintf("Omega %s (1000 random pairs)", m$rLNames[l]))
+})
+# Spatial scale of each latent factor (spatial levels only); constant
+# (non-varying) factors give NaN.
+alpha <- map_dfr(seq_along(m$rL), \(l) {
+  if (is.null(m$rL[[l]]$s) || l > length(post$Alpha)) return(NULL)
+  conv(post$Alpha[[l]], sprintf("Alpha %s (spatial scale per factor)", m$rLNames[l]))
+})
 
 summ <- bind_rows(beta, omega, alpha) |>
   group_by(parameter) |>
@@ -42,9 +50,10 @@ summ <- bind_rows(beta, omega, alpha) |>
             ess_median = median(ess), ess_q05 = quantile(ess, 0.05),
             ess_min = min(ess), .groups = "drop")
 
-n_factors <- map_dfr(seq_along(m$postList), \(ch)
-  tibble(chain = ch, nf = map_int(m$postList[[ch]], \(p) ncol(p$Eta[[1]])))) |>
-  count(chain, nf)
+n_factors <- map_dfr(seq_along(m$postList), \(ch) map_dfr(seq_along(m$rL), \(l)
+  tibble(chain = ch, level = m$rLNames[l],
+         nf = map_int(m$postList[[ch]], \(p) ncol(p$Eta[[l]]))))) |>
+  count(chain, level, nf)
 
 pred <- computePredictedValues(m, expected = TRUE)
 fit <- evaluateModelFit(hM = m, predY = pred)
@@ -58,7 +67,7 @@ priors <- tibble(
                 "Latent factors: nu, a1, b1, a2, b2", "Spatial scale alpha"),
   setting = c("Multivariate normal, mean from Gamma, cov. V", paste("mean 0, var", unique(diag(m$UGamma))[1]),
               paste("Inverse Wishart, df =", m$f0),
-              paste(m$rL$sample$nu, m$rL$sample$a1, m$rL$sample$b1, m$rL$sample$a2, m$rL$sample$b2, sep = ", "),
+              paste(m$rL[[1]]$nu, m$rL[[1]]$a1, m$rL[[1]]$b1, m$rL[[1]]$a2, m$rL[[1]]$b2, sep = ", "),
               "Hmsc default discrete prior (alphapw)"))
 
 write_csv(summ, file.path(out_dir, paste0(stub, "_convergence.csv")))
