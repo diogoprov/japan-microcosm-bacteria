@@ -668,3 +668,31 @@ Pendente:
 - Perguntar à Catalina sobre as partes 1–3. Já está incluído no rascunho
   para ela.
 - Abrir a parte 4 para listar o conteúdo, o que exige baixar 2,1 GB.
+
+## 24. Leituras brutas da rodada completa (parte 4 do zip da PredProt, 2026-10-16)
+
+O zip `DATA Diogo and Silke-…-1-004.zip`, enviado pela Catalina, contém a
+pasta `US_files from Uppmax/151009_M00485_0230_000000000-AHWAP`: a entrega
+da rodada **MiSeq** feita pelo cluster Uppmax, com FASTQ por amostra e
+gráficos de qualidade. Os FASTQ foram copiados para
+`data/raw/miseq_2015_AHWAP/part4/` (2,0 GB, somente leitura, fora do git).
+
+**O que as leituras estabelecem:**
+
+- **Plataforma:** Illumina MiSeq, 2 × 300 pb (corrida 230, flowcell AHWAP,
+  09/10/2015).
+- **Primers, lidos diretamente nas sequências:**
+  - R1 começa com `CCTACGGGTGGCTGCAG`, o sítio 341F (`CCTACGGGNGGCWGCAG`),
+    depois de um espaçador de 0–3 bases.
+  - R2 começa com `GACTACAAGGGTATCTAATCC`, o sítio 805R
+    (`GACTACHVGGGTATCTAATCC`).
+  - Logo, região **V3–V4** com o par **341F/805R** (referência dos primers
+    `[CITAR: Herlemann et al. 2011 — não verifiquei]`).
+- **Cobertura da parte 4:** 79 amostras, todas presentes na tabela de OTUs
+  (H2 22, H3 19, N2 21, N3 17). Destas, 22 têm só R1 ou só R2: o download
+  dividido cortou os arquivos, e o restante deve estar nas partes 1–3.
+
+**Consequência:** com as partes 1–3 seria possível reprocessar tudo com
+DADA2 e obter ASVs com sequência para todos os táxons. Isso resolveria a
+filogenia do grupo *Legionella*-like e permitiria juntar o piloto de 2014
+pela sequência.
