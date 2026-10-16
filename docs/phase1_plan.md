@@ -604,3 +604,42 @@ silke.langenheder@ebc.uu.se em 2013, endereço a confirmar).
 **Próximo passo sugerido:** pedir à S. Langenheder (ou ao bioinformata) as
 sequências representativas dos OTUs da rodada completa
 (`all_samples...otus_r1.5`) e os detalhes do pipeline.
+
+## 22. Sensibilidade a α — resultados (2026-10-16)
+
+Rodadas S0, S1 e S2 (`analysis/13`), cada uma com 4 cadeias, thin 100 e
+nfMax = 3, ~85–88 min.
+
+| Rodada | α* | Beta R-hat máx. (% > 1,1) | Omega R-hat máx. (% > 1,1) | WAIC | Fixo | Espacial | Não espacial |
+|---|---|---|---|---|---|---|---|
+| Principal | grade padrão (α ≈ 3,1 obtido) | 1,04 (0%) | 1,09 (0%) | — | 0,229 | 0,326 | 0,445 |
+| S0 | só 0 | 1,04 (0%) | 1,10 (0%) | 188,69 | 0,248 | 0 | 0,752 |
+| S1 | {0; 1,5} → os 3 fatores ficaram em 1,5 | 1,03 (0%) | 1,09 (0%) | 188,55 | 0,204 | 0,678 | 0,118 |
+| S2 | {0; 6,2} | 1,33 (11%) | 2,77 (54%) | 188,60 | 0,219 | 0,223 | 0,557 |
+
+**Diagnóstico (ainda sem interpretação ecológica):**
+
+- S0 e S1 convergiram. S2 não convergiu.
+- **O WAIC é praticamente igual em todas as rodadas** (diferença ≤ 0,14),
+  então os dados não distinguem a escala espacial.
+- **A fração fixa total é robusta** (0,20–0,25), e o total aleatório
+  também (0,75–0,80).
+- **A divisão do aleatório entre "espacial" e "não espacial" não é
+  identificável** neste modelo. Ela depende do prior de α: 0 → 0,68 de
+  espaço. Com um único nível aleatório, o espaço e a codistribuição trocam
+  variância livremente.
+
+**Consequência:** a estrutura interna (espaço vs. codistribuição) não pode
+ser lida deste modelo.
+
+**Próximo modelo proposto:** dois níveis aleatórios nas mesmas unidades:
+
+- um **espacial** (`sData`, com 1–2 fatores);
+- um **não espacial** (unidade de amostra, com 2–3 fatores).
+
+É a forma usual no Hmsc de separar a autocorrelação espacial da associação
+residual, e assim cada parte tem seu próprio nível. Faço a mesma checagem de
+sensibilidade a α antes de interpretar.
+
+A CV espacial ainda está no fold 1 de 4 depois de 6 h, por concorrência de
+CPU com as rodadas de α (agora terminadas).
