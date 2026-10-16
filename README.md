@@ -57,5 +57,6 @@ shared project folder) and run the scripts from the project root.
 | `pilot2014_key.xlsx` | `protocols for DNA extraction and nmds results/number_key_japan.xlsx` |
 | `design_landscapes_japan.xlsx` | `Protist data in Japan/Landscapes_Japan-1.xlsx` (original design: patch types, inoculations, disturbance schedule; uploaded by K. Fukumori, 2026) |
 | `protocol_nies_2013.docx` | `Protist data in Japan/Protocol for experiment at NIES in Japan 2013.docx` (pre-experiment protocol, May 2013) |
+| `pilot2014/` | `Sequences_george.zip` attached to G. Livingston's email of 2014-05-08 (2014 pilot, 20 samples: OTU representative sequences, dereplicated reads, read map, CREST/SILVA taxonomy); forwarded by K. Fukumori, 2026-10-16 |
 | `jae2017_didinium_all.csv` | `didinium.all.csv` from the JAE 2017 analysis files (Box) |
 | `jae2017_supplementary_script_GFL.Rnw` | `supplementary_script_GFL.Rnw` from the JAE 2017 analysis files (Box) |

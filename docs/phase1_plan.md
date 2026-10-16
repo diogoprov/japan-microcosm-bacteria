@@ -507,3 +507,44 @@ Japan" no Dropbox. Copiei para `data/raw/` o desenho original
   - Se o protocolo foi seguido, o distúrbio zerou os protistas mas não a
     comunidade bacteriana, e `patch_age` mede a idade dos protistas. Isso
     muda a interpretação da idade do patch (M4/Fase 4) para as bactérias.
+
+## 19. Arquivos do piloto de 2014 (Sequences_george.zip, 2026-10-16)
+
+K. Fukumori reencaminhou o e-mail do George de maio de 2014. Extraí os
+anexos para `data/raw/pilot2014/` (somente leitura, fora do git).
+
+**Conteúdo:**
+
+- `centers.fasta`: 206 OTUs representativos.
+- `derep.fasta`: 69 104 leituras únicas.
+- `sorted.fasta` e `readmap.uc`: mapeamento das leituras aos OTUs.
+- `taxonomy_silva/`: atribuições CREST/SILVA, tabela de OTUs e figuras.
+
+As 20 amostras são do piloto, não da rodada completa. A numeração dos OTUs
+(`OTU_0`…) não corresponde à da tabela completa (`OTU_000001`…).
+
+**O que isso diz sobre o pipeline** (inferência a partir dos arquivos; não
+documentado):
+
+- Os arquivos `derep`/`sorted`/`centers` e o `readmap.uc` (formato usearch)
+  sugerem agrupamento estilo **UPARSE**. O "r1.5" no nome da tabela completa
+  é compatível com um raio de OTU de 1,5% (OTUs a ~97%).
+- O nome das leituras (`run7_pool1_sample2_read9`) indica sequenciamento
+  multiplexado em pools.
+- A taxonomia é **CREST** sobre SILVA: a coluna `lca` da tabela completa é
+  a saída do classificador LCA do CREST.
+- As leituras pareadas têm todas **400 pb** e o primer já foi removido.
+  - Elas começam logo depois do sítio de 341F, cerca de 140 pb antes do
+    sítio de 515F. Isso é compatível com a região **V3–V4** (par 341F/805R),
+    mas o par de primers não está confirmado.
+
+**Dominante do piloto:** `OTU_0` tem 39% das leituras e o CREST o classifica
+como *Unknown Legionellaceae genus*. Isso é consistente com os OTUs
+*Legionella*-like que dominam a rodada completa (~30%). Agora temos a
+sequência desse OTU (400 pb), o que permite:
+
+1. BLAST e posicionamento filogenético do grupo dominante (envia a sequência
+   ao NCBI; pedir autorização antes).
+2. Usá-la como referência se a rodada completa for recuperada.
+
+O piloto também tem 7 OTUs eucarióticos (plastídios etc.).
