@@ -548,3 +548,29 @@ sequência desse OTU (400 pb), o que permite:
 2. Usá-la como referência se a rodada completa for recuperada.
 
 O piloto também tem 7 OTUs eucarióticos (plastídios etc.).
+
+## 20. E-mails de 2013 com a Silke (encaminhados pela Kayoko, 2026-10-16)
+
+Conversa de abril a agosto de 2013 entre George e **Silke Langenheder**
+(Department of Ecology and Genetics/Limnology, Uppsala University;
+silke.langenheder@ebc.uu.se em 2013, endereço a confirmar).
+
+- **Preparo das amostras:**
+  - A Silke recomendou não pré-filtrar, porque perderia bactérias
+    filamentosas e mesmo assim deixaria flagelados passarem.
+  - Para culturas densas, recomendou centrifugar alíquotas e congelar o
+    pellet, citando o método de um artigo dela de 2005 na L&O (não
+    verificado; o PDF não veio junto).
+  - Ela usava 10 000 g. O George só tinha uma centrífuga de ~4000 g, e ela
+    disse que não bastaria. O protocolo de extração de 2014 usou 10 000 g.
+  - O George pretendia incluir o biofilme raspado das placas.
+  - As amostras viajaram congeladas, sem etanol.
+- **Ausente:** primers, plataforma e pipeline.
+- **Observação do George (01/08/2013), útil para a interpretação:**
+  - A abundância alta de *Paramecium* em H2 faria sentido pelos cistos de
+    *Didinium*. Na semana 5, H2 tinha só 5 patches com muitos cistos,
+    contra 14 em H3.
+  - A hipótese dele: patches com cistos controlariam a colonização dos
+    vizinhos recém-perturbados.
+  - Hipótese dele, não testada. É relevante para ler o fator espacial do
+    Hmsc.
