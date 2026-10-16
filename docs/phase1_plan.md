@@ -574,3 +574,33 @@ silke.langenheder@ebc.uu.se em 2013, endereço a confirmar).
     vizinhos recém-perturbados.
   - Hipótese dele, não testada. É relevante para ler o fator espacial do
     Hmsc.
+
+## 21. Mais e-mails encaminhados pela Kayoko (2014–2017, recebidos em 2026-10-16)
+
+- **"microbes in microcosms..." (jun/2014), orçamento e autoria:**
+  - O laboratório da S. Langenheder orçou as 400 amostras em ~80 000–100 000
+    SEK, incluindo extração de DNA, PCR, sequenciamento e técnico. Eles
+    ainda iam testar extração em placas de 96 poços.
+  - **Um bioinformata do grupo dela analisaria os dados sem custo, mas
+    exigia coautoria.** Logo, a rodada completa provavelmente foi processada
+    por ele: S. Langenheder e o bioinformata devem entrar na lista de
+    autores, e é ele quem teria os FASTA da rodada completa.
+  - Restavam 380 amostras: todos os patches de duas paisagens No e duas High.
+  - O George escreveu que preferia passar a liderança do projeto adiante.
+- **"bacteria samples" (jul/2014), extração:**
+  - As extrações foram feitas em Austin por uma estudante do laboratório
+    Leibold, **Helen Wang**, com o protocolo que já temos
+    (`protocol_for_bacteria_samples_GFL.docx`). A centrifugação foi no
+    laboratório Marcotte.
+  - Para a pergunta sobre ordem de processamento e lotes, as pessoas certas
+    são o Mathew ou a Helen.
+- **"data + lab ideas" (nov/2016), entrega dos dados:**
+  - Os dados chegaram da Silke via Mathew em 07/11/2016.
+  - Os anexos são os mesmos 4 arquivos que já temos (otusums, otutable,
+    taxonomia SILVA e RDP). **Não há FASTA** da rodada completa.
+- **"dropbox folder" (ago/2017):** nada novo em relação ao e-mail que já
+  tínhamos.
+
+**Próximo passo sugerido:** pedir à S. Langenheder (ou ao bioinformata) as
+sequências representativas dos OTUs da rodada completa
+(`all_samples...otus_r1.5`) e os detalhes do pipeline.
