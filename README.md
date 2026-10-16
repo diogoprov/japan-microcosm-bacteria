@@ -55,5 +55,7 @@ shared project folder) and run the scripts from the project root.
 | `masterfile.xlsx` | `raw landscape data/masterfile_laptop_copy.xlsx` |
 | `ecofunk_raw.xlsx` | `variance decomposition and JAE pub data/ecofunk_raw.xlsx` |
 | `pilot2014_key.xlsx` | `protocols for DNA extraction and nmds results/number_key_japan.xlsx` |
+| `design_landscapes_japan.xlsx` | `Protist data in Japan/Landscapes_Japan-1.xlsx` (original design: patch types, inoculations, disturbance schedule; uploaded by K. Fukumori, 2026) |
+| `protocol_nies_2013.docx` | `Protist data in Japan/Protocol for experiment at NIES in Japan 2013.docx` (pre-experiment protocol, May 2013) |
 | `jae2017_didinium_all.csv` | `didinium.all.csv` from the JAE 2017 analysis files (Box) |
 | `jae2017_supplementary_script_GFL.Rnw` | `supplementary_script_GFL.Rnw` from the JAE 2017 analysis files (Box) |

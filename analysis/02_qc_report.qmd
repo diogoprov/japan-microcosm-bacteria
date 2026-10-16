@@ -106,6 +106,8 @@ identical to the JAE flag for all 400 patches. The flag behaves as an
 reset the patch. This matches the paper's statement that patches with cysts
 are permanent predator populations. A carry-forward rule reproduces the flag
 in 392 of 400 patches; the 8 exceptions are presumably manual corrections.
+K. Fukumori confirmed this coding rule (2026-10-16). She does not remember
+whether the 8 exceptions were corrected by hand.
 
 ```{r didinium-rule}
 cnt <- \(w) (coalesce(patches[[paste0("didi_w", w)]], 0) +
@@ -150,10 +152,21 @@ patches |>
 ```
 
 The pattern suggests **1 = *Paramecium*, 2 = *Colpidium*, 3 = empty**, with
-*Paramecium* quickly colonising empty patches by dispersal. This mapping is
-**inferred, not documented**. In landscape 2, the no-disturbance landscape has
-its own *Didinium* inoculation column (`Inoc_D_N`), which I used for N2. That
-interpretation also needs confirmation.
+*Paramecium* quickly colonising empty patches by dispersal.
+
+**Confirmed (2026-10-16).** K. Fukumori confirmed the mapping, and the
+original design sheet (`Landscapes_Japan-1.xlsx`) has the same legend.
+
+*Didinium* inoculation uses `Inoc_D` for both treatments:
+
+* In the design sheet, the week-2 *Didinium* column matches `Inoc_D` exactly
+  (32 patches in landscape 2).
+* The 2013 protocol states that all treatments shared identical starting
+  conditions.
+* The extra `Inoc_D_N` column in landscape 2 is absent from the design, and
+  K. Fukumori does not remember its meaning, so it is not used. An earlier
+  version of the curation used it for N2; that was wrong and has been
+  corrected.
 
 ## Patch age (disturbance history)
 
@@ -519,17 +532,28 @@ bind_cols(ok, as_tibble(pc$points, .name_repair = ~c("PCo1", "PCo2"))) |>
    check.
 8. Spatial weights: the JAE script built the MEMs with
    `cell2nb(10, 10, "rook", torus = TRUE)`, which connects opposite edges of
-   the lattice. Dispersal in the experiment did not wrap around the landscape,
-   so Phase 1 will use `torus = FALSE` and report the torus version only for
-   comparability with the 2017 paper.
+   the lattice. The 2013 protocol says dispersal ran along each row and column
+   from one edge patch to the other, with no wrap-around. Phase 1 therefore
+   uses `torus = FALSE` and reports the torus version only for comparability
+   with the 2017 paper.
 
 **Still open (cannot be resolved from the folder; only George/Kayoko or the
 sequencing lab could answer):**
 
-1. The `Inoc_sp` codes, and whether `Inoc_D_N` applies to landscape N2.
-2. The primers/region and the bioinformatic pipeline, needed for the Methods
-   section.
-3. Why two pilot patches also appear in the full table.
+1. The primers/region, sequencing platform and bioinformatic pipeline, needed
+   for the Methods section. K. Fukumori has no record; the question is with
+   G. Livingston.
+2. Why two pilot patches also appear in the full table.
+3. How disturbed patches were replaced. The JAE paper says patches were
+   replaced with sterilized medium. The 2013 protocol (a pre-experiment plan)
+   says they were replaced by protist-free patches inoculated with algae and
+   bacteria at the start, i.e. of the same age as the rest. If the protocol
+   was followed, disturbance reset the protists but not the bacterial
+   community, and `patch_age` would measure protist age, not bacterial age.
+   **This changes how patch age can be interpreted for bacteria.**
+
+Raw reads (FASTQ) and representative OTU sequences (FASTA) are not available
+from K. Fukumori either.
 
 **Implication for the design:** patch age varies only under High disturbance,
 and disturbance has n = 2 landscapes per level. Phase 1 should model patch-level

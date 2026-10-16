@@ -64,9 +64,12 @@ read_landscape <- function(r) {
     get <- \(prefix, w) if (paste0(prefix, w) %in% names(d)) num(d[[paste0(prefix, w)]]) else NA_real_
     dist_cols <- paste0("H_DIST_WK", 2:5)
     dist_mat <- if (tr == "H") as.matrix(d[dist_cols]) else matrix(NA, nrow(d), 4)
-    # Landscape 2 has a separate Didinium inoculation column for the
-    # no-disturbance landscape (INOC_D_N); landscape 3 has a single column.
-    inoc_d <- if (tr == "N" && "INOC_D_N" %in% names(d)) d$INOC_D_N else d$INOC_D
+    # Didinium inoculation (week 2): INOC_D in both treatments. It matches the
+    # original design sheet (Landscapes_Japan-1.xlsx) exactly, and all
+    # treatments shared starting conditions (2013 protocol). The extra
+    # INOC_D_N column in landscape 2 is absent from the design and of unknown
+    # meaning (K. Fukumori, pers. comm. 2026-10-16), so it is not used.
+    inoc_d <- d$INOC_D
     base <- tibble(
       disturbance = tr, landscape = as.character(r), x = d$x, y = d$y,
       seed = d$E == 1,

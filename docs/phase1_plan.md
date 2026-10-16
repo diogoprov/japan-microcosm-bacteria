@@ -473,3 +473,37 @@ espacial ou tenha a escala α*:
 
 CV (4–5 h, sem linha de base) e as 3 rodadas de α em paralelo, tudo com
 `nohup` e diagnósticos automáticos. Resultado na manhã seguinte.
+
+## 18. Resposta da Kayoko e documentos de 2013 (2026-10-16)
+
+K. Fukumori respondeu às perguntas 1–5 e subiu a pasta "Protist data in
+Japan" no Dropbox. Copiei para `data/raw/` o desenho original
+(`design_landscapes_japan.xlsx`) e o protocolo de 2013
+(`protocol_nies_2013.docx`).
+
+- **Q1, códigos de inoculação:** confirmados (1 = *Paramecium*,
+  2 = *Colpidium*, 3 = vazio). A planilha de desenho tem a mesma legenda.
+- **Q2, `Inoc_D_N`:** a Kayoko não lembra o significado.
+  - Na planilha de desenho, a coluna de *Didinium* da semana 2 bate
+    exatamente com `Inoc_D` (32 patches na paisagem 2), e `Inoc_D_N` não
+    existe lá.
+  - O protocolo diz que todos os tratamentos tiveram condições iniciais
+    idênticas.
+  - **Correção:** a curadoria agora usa `Inoc_D` para N2 e H2. Antes usava
+    `Inoc_D_N` para N2, o que estava errado. Afeta só
+    `didinium_inoculated`, que nenhum modelo da Fase 1 usa.
+- **Q3, flag de *Didinium*:** a regra de população estabelecida foi
+  confirmada. Ela não lembra se os 8 patches foram corrigidos à mão.
+- **Q4 e Q5, sequenciamento e dados brutos:** ela não tem os registros e
+  passou a pergunta ao George.
+- **Q8, torus:** respondida pelo protocolo. A dispersão corria ao longo de
+  cada linha e coluna, de uma borda à outra, sem dar a volta, o que confirma
+  `torus = FALSE`.
+- **Nova pergunta para o George — como os patches perturbados foram
+  substituídos.**
+  - O JAE diz "meio esterilizado".
+  - O protocolo de 2013 (um plano anterior ao experimento) diz "patches sem
+    protistas, inoculados com alga e bactérias no início" (mesma idade).
+  - Se o protocolo foi seguido, o distúrbio zerou os protistas mas não a
+    comunidade bacteriana, e `patch_age` mede a idade dos protistas. Isso
+    muda a interpretação da idade do patch (M4/Fase 4) para as bactérias.
