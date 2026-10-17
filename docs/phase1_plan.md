@@ -794,3 +794,28 @@ cadeias.
   porque vêm de cadeias não convergidas.
 - O ajuste in-sample é igual ao do modelo de um nível (AUC mediana 0,90;
   Tjur R² 0,41).
+
+## 28. Dois níveis com grade de α sem zero — resultados (2026-10-17)
+
+Duas rodadas em paralelo (`analysis/14 250 100 2500 4 <grade> 1 2`): nível
+espacial com 1 fator e α > 0, nível não espacial com 2 fatores.
+
+| Grade | Convergência | α (média por cadeia) | WAIC | Fixo | Espaço | Não espacial |
+|---|---|---|---|---|---|---|
+| `fine` (0,5–12, passo 0,5) | **ok**: Beta, os dois Omega e α com R-hat máx. ≤ 1,04; ESS q05 ≥ 730 | 1,40 / 1,44 / 1,42 / 1,43 | 188,59 | 0,267 | 0,234 | 0,499 |
+| `defpos` (3,09–309) | **falhou**: Beta 23%, Omega 87–93% com R-hat > 1,1 | 3,09 em todas as cadeias (limite inferior) | 188,78 | — | — | — |
+
+**Diagnóstico:**
+
+- Com a grade `fine`, o α é estimado no interior da grade (≈ 1,4
+  espaçamentos de patch) e é igual nas 4 cadeias. **A separação fica
+  identificável** quando o nível espacial não pode virar α = 0 e a grade
+  cobre escalas curtas.
+- Com a grade `defpos`, o α fica preso no menor valor permitido. Isso indica
+  que a escala real é menor que 3,09: a grade padrão do Hmsc é grossa demais
+  para este reticulado, e as cadeias não convergem.
+- O WAIC é praticamente igual em todos os modelos (~188,6), como na seção 22.
+- O ajuste in-sample também é igual (AUC mediana 0,87; Tjur R² 0,36).
+
+**Pendente antes de interpretar:** checar se a partição da grade `fine` é
+robusta a outra grade que também cubra α ≈ 1,4 (mais fina e mais ampla).

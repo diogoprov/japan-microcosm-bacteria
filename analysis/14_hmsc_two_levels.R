@@ -5,7 +5,12 @@
 # random levels on the same sampling units: "space" (2 spatial factors) and
 # "sample" (3 non-spatial factors). Same fixed effects and MCMC settings as
 # the main model; variance partitioning reports each level directly.
+# Optional alpha grid for the spatial level, without alpha = 0 so the level
+# cannot collapse into a second non-spatial one (section 27 of the plan):
+#   fine:   0.5 to 12 by 0.5 (within-landscape scales), uniform weights
+#   defpos: Hmsc default grid without 0 (3.09 to 309), uniform weights
 # Usage: Rscript analysis/14_hmsc_two_levels.R [samples] [thin] [transient] [nChains]
+#        [grid: default|fine|defpos] [nf_sp] [nf_ns]
 
 suppressPackageStartupMessages({
   library(tidyverse)
@@ -18,17 +23,29 @@ n_samples <- if (length(args) >= 1) as.integer(args[1]) else 250L
 thin <- if (length(args) >= 2) as.integer(args[2]) else 100L
 transient <- if (length(args) >= 3) as.integer(args[3]) else 2500L
 n_chains <- if (length(args) >= 4) as.integer(args[4]) else 4L
+grid <- if (length(args) >= 5) args[5] else "default"
+nf_sp <- if (length(args) >= 6) as.integer(args[6]) else 2L
+nf_ns <- if (length(args) >= 7) as.integer(args[7]) else 3L
 set.seed(20261016)
 
 d <- readRDS("data/derived/phase1_inputs.rds")
-m <- build_hmsc_m2_2lev(d, nf_sp = 2, nf_ns = 3)
+m <- build_hmsc_m2_2lev(d, nf_sp = nf_sp, nf_ns = nf_ns)
+alphapw <- switch(grid,
+  default = NULL,
+  fine = { a <- seq(0.5, 12, by = 0.5); cbind(a, 1 / length(a)) },
+  defpos = { a <- m$rL$space$alphapw[-1, 1]; cbind(a, 1 / length(a)) },
+  stop("grid must be default, fine or defpos"))
+if (!is.null(alphapw))
+  m <- build_hmsc_m2_2lev(d, nf_sp = nf_sp, nf_ns = nf_ns, alphapw = alphapw)
 t0 <- Sys.time()
 m <- sampleMcmc(m, samples = n_samples, thin = thin, transient = transient,
                 nChains = n_chains, nParallel = n_chains, verbose = 0)
 mins <- as.numeric(difftime(Sys.time(), t0, units = "mins"))
 
-out_file <- sprintf("output/models/hmsc_m2_pa_2lev_s%d_t%d_tr%d_c%d.rds",
-                    n_samples, thin, transient, n_chains)
+suffix <- if (grid == "default" && nf_sp == 2 && nf_ns == 3) "" else
+  sprintf("_%s_nf%d%d", grid, nf_sp, nf_ns)
+out_file <- sprintf("output/models/hmsc_m2_pa_2lev_s%d_t%d_tr%d_c%d%s.rds",
+                    n_samples, thin, transient, n_chains, suffix)
 saveRDS(m, out_file)
 
 vp <- computeVariancePartitioning(m, group = c(1, 1, 1, 1, 2, 3, 4, 4, 5),
