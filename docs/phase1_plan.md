@@ -925,3 +925,19 @@ diferenças acima não são confiáveis** e não servem para escolher modelos.
 - Bürkner P-C, Gabry J, Vehtari A (2021) Efficient leave-one-out
   cross-validation for Bayesian non-factorized normal and Student-t models.
   *Computational Statistics* 36:1243–1261. doi:10.1007/s00180-020-01045-4
+
+## 32. CV espacial: updater GammaEta nos reajustes (2026-10-17)
+
+A CV do modelo `fine` começou às 14:21 e ainda estava no fold 1 às 17:46.
+O perfil de um teste mínimo mostrou que 99,9% do tempo ia para
+`updateGammaEta`. O `sampleMcmc()` desliga esse updater por padrão
+(`updater = list(Gamma2 = FALSE, GammaEta = FALSE)`), mas o
+`computePredictedValues()` repassa `updater = list()` aos reajustes, o que o
+religa. Resultado: ~7 s por iteração contra ~0,07 s, cerca de 100× mais
+lento. É provavelmente também a causa das mais de 11 h no fold 1 da CV
+antiga, que tinham sido atribuídas à concorrência de CPU (seção 22).
+
+**Correção:** `analysis/12` passa o updater padrão explicitamente. No teste
+mínimo, 2 reajustes mais as predições caíram de > 550 s para 1,9 s. A CV foi
+relançada em `output/models/run_cv_fine.sh`; o log da rodada interrompida
+ficou em `output/models/hmsc_cv4_fine_slow_killed.log`.

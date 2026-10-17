@@ -3,6 +3,10 @@
 # settings and predicts the held-out quadrant of every landscape. Predictions
 # use the fixed effects plus the spatial factor interpolated from the
 # coordinates; the non-spatial factors are 0 at new sites.
+# computePredictedValues() passes updater = list() to the refits, which turns
+# on the joint Gamma-Eta update that sampleMcmc() disables by default; it made
+# each fold ~100 times slower (section 32 of the plan), so the default is
+# restored explicitly.
 # Usage: Rscript analysis/12_hmsc_cv.R [model.rds]
 
 suppressPackageStartupMessages({
@@ -23,7 +27,8 @@ set.seed(20261016)
 
 t0 <- Sys.time()
 pred_cv <- computePredictedValues(m, partition = fold, expected = TRUE,
-                                  nParallel = length(m$postList))
+                                  nParallel = length(m$postList),
+                                  updater = list(Gamma2 = FALSE, GammaEta = FALSE))
 mins <- as.numeric(difftime(Sys.time(), t0, units = "mins"))
 
 stub <- sub("\\.rds$", "", basename(model_file))
