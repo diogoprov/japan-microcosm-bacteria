@@ -853,3 +853,27 @@ O motivo aparece cadeia por cadeia:
   (~0,73) e ajuste in-sample.
 - **Não robusto:** a divisão do aleatório. O espaço fica entre 0,13 e 0,24
   conforme o modo, e a codistribuição é sempre a maior parte.
+
+## 30. Correção: WAIC do Hmsc e PSIS-LOO (2026-10-17)
+
+**Escala.** O `Hmsc::computeWAIC()` (v3.3.7, conferido no código-fonte)
+devolve a **média por unidade amostral** de (−lppd_i + p_waic_i): o
+log-likelihood de cada sítio somado sobre os OTUs, condicional aos fatores
+latentes do próprio sítio. Na escala total, as diferenças de 0,1–0,2 citadas
+nas seções 22, 28 e 29 correspondem a ~30–60 unidades de elpd (n = 290).
+**A afirmação "o WAIC é praticamente igual entre modelos" está errada** e
+fica retirada.
+
+**PSIS-LOO** (`analysis/16_hmsc_loo.R`): reconstrói o log-likelihood
+pontual (draw × sítio, probit) a partir dos posteriors salvos. A validação
+confere: WAIC total / 2n = 188,5499, igual ao `computeWAIC()`. Resultado para
+S1:
+
+- elpd_loo = −54 102 (EP 597), com p_loo ≈ 3 787 e p_waic ≈ 4 364;
+- **Pareto k > 0,7 em 290 de 290 sítios** (k > 1 em 283; k máx. 3,2).
+
+**Consequência:** o leave-one-site-out condicional aos fatores latentes não
+é aproximável por importance sampling. Cada sítio tem seus próprios valores
+de Eta, informados pelas ~500 observações do próprio sítio, e retirá-lo
+muda muito o posterior. O WAIC falha pelo mesmo motivo, só que sem avisar.
+**Nenhuma comparação por WAIC das seções 22, 28 e 29 é válida.**
