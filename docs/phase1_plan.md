@@ -941,3 +941,33 @@ antiga, que tinham sido atribuídas à concorrência de CPU (seção 22).
 mínimo, 2 reajustes mais as predições caíram de > 550 s para 1,9 s. A CV foi
 relançada em `output/models/run_cv_fine.sh`; o log da rodada interrompida
 ficou em `output/models/hmsc_cv4_fine_slow_killed.log`.
+
+## 33. CV espacial em 4 folds do modelo `fine` — resultados (2026-10-17)
+
+Relançada às 17:59 com o updater corrigido (seção 32); levou 47,8 min.
+Foram 466 OTUs (prevalência > 0,1) e 290 sítios. Cada fold retira um
+quadrante 5 × 5 de cada paisagem.
+
+| Métrica | In-sample: mediana (q05–q95) | CV: mediana (q05–q95) |
+|---|---|---|
+| AUC | 0,873 (0,772–0,969) | 0,629 (0,494–0,791) |
+| Tjur R² | 0,363 (0,165–0,617) | 0,046 (−0,002–0,153) |
+
+- AUC preditivo > 0,7 em 22% dos OTUs e < 0,5 em 6%.
+- A queda é parecida em todas as faixas de prevalência; a correlação entre
+  AUC_cv e prevalência é de 0,07.
+
+**Diagnóstico (sem interpretação ecológica ainda):**
+
+- A maior parte do ajuste in-sample vem dos fatores latentes do próprio
+  sítio. Em sítios novos, os fatores não espaciais não carregam informação.
+- O fator espacial tem alcance curto (α ≈ 1,4 espaçamentos de patch), então
+  pouco se propaga para o interior de um bloco 5 × 5 retirado.
+- A predição fora da amostra é, portanto, essencialmente a dos efeitos
+  fixos (paisagem, seed, *Didinium*, presas, borda): fraca, mas acima do
+  acaso para a maioria dos OTUs.
+- Isso é coerente com a fração fixa de ~0,27 da partição de variância.
+
+**Pendente:** para saber se o componente espacial melhora a predição fora
+da amostra, falta rodar a mesma CV no S0 (sem espaço, ~50 min) e comparar
+AUC, Tjur R² e elpd por sítio a partir das predições por draw.
