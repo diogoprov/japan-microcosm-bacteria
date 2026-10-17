@@ -877,3 +877,51 @@ S1:
 de Eta, informados pelas ~500 observações do próprio sítio, e retirá-lo
 muda muito o posterior. O WAIC falha pelo mesmo motivo, só que sem avisar.
 **Nenhuma comparação por WAIC das seções 22, 28 e 29 é válida.**
+
+## 31. PSIS-LOO integrado — resultados (2026-10-17)
+
+`analysis/17_hmsc_loo_integrated.R 50 1000`: 200 draws por modelo, um
+núcleo, ~11–15 min por modelo. A densidade preditiva de cada sítio é
+integrada sobre os fatores latentes dele, sem usar y_i. Seguindo o
+*integrated importance sampling* de Li et al. (2016), os fatores não
+espaciais são integrados sobre N(0, 1) e os espaciais sobre a condicional
+gaussiana dado o resto da paisagem, via matriz de precisão, como na
+expressão de LOO gaussiano de Bürkner et al. (2021). É a likelihood marginal
+de Merkle et al. (2019). A integral é estimada por importance sampling com
+uma proposta t (df = 5) centrada no posterior de Eta por cadeia; o erro de
+MC mediano é 0,05 por sítio (q95 de 0,11–0,15).
+
+| Modelo | elpd_loo (EP) | p_loo | Pareto k > 0,7 | Δelpd vs. melhor (EP) |
+|---|---|---|---|---|
+| S1 (um nível, α = 1,5) | −55 249 (595) | 3 020 | 284 / 290 | 0 |
+| Principal de um nível, nf = 3 | −55 277 (592) | 2 991 | 283 / 290 | −28,5 (22,3) |
+| `fine` (dois níveis) | −55 293 (593) | 3 046 | 285 / 290 | −44,2 (23,1) |
+| S0 (sem espaço) | −55 349 (590) | 3 009 | 281 / 290 | −100,2 (26,7) |
+
+**O PSIS continua falhando mesmo integrado:** k > 1 em 234–247 sítios.
+Integrar os fatores latentes não resolve, porque o p_loo de ~3 000 vem dos
+parâmetros por OTU (Beta e Lambda: ~500 OTUs × ~12 parâmetros). Cada sítio
+contribui com uma observação para cada OTU, então retirar um sítio muda
+sensivelmente o posterior de milhares de parâmetros. **Os elpd e as
+diferenças acima não são confiáveis** e não servem para escolher modelos.
+
+**Consequência:**
+
+- A comparação preditiva entre modelos exige K-fold exato (reajuste), com
+  log-densidade preditiva nos sítios retirados.
+- A CV espacial (`analysis/12`) já gera as predições por draw. A partir
+  delas dá para calcular o elpd por sítio, mas cada modelo comparado custa
+  um ajuste por fold (~2 h por modelo).
+
+**Referências (verificadas via Crossref):**
+
+- Li L, Qiu S, Zhang B, Feng CX (2016) Approximating cross-validatory
+  predictive evaluation in Bayesian latent variable models with integrated
+  IS and WAIC. *Statistics and Computing* 26:881–897.
+  doi:10.1007/s11222-015-9577-2
+- Merkle EC, Furr D, Rabe-Hesketh S (2019) Bayesian comparison of latent
+  variable models: conditional versus marginal likelihoods. *Psychometrika*
+  84:802–829. doi:10.1007/s11336-019-09679-0
+- Bürkner P-C, Gabry J, Vehtari A (2021) Efficient leave-one-out
+  cross-validation for Bayesian non-factorized normal and Student-t models.
+  *Computational Statistics* 36:1243–1261. doi:10.1007/s00180-020-01045-4

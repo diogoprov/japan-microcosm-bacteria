@@ -55,9 +55,15 @@ res <- map(stubs, \(stub) {
 })
 
 summ <- map_dfr(res, "summary")
+# Differences from the best model, with SE from the pointwise differences
+# (loo_compare() drops the model names here).
 cmp <- if (length(res) > 1) {
-  lc <- loo_compare(set_names(map(res, "loo"), stubs))
-  as_tibble(lc[, c("elpd_diff", "se_diff")], rownames = "model")
+  pw <- map(res, \(x) x$loo$pointwise[, "elpd_loo"])
+  best <- which.max(map_dbl(pw, sum))
+  tibble(model = stubs,
+         elpd_diff = map_dbl(pw, \(v) sum(v - pw[[best]])),
+         se_diff = map_dbl(pw, \(v) sqrt(length(v)) * sd(v - pw[[best]]))) |>
+    arrange(desc(elpd_diff))
 } else NULL
 saveRDS(list(summary = summ, compare = cmp, loo = set_names(map(res, "loo"), stubs)),
         file.path(out_dir, "hmsc_loo.rds"))
