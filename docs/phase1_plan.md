@@ -819,3 +819,37 @@ espacial com 1 fator e α > 0, nível não espacial com 2 fatores.
 
 **Pendente antes de interpretar:** checar se a partição da grade `fine` é
 robusta a outra grade que também cubra α ≈ 1,4 (mais fina e mais ampla).
+
+## 29. Robustez da grade `fine`: grade `logwide` (2026-10-17)
+
+Grade com 30 valores log-espaçados de 0,25 a 50, peso uniforme; os demais
+parâmetros são iguais aos da seção 28. A rodada levou 17,3 min, com WAIC de
+188,69. **Não convergiu:**
+
+- Beta: 11% dos R-hat > 1,1;
+- Omega: 86–89% dos R-hat > 1,1;
+- α: R-hat 4,4.
+
+O motivo aparece cadeia por cadeia:
+
+| Rodada / cadeia | α médio (faixa) | Fixo | Espaço | Não espacial |
+|---|---|---|---|---|
+| `fine`, cadeias 1–4 | 1,40–1,44 (1,0–2,0) | 0,266–0,268 | 0,233–0,235 | 0,497–0,501 |
+| `logwide`, cadeias 1–3 | 1,27–1,30 (0,9–1,87) | 0,268–0,296 | 0,228–0,242 | 0,462–0,504 |
+| `logwide`, cadeia 4 | 0,52 (0,30–0,75) | 0,266 | 0,130 | 0,604 |
+
+**Diagnóstico:**
+
+- O **modo principal** se repete nas duas grades: α ≈ 1,3–1,4 espaçamentos
+  de patch, espaço ≈ 0,23, não espacial ≈ 0,50 e fixo ≈ 0,27.
+- Há um **segundo modo de escala muito curta**: α ≈ 0,5, abaixo do
+  espaçamento entre vizinhos. A correlação entre vizinhos fica em
+  exp(−1/0,52) ≈ 0,15, então o fator é quase não espacial e a fração
+  espacial cai para 0,13. É a mesma troca entre espaço e codistribuição,
+  agora perto de α → 0.
+- A grade `fine` só não visitou esse modo porque o passo dela de 1,0 para
+  0,5 é grosso.
+- **Robusto entre grades e modos:** fração fixa (0,27–0,30), aleatório total
+  (~0,73) e ajuste in-sample.
+- **Não robusto:** a divisão do aleatório. O espaço fica entre 0,13 e 0,24
+  conforme o modo, e a codistribuição é sempre a maior parte.

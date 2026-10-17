@@ -9,8 +9,10 @@
 # cannot collapse into a second non-spatial one (section 27 of the plan):
 #   fine:   0.5 to 12 by 0.5 (within-landscape scales), uniform weights
 #   defpos: Hmsc default grid without 0 (3.09 to 309), uniform weights
+#   logwide: 30 log-spaced values from 0.25 to 50, uniform weights
+#            (robustness check of the fine grid, section 28)
 # Usage: Rscript analysis/14_hmsc_two_levels.R [samples] [thin] [transient] [nChains]
-#        [grid: default|fine|defpos] [nf_sp] [nf_ns]
+#        [grid: default|fine|defpos|logwide] [nf_sp] [nf_ns]
 
 suppressPackageStartupMessages({
   library(tidyverse)
@@ -34,7 +36,8 @@ alphapw <- switch(grid,
   default = NULL,
   fine = { a <- seq(0.5, 12, by = 0.5); cbind(a, 1 / length(a)) },
   defpos = { a <- m$rL$space$alphapw[-1, 1]; cbind(a, 1 / length(a)) },
-  stop("grid must be default, fine or defpos"))
+  logwide = { a <- exp(seq(log(0.25), log(50), length.out = 30)); cbind(a, 1 / length(a)) },
+  stop("grid must be default, fine, defpos or logwide"))
 if (!is.null(alphapw))
   m <- build_hmsc_m2_2lev(d, nf_sp = nf_sp, nf_ns = nf_ns, alphapw = alphapw)
 t0 <- Sys.time()
