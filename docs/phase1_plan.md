@@ -760,3 +760,37 @@ A db-RDA já tinha terminado.
   de variância.
 - **CV espacial:** por decisão do Diogo, só volta a rodar depois que o
   modelo de dois níveis convergir, e sobre esse modelo.
+
+## 27. Modelo de dois níveis — resultado (2026-10-17)
+
+A rodada começou às 22:00 de 16/10 e levou 33,4 min (`analysis/14`;
+250 amostras / thin 100 / 2500 de transient / 4 cadeias; nf = 2 espaciais
+e 3 não espaciais). A checagem automática (`analysis/15`) rodou às 22:41.
+
+**Não convergiu:**
+
+| Grupo | R-hat mediana | R-hat máx. | % R-hat > 1,1 |
+|---|---|---|---|
+| Beta | 1,01 | 1,57 | 18% |
+| Omega, nível espacial | 2,38 | 6,61 | 97% |
+| Omega, nível não espacial | 2,12 | 6,18 | 96% |
+
+O ESS é alto (mediana ~900). Logo, as cadeias misturam bem dentro de si,
+mas cada uma ficou num modo diferente.
+
+**α por fator do nível espacial (média por cadeia):**
+
+- fator 1: 0 / 3,09 / 0 / 0;
+- fator 2: 0 / 0 / 0 / 3,09.
+
+Em três cadeias o "nível espacial" ficou com α = 0, ou seja, virou um
+segundo nível não espacial. Os dois níveis são então intercambiáveis, e
+cada cadeia reparte a codistribuição entre eles de um jeito. É a mesma não
+identificabilidade da seção 22, agora visível como multimodalidade entre
+cadeias.
+
+- O WAIC (179,6, contra ~188,6 dos modelos de um nível) e a partição de
+  variância (espaço 0,36, não espacial 0,46) **não são interpretáveis**,
+  porque vêm de cadeias não convergidas.
+- O ajuste in-sample é igual ao do modelo de um nível (AUC mediana 0,90;
+  Tjur R² 0,41).
