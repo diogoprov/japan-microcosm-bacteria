@@ -11,9 +11,12 @@
 #   defpos: Hmsc default grid without 0 (3.09 to 309), uniform weights
 #   logwide: 30 log-spaced values from 0.25 to 50, uniform weights
 #            (robustness check of the fine grid, section 28)
+#   a<value>: alpha fixed at one value (e.g. a1.5); the fine grid is
+#            multimodal (chains stuck at 0.5, 1.0 or 1.5; section 40), so
+#            each mode is fitted separately and compared by WAIC
 # The last argument "noprey" drops the prey abundances (M1a, cascade test).
 # Usage: Rscript analysis/14_hmsc_two_levels.R [samples] [thin] [transient] [nChains]
-#        [grid: default|fine|defpos|logwide] [nf_sp] [nf_ns] [prey|noprey]
+#        [grid: default|fine|defpos|logwide|a<value>] [nf_sp] [nf_ns] [prey|noprey]
 
 suppressPackageStartupMessages({
   library(tidyverse)
@@ -34,12 +37,12 @@ set.seed(20261016)
 
 d <- readRDS("data/derived/phase1_inputs.rds")
 m <- build_hmsc_m2_2lev(d, nf_sp = nf_sp, nf_ns = nf_ns, prey = prey)
-alphapw <- switch(grid,
+alphapw <- if (grepl("^a[0-9.]+$", grid)) cbind(as.numeric(sub("^a", "", grid)), 1) else switch(grid,
   default = NULL,
   fine = { a <- seq(0.5, 12, by = 0.5); cbind(a, 1 / length(a)) },
   defpos = { a <- m$rL$space$alphapw[-1, 1]; cbind(a, 1 / length(a)) },
   logwide = { a <- exp(seq(log(0.25), log(50), length.out = 30)); cbind(a, 1 / length(a)) },
-  stop("grid must be default, fine, defpos or logwide"))
+  stop("grid must be default, fine, defpos, logwide or a<value>"))
 if (!is.null(alphapw))
   m <- build_hmsc_m2_2lev(d, nf_sp = nf_sp, nf_ns = nf_ns, alphapw = alphapw, prey = prey)
 t0 <- Sys.time()
