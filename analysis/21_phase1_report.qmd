@@ -86,7 +86,7 @@ Main results, in order of robustness:
 6. **Spatial structure is lost under disturbance (db-RDA).** The
    abundance-based db-RDA, which does not depend on latent factors, shows
    spatial structure in the undisturbed landscapes and none in the disturbed
-   ones; protists show no such contrast. The environmental fraction survives
+   ones; for protists the contrast is not consistent. The environmental fraction survives
    a correction for spurious spatial correlation (MSR), but its unique part
    halves.
 7. **A weak trophic cascade:** *Didinium* has a small positive total effect on
