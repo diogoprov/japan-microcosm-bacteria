@@ -7,13 +7,17 @@
 # sqrt(n) sd of the differences) and per OTU for AUC and Tjur R2.
 # A first argument "--tag=<name>" writes hmsc_cv4_compare_<name>*.csv instead
 # of overwriting the default output.
-# Usage: Rscript analysis/18_hmsc_cv_compare.R [--tag=<name>] <reference stub> <stub> [<stub> ...]
+# "--cv=cvr4" reads the random-fold CV of analysis/12 instead of the
+# quadrant CV ("cv4", default); it must come after --tag if both are given.
+# Usage: Rscript analysis/18_hmsc_cv_compare.R [--tag=<name>] [--cv=<cv4|cvr4>] <reference stub> <stub> [<stub> ...]
 
 suppressPackageStartupMessages(library(tidyverse))
 
 stubs <- commandArgs(trailingOnly = TRUE)
 tag <- if (str_starts(stubs[1], "--tag=")) paste0("_", sub("--tag=", "", stubs[1])) else ""
 if (nzchar(tag)) stubs <- stubs[-1]
+cvt <- if (str_starts(stubs[1], "--cv=")) sub("--cv=", "", stubs[1]) else "cv4"
+if (str_starts(stubs[1], "--cv=")) stubs <- stubs[-1]
 stopifnot(length(stubs) > 1)
 out_dir <- "output/phase1/hmsc"
 d <- readRDS("data/derived/phase1_inputs.rds")
@@ -21,7 +25,7 @@ d <- readRDS("data/derived/phase1_inputs.rds")
 log_mean_exp <- \(v) { mx <- max(v); mx + log(mean(exp(v - mx))) }
 
 site_elpd <- function(stub) {
-  cv <- readRDS(file.path("output/models", paste0(stub, "_cv4.rds")))
+  cv <- readRDS(file.path("output/models", paste0(stub, "_", cvt, ".rds")))
   Y <- readRDS(file.path("output/models", paste0(stub, ".rds")))$Y
   P <- pmin(pmax(cv$pred, 1e-12), 1 - 1e-12)
   stopifnot(identical(dim(P)[1:2], dim(Y)))
@@ -35,7 +39,7 @@ site_elpd <- function(stub) {
 
 elpd <- map(set_names(stubs), site_elpd)
 fit <- map(set_names(stubs), \(s)
-  read_csv(file.path(out_dir, paste0(s, "_cv4_by_otu.csv")), show_col_types = FALSE))
+  read_csv(file.path(out_dir, paste0(s, "_", cvt, "_by_otu.csv")), show_col_types = FALSE))
 
 ref <- stubs[1]
 cmp <- map_dfr(stubs, \(s) {
@@ -55,7 +59,7 @@ by_land <- map_dfr(stubs[-1], \(s)
   group_by(model, land_id) |>
   summarise(n = n(), elpd_diff = sum(diff), se = sqrt(n) * sd(diff), .groups = "drop")
 
-write_csv(cmp, file.path(out_dir, sprintf("hmsc_cv4_compare%s.csv", tag)))
-write_csv(by_land, file.path(out_dir, sprintf("hmsc_cv4_compare%s_by_landscape.csv", tag)))
+write_csv(cmp, file.path(out_dir, sprintf("hmsc_%s_compare%s.csv", cvt, tag)))
+write_csv(by_land, file.path(out_dir, sprintf("hmsc_%s_compare%s_by_landscape.csv", cvt, tag)))
 print(cmp, width = Inf)
 print(by_land)

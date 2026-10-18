@@ -10,7 +10,10 @@
 # An optional second argument uses only the first n chains (fewer cores per
 # refit). For a normal response (abundance conditional on presence) the fit
 # metrics are RMSE and R2 over the observed cells instead of AUC and Tjur R2.
-# Usage: Rscript analysis/12_hmsc_cv.R [model.rds] [n chains]
+# An optional third argument "random" assigns sites to 4 folds at random
+# within each landscape (interpolation) instead of the quadrants
+# (extrapolation); outputs then use the tag "cvr4" instead of "cv4".
+# Usage: Rscript analysis/12_hmsc_cv.R [model.rds] [n chains] [block|random]
 
 suppressPackageStartupMessages({
   library(tidyverse)
@@ -25,9 +28,13 @@ m <- readRDS(model_file)
 if (length(args) >= 2) m$postList <- m$postList[seq_len(as.integer(args[2]))]
 d <- readRDS("data/derived/phase1_inputs.rds")
 stopifnot(identical(rownames(m$Y), d$samples$sample_id))
-fold <- spatial_folds(d$samples)
-print(table(fold, d$samples$land_id))
+folds <- if (length(args) >= 3) args[3] else "block"
+tag <- if (folds == "random") "cvr4" else "cv4"
 set.seed(20261016)
+fold <- if (folds == "random") {
+  ave(seq_len(nrow(d$samples)), d$samples$land_id, FUN = \(i) sample(rep(1:4, length.out = length(i))))
+} else spatial_folds(d$samples)
+print(table(fold, d$samples$land_id))
 
 t0 <- Sys.time()
 pred_cv <- computePredictedValues(m, partition = fold, expected = TRUE,
@@ -36,7 +43,7 @@ pred_cv <- computePredictedValues(m, partition = fold, expected = TRUE,
 mins <- as.numeric(difftime(Sys.time(), t0, units = "mins"))
 
 stub <- sub("\\.rds$", "", basename(model_file))
-saveRDS(list(pred = pred_cv, fold = fold), sprintf("output/models/%s_cv4.rds", stub))
+saveRDS(list(pred = pred_cv, fold = fold), sprintf("output/models/%s_%s.rds", stub, tag))
 
 fit_cv <- evaluateModelFit(hM = m, predY = pred_cv)
 pred_in <- computePredictedValues(m, expected = TRUE)
@@ -54,7 +61,7 @@ summ <- by_otu |>
                         q05 = \(v) quantile(v, 0.05, na.rm = TRUE),
                         q95 = \(v) quantile(v, 0.95, na.rm = TRUE))))
 out_dir <- "output/phase1/hmsc"
-write_csv(by_otu, file.path(out_dir, paste0(stub, "_cv4_by_otu.csv")))
-write_csv(summ, file.path(out_dir, paste0(stub, "_cv4_summary.csv")))
+write_csv(by_otu, file.path(out_dir, paste0(stub, "_", tag, "_by_otu.csv")))
+write_csv(summ, file.path(out_dir, paste0(stub, "_", tag, "_summary.csv")))
 message(sprintf("CV done in %.1f min", mins))
 print(summ, width = Inf)
