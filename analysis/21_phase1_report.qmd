@@ -24,10 +24,14 @@ suppressPackageStartupMessages({
 })
 theme_set(theme_bw(base_size = 11))
 hm <- "output/phase1/hmsc"
+ex <- "output/phase1/extras"
 main <- "hmsc_m2_pa_2lev_s250_t100_tr2500_c4_fine_nf12"
-wide <- "hmsc_m2_pa_2lev_s250_t100_tr2500_c4_logwide_nf12"
+c16 <- "hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12"
 noprey <- "hmsc_m2_pa_2lev_s250_t100_tr2500_c6_fine_nf12_noprey"
 rd <- \(stub, what) read_csv(file.path(hm, paste0(stub, "_", what, ".csv")), show_col_types = FALSE)
+rx <- \(what) read_csv(file.path(ex, paste0(what, ".csv")), show_col_types = FALSE)
+# One table per latent-factor mode of the 16-chain fit.
+rm3 <- \(what) map_dfr(1:3, \(k) rd(sprintf("%s_mode%d", c16, k), what) |> mutate(mode = k, .before = 1))
 d <- readRDS("data/derived/phase1_inputs.rds")
 tax <- read_csv("data/derived/taxonomy.csv", show_col_types = FALSE)
 kab <- \(x, cap = NULL, digits = 3) knitr::kable(x, caption = cap, digits = digits)
@@ -43,31 +47,35 @@ prey (*Paramecium*, *Colpidium*), space and residual co-distribution structure
 the bacterial metacommunity, across OTUs and across patches (the "internal
 structure" approach of Leibold et al. 2022). The main model is a joint species
 distribution model fitted with Hmsc (Tikhonov et al. 2025), with separate
-spatial and non-spatial random levels. A distance-based RDA per landscape
-gives a complementary, abundance-based view. All results below are read from
-saved model objects; nothing is refitted here.
+spatial and non-spatial random levels. Distance-based RDA gives a
+complementary, abundance-based view. All results below are read from saved
+model objects; nothing is refitted here.
 
 Main results, in order of robustness:
 
 1. **Fixed effects explain about a quarter of the variation** (mean over OTUs
-   0.27), mostly landscape identity and resource (seed). This fraction is
-   stable across all model variants.
-2. **Space and co-distribution share the remaining ~0.73**, but the split
-   between them is only weakly identified: the spatial share is 0.13–0.24
-   depending on the prior for the spatial scale. Co-distribution is always
-   the larger part.
-3. **Space does not improve out-of-sample prediction** in a spatial block
+   0.27), mostly landscape identity and resource (seed). The fraction and the
+   per-OTU coefficients are stable across posterior modes, model variants and
+   sensitivity analyses.
+2. **Space does not improve out-of-sample prediction** in a spatial block
    cross-validation; predictions of new patches rest on the fixed effects.
-4. **Patch age shapes internal structure in the disturbed landscapes:**
-   recently defaunated patches have a larger spatial share and a smaller
-   co-distribution share. This holds under both spatial-scale priors.
+3. **The split between space and co-distribution is not identified.** A
+   16-chain fit settles in three modes in which the spatial factor takes 19%,
+   28% or 41% of the residual variance; the data (WAIC) do not distinguish
+   them. Every result that depends on this split changes between modes,
+   including its direction.
+4. **The patch-age gradient reported earlier is therefore not supported.** In
+   one mode recently defaunated patches have a larger spatial share; in the
+   other two the gradient is reversed. The abundance-based db-RDA, which does
+   not depend on latent factors, shows spatial structure in the undisturbed
+   landscapes and none in the disturbed ones.
 5. **A weak trophic cascade:** *Didinium* has a small positive total effect on
    bacterial occurrences, part of which disappears once prey abundances enter
-   the model. The predator explains about 1% of the variation.
-6. **Prevalent OTUs are dominated by co-distribution**; rare OTUs are not the
-   most spatially structured. The dominant *Legionella*-like OTUs are almost
-   all excluded from the presence–absence model because they occur in > 90%
-   of samples.
+   the model. The predator explains about 1% of the variation and has no
+   detectable effect on composition in the db-RDA.
+6. **Prey act in opposite directions:** *Colpidium* is positively and
+   *Paramecium* negatively associated with bacterial occurrences, and
+   *Paramecium* has the clearest effect on composition (db-RDA).
 
 **Inference limits.** Disturbance has two landscapes per level and patch age
 varies only in the disturbed landscapes, so every comparison between
@@ -107,20 +115,22 @@ Predictors (all patch-level, week 6):
     landscape);
   - a *non-spatial* level (two latent factors; residual co-distribution).
 - **Spatial scale prior.** With one random level the split between space and
-  co-distribution was not identifiable: it followed the prior for the spatial
-  scale α (section 22 of the analysis log). With two levels and the default
-  α grid, which includes α = 0, the spatial level collapsed into a second
-  non-spatial one and did not converge. The main model uses a uniform grid
-  of α from 0.5 to 12 patch spacings ("fine"). A log-spaced grid from 0.25 to
-  50 ("logwide") is the sensitivity check.
-- **MCMC:** 4 chains, 2500 transient, 250 samples per chain, thin 100
-  (1000 posterior samples). Hmsc default priors.
+  co-distribution followed the prior for the spatial scale α. With two
+  levels and the default α grid, which includes α = 0, the spatial level
+  collapsed into a second non-spatial one. The models use a uniform grid of α
+  from 0.5 to 12 patch spacings ("fine").
+- **MCMC:** 2500 transient, 250 samples per chain, thin 100, Hmsc default
+  priors. The main fit has 16 chains (4000 posterior samples). The chains
+  were grouped into modes by hierarchical clustering of their spatial share
+  of the residual variance (complete linkage, cut at 0.05), and each mode was
+  summarised separately. An earlier 4-chain fit, used for the
+  cross-validation and the cascade test, coincides with mode 1.
 - **Variance partitioning:** Hmsc's partition over OTUs, with the random part
   split by level. For each patch, the share of the squared deviations of the
   linear predictor contributed by the fixed, spatial and non-spatial
   components (site-level analogue of the internal structure approach).
 
-## Model comparison
+## Model comparison and checks
 
 The Hmsc WAIC conditions on the latent factors of each patch, and
 Pareto-smoothed importance sampling LOO (Vehtari et al. 2017) failed at
@@ -130,7 +140,9 @@ every patch, both conditional and integrated over the patch's latent factors
 of every landscape. Held-out patches are predicted from the fixed effects
 plus the spatial factor interpolated from the training patches. Comparison
 metrics are the joint log predictive density per patch (elpd) and per-OTU AUC
-and Tjur R².
+and Tjur R². Posterior predictive checks compare observed OTU prevalence and
+patch richness with replicates simulated in sample and from the
+cross-validated predictions.
 
 ## Cascade test
 
@@ -138,68 +150,67 @@ The *Didinium* coefficient per OTU is compared between the main model
 (direct effect, prey included) and the same model without prey (total
 effect; 6 chains, otherwise identical).
 
+## Variants and sensitivity analyses
+
+Same random structure and MCMC settings (4 chains): disturbed landscapes only
+with patch age as a fixed effect (M4); protist presences added as responses
+(M3); without the two pilot patches; *Didinium* as log(1 + count) instead of
+the flag; lattice row as a fixed factor (a proxy for sequencing batch).
+
 ## db-RDA
 
 One analysis per landscape on rarefied counts (Hellinger and robust CLR
 transformations), with variation partitioning (vegan; Oksanen et al. 2026)
 among resource, predator, prey and space (forward-selected Moran's
 eigenvector maps). Environmental fractions are tested by toroidal
-translation (799 randomisations).
+translation (799 randomisations). A pooled db-RDA over the four landscapes
+conditions on landscape and permutes within landscapes. The environmental
+fraction per landscape is also corrected for spurious spatial correlation
+with Moran spectral randomisation (MSR; Clappe et al. 2018).
 
-# Convergence
+# Convergence and posterior modes
 
-```{r convergence}
-conv <- bind_rows(
-  rd(main, "convergence") |> mutate(model = "main (fine)"),
-  rd(wide, "convergence") |> mutate(model = "logwide"),
-  rd(noprey, "convergence") |> mutate(model = "no prey (fine)")) |>
-  transmute(model, parameter, n, rhat_q95, rhat_max, prop_rhat_gt_1.1, ess_q05,
+```{r modes}
+rd(c16, "modes") |>
+  transmute(mode, n_chains, alpha = alpha_mean, spatial_share_of_residual = space_share) |>
+  kab("Posterior modes of the 16-chain fit: number of chains, mean spatial scale α (patch spacings) and spatial share of the residual variance", digits = 2)
+conv <- rm3("convergence") |>
+  transmute(mode, parameter, rhat_max, prop_rhat_gt_1.1, ess_q05,
             flag = if_else(prop_rhat_gt_1.1 > 0.05 | ess_q05 < 100, "fail", "ok"))
-kab(conv, "Convergence by parameter group (R-hat and effective sample size over 1000 or 1500 posterior samples)")
+kab(conv, "Convergence within each mode (R-hat and effective sample size)")
 ```
 
-- **The main model converges:** all R-hat ≤ 1.04, and the 5% quantile of ESS
-  is ≥ 586 in every group (minimum 165), including α.
-- **The logwide and no-prey models do not converge** for the same reason:
-  one or two chains settle on a second, very short-range spatial mode
-  (α ≈ 0.5 patch spacings). In that mode the spatial factor is nearly
-  non-spatial and the spatial share falls to 0.13. Both models are used only
-  where they are informative: the logwide model as a sensitivity range, and
-  the no-prey model only for the *Didinium* coefficients, which did converge
-  (below).
-
-```{r alpha-chains}
-alpha_chain <- function(stub) {
-  m <- readRDS(file.path("output/models", paste0(stub, ".rds")))
-  grid <- m$rL$space$alphapw[, 1]
-  imap_dfr(m$postList, \(ch, i) tibble(chain = i, alpha = map_dbl(ch, \(p) grid[p$Alpha[[1]]])))
-}
-alpha <- bind_rows(alpha_chain(main) |> mutate(model = "main (fine)"),
-                   alpha_chain(wide) |> mutate(model = "logwide"),
-                   alpha_chain(noprey) |> mutate(model = "no prey (fine)"))
-alpha |>
-  group_by(model, chain) |>
-  summarise(mean_alpha = mean(alpha), q05 = quantile(alpha, 0.05), q95 = quantile(alpha, 0.95),
-            .groups = "drop") |>
-  kab("Posterior of the spatial scale α by chain (patch spacings)", digits = 2)
-```
+- **The chains do not mix between modes.** Half of the chains settle at
+  α ≈ 1.4, where the single spatial factor takes 41% of the residual
+  variance; the others settle at α ≈ 1.0 (28%) or α = 0.5 (19%). Pooled over
+  all chains, R-hat of α is 3.3 and 93–96% of the residual associations have
+  R-hat > 1.1.
+- **Mode 1 converges internally** (all R-hat ≤ 1.04 except one residual
+  association, 1.12). Modes 2 and 3 do not: their non-spatial factors still
+  differ between chains.
+- Refits with α fixed at 0.5, 1.0 or 1.5 did not converge either, and their
+  WAIC was almost identical (188.5, 188.7, 188.7). The multimodality lies in
+  the latent factors, not only in α, and the data do not favour one mode.
+- **The fixed effects agree across modes:** the correlation of the per-OTU
+  posterior means between modes is ≥ 0.986 for every term.
 
 # Model fit and prediction
 
 ```{r fit}
 cv <- read_csv(file.path(hm, "hmsc_cv4_compare.csv"), show_col_types = FALSE) |>
-  mutate(model = recode(model, !!main := "two levels (main)",
+  mutate(model = recode(model, !!main := "two levels (mode 1)",
                         hmsc_m2_pa_alpha_S0 = "one level, no space",
                         hmsc_m2_pa_alpha_S1 = "one level, spatial (α = 1.5)"))
 fit_in <- rd(main, "cv4_summary")
 tibble(metric = c("AUC", "Tjur R2"),
        in_sample = c(fit_in$AUC_in_median, fit_in$Tjur_in_median),
        cross_validated = c(fit_in$AUC_cv_median, fit_in$Tjur_cv_median)) |>
-  kab("Main model: median over OTUs, in-sample vs. spatial block cross-validation")
+  kab("Two-level model: median over OTUs, in-sample vs. spatial block cross-validation")
 cv |>
   select(model, elpd_cv, elpd_diff_vs_ref, se_diff, AUC_cv_median, Tjur_cv_median,
          AUC_prop_better) |>
-  kab("Out-of-sample comparison against the main model (elpd difference with SE; proportion of OTUs with higher AUC than the main model)", digits = 3)
+  kab("Out-of-sample comparison against the two-level model (elpd difference with SE; proportion of OTUs with higher AUC than the two-level model)", digits = 3)
+rx("ppc_summary") |> kab("Posterior predictive checks (in sample and from the cross-validated predictions)")
 ```
 
 - In-sample discrimination is high (median AUC 0.87), but most of it comes
@@ -208,39 +219,24 @@ cv |>
   fixed effects, which are weak but above chance for most OTUs.
 - The joint predictive density does not separate the three models
   (|Δelpd| < 1 SE).
-- The spatial models rank patches slightly better within OTUs (higher AUC
-  than the non-spatial model in 79% of OTUs, median gain 0.013), but this
-  does not improve the joint calibration. OTUs are not independent, so the
-  proportion is not a formal test.
+- The in-sample predictive check is trivially passed. Out of sample, the 95%
+  predictive intervals are too narrow (78% of OTU prevalences and 88% of
+  patch richness values inside), and the richness of new patches is poorly
+  predicted (r = 0.27).
 
 # Variance partitioning
 
 ```{r vp}
-vp <- bind_rows(rd(main, "vp") |> mutate(model = "main (fine)"),
-                rd(wide, "vp") |> mutate(model = "logwide")) |>
-  pivot_wider(names_from = model, values_from = mean_fraction)
-kab(vp, "Mean variance fractions over OTUs")
-```
-
-```{r vp-fig, fig.height = 4.5}
-sp <- rd(main, "vp_split_species") |>
-  arrange(desc(spatial + nonspatial)) |>
-  mutate(rank = row_number()) |>
-  pivot_longer(c(landscape, seed, didinium, prey, edge, spatial, nonspatial),
-               names_to = "component", values_to = "fraction") |>
-  mutate(component = fct_relevel(component, "landscape", "seed", "didinium", "prey", "edge",
-                                 "spatial", "nonspatial"))
-ggplot(sp, aes(rank, fraction, fill = component)) +
-  geom_col(width = 1) +
-  scale_fill_brewer(palette = "Set2") +
-  labs(x = "OTU (ordered by random fraction)", y = "Variance fraction", fill = NULL)
+rm3("vp_split_species") |>
+  group_by(mode) |>
+  summarise(across(c(landscape, seed, didinium, prey, edge, spatial, nonspatial), mean)) |>
+  mutate(fixed_total = landscape + seed + didinium + prey + edge, .after = edge) |>
+  kab("Mean variance fractions over OTUs, by posterior mode")
 ```
 
 - **Robust:** the fixed part (0.27) and the total random part (0.73).
-- **Not robust:** the split of the random part. Under the logwide prior one
-  chain moved to the short-range mode, where the spatial share is 0.13; the
-  main mode gives 0.23–0.24. We report the spatial share as 0.13–0.24 and
-  co-distribution as 0.50–0.60.
+- **Not identified:** the split of the random part, with a spatial share of
+  0.14–0.30 and a co-distribution share of 0.44–0.60 depending on the mode.
 
 ## db-RDA per landscape
 
@@ -252,20 +248,42 @@ read_csv("output/phase1/dbrda_unique_d2000.csv", show_col_types = FALSE) |>
             p = coalesce(p_torus_translation, p_permutation)) |>
   pivot_wider(names_from = block, values_from = c(unique_r2adj, p), names_vary = "slowest") |>
   kab("Unique fractions (adjusted R²) and p-values (toroidal translation; permutation for space). NA: space not tested because the global MEM test was not significant.")
+rx("msr_env_fraction") |>
+  mutate(land_id = factor(land_id, lands)) |> arrange(land_id) |>
+  select(landscape = land_id, env_total, env_total_msr, env_unique, env_unique_msr, p_msr) |>
+  kab("Environmental fraction (adjusted R², Hellinger, all positive MEMs as space) before and after the MSR correction")
+rx("dbrda_pooled") |>
+  select(transform, term, F, p) |>
+  pivot_wider(names_from = transform, values_from = c(F, p), names_vary = "slowest") |>
+  kab("Pooled db-RDA over the four landscapes (landscape as condition, permutations within landscapes; marginal tests). Model adjusted R² 0.02 (Hellinger) and 0.01 (rCLR).")
 ```
 
 - Without disturbance, composition has strong spatial structure
   (0.10–0.28) and a small, consistent resource effect.
 - With disturbance, spatial structure disappears. In High_3, resource (mainly
   patch age) and prey explain more.
-- *Didinium* has no detectable unique effect in any landscape.
+- The MSR correction leaves the total environmental fraction almost
+  unchanged and halves the unique fraction; High_3 keeps the strongest
+  environmental signal.
+- Pooled over landscapes, seed and *Paramecium* affect composition; *Didinium*
+  has no detectable effect in any analysis.
+
+```{r bact-prot}
+rx("bacteria_vs_protists_vp") |>
+  filter(fraction %in% c("resource", "space")) |>
+  mutate(land_id = factor(land_id, lands)) |>
+  select(land_id, community, fraction, r2adj) |>
+  pivot_wider(names_from = c(community, fraction), values_from = r2adj) |>
+  arrange(land_id) |>
+  kab("Unique resource and spatial fractions (adjusted R²) for bacteria and protists with the same method (Hellinger; all positive MEMs). Descriptive; not the selection used by Livingston et al. 2017.")
+```
 
 # Q1 — Predator effects through prey
 
 ```{r cascade}
 read_csv(file.path(hm, "hmsc_cascade_by_model.csv"), show_col_types = FALSE) |>
   select(-model) |>
-  kab("Didinium coefficients: total effect (model without prey) vs. direct effect (main model). Support > 0.95 in either direction; under the null about 23 OTUs per direction.")
+  kab("Didinium coefficients: total effect (model without prey) vs. direct effect (two-level model, mode 1). Support > 0.95 in either direction; under the null about 23 OTUs per direction.")
 casc <- read_csv(file.path(hm, "hmsc_cascade_by_otu.csv"), show_col_types = FALSE)
 read_csv(file.path(hm, "hmsc_cascade_summary.csv"), show_col_types = FALSE) |>
   kab("Per-OTU comparison of the Didinium coefficient")
@@ -284,78 +302,115 @@ ggplot(casc, aes(total, direct, colour = prevalence)) +
 - *Didinium* has a weak positive total effect (62 OTUs with support > 0.95,
   against about 23 expected by chance). With prey in the model the effect
   shrinks in 65% of OTUs, and only 6 of the 29 OTUs with a clear total effect
-  keep a direct effect. The shrinkage is concentrated in the less prevalent
-  OTUs.
-- The effect is small: about 1% of the variation, and the credible intervals
-  of the mean |β| of the two models overlap. Together with the db-RDA, this
-  points to a weak cascade signal rather than a strong structuring effect of
-  the predator.
-- **Caveats.** Probit coefficients are not collapsible, so adding covariates
-  changes the latent scale; prey explain ~3% of the variation, so the bias
-  should be small, but it was not corrected. *Didinium* is an observed
-  established-population flag, not a treatment, and is confounded with
-  landscape and inoculation.
+  keep a direct effect.
+- The direct effect is near the chance level, but the count depends on the
+  mode (16, 30 and 42 OTUs in modes 2, 1 and 3); the per-OTU coefficients
+  themselves agree across modes (r ≥ 0.99).
+- The effect is small: about 1% of the variation, and no detectable effect on
+  composition in the db-RDA. This points to a weak cascade signal rather than
+  a strong structuring effect of the predator.
+- With protists as additional responses (M3), *Colpidium* has many residual
+  associations with bacterial OTUs (74 positive, 12 negative), whereas
+  *Paramecium* and *Didinium* have none. M3 did not converge (same
+  multimodality), so this is indicative only.
+- **Caveats.** The model without prey did not converge in its spatial level;
+  only its *Didinium* coefficients, which did, are used. Probit coefficients
+  are not collapsible, so adding covariates changes the latent scale; prey
+  explain ~3% of the variation, so the bias should be small, but it was not
+  corrected. *Didinium* is an observed established-population flag, not a
+  treatment, and is confounded with landscape and inoculation.
 
 # Q2 — Resource and other fixed effects
 
 ```{r beta}
-rd(main, "beta_summary") |>
+rm3("beta_summary") |>
   filter(!str_starts(term, "land_id")) |>
-  select(term, n_pos_0.95, n_neg_0.95, mean_beta_median, mean_beta_q05, mean_beta_q95) |>
-  kab("OTUs with posterior support > 0.95 for a positive or negative effect (of 466), and quantiles over OTUs of the posterior mean")
+  select(mode, term, n_pos_0.95, n_neg_0.95) |>
+  pivot_wider(names_from = mode, values_from = c(n_pos_0.95, n_neg_0.95), names_prefix = "mode ") |>
+  kab("OTUs (of 466) with posterior support > 0.95 for a positive or negative effect, by posterior mode")
 ```
 
-- Seed has a broad, almost uniformly positive effect (225 of 466 OTUs).
+- Seed has a broad, almost uniformly positive effect (196–233 of 466 OTUs).
 - The two prey act in opposite directions: *Colpidium* (a bacterivore)
-  positively (56 OTUs) and *Paramecium* negatively (35 OTUs).
-- Edge patches have more occurrences of some OTUs (39); *Didinium*, given
-  prey, is at the level expected by chance.
+  positively (57–58 OTUs) and *Paramecium* negatively (27–33 OTUs).
+- Edge patches have more occurrences of some OTUs (41–68).
+- Without the spatial level, the coefficients are nearly identical
+  (r ≥ 0.994); the spatial level widens the intervals but does not change the
+  estimates.
+
+```{r variants}
+rx("variants_beta_agreement") |>
+  filter(variant != "m4_high", !str_starts(term, "land_id")) |>
+  select(variant, term, cor_with_main, n_supported_variant, n_supported_main) |>
+  kab("Sensitivity analyses: correlation of per-OTU coefficients with the two-level model and number of OTUs with support > 0.95 (either sign)")
+```
+
+- Removing the pilot patches changes nothing.
+- *Didinium* as a count (log 1 + count) gives a different coefficient
+  (r = 0.30 with the flag; 11 vs. 29 OTUs); the other terms are unchanged.
+- **Lattice row (a proxy for sequencing batch)** takes 7.5% of the variation
+  and reduces the number of OTUs with a supported seed effect from 226 to 138
+  and *Didinium* from 29 to 9. Seed and row are partly confounded; how the
+  samples were assigned to sequencing runs should be checked with the
+  co-authors.
+- These variants did not converge in their random part (same multimodality);
+  the per-chain coefficients agree with the main model (r ≥ 0.95), so the
+  table is informative for the fixed effects only.
 
 # Q4 — Internal structure across patches
 
 ```{r sites-fig, fig.height = 4}
-sites <- rd(main, "vp_split_sites") |>
+sites <- rm3("vp_split_sites") |>
   left_join(select(d$samples, sample_id, land_id, disturbance, patch_age), by = "sample_id")
 sites |>
   filter(disturbance == "High") |>
-  pivot_longer(c(fixed, spatial, nonspatial), names_to = "share", values_to = "value") |>
-  ggplot(aes(factor(patch_age), value)) +
+  ggplot(aes(factor(patch_age), spatial)) +
   geom_boxplot(outlier.size = 0.8) +
-  facet_wrap(~ share) +
-  labs(x = "Patch age (weeks), disturbed landscapes", y = "Site-level share")
+  facet_wrap(~ mode, labeller = label_both) +
+  labs(x = "Patch age (weeks), disturbed landscapes", y = "Site-level spatial share")
 ```
 
 ```{r sites-tab}
-rd(main, "sites_by_group") |>
+rm3("sites_by_group") |>
   filter(grouping == "land_id") |>
-  select(landscape = level, n, fixed, spatial, nonspatial) |>
-  kab("Mean site-level shares per landscape (main model)")
-bind_rows(rd(main, "sites_lm") |> mutate(prior = "fine"),
-          rd(wide, "sites_lm") |> mutate(prior = "logwide")) |>
+  mutate(level = factor(level, lands)) |>
+  select(mode, landscape = level, spatial) |>
+  pivot_wider(names_from = mode, values_from = spatial, names_prefix = "mode ") |>
+  arrange(landscape) |>
+  kab("Mean site-level spatial share per landscape, by posterior mode")
+rm3("sites_lm") |>
   filter(model == "High only (+ patch age)", term == "patch_age") |>
-  select(prior, share, estimate, lower, upper) |>
-  kab("Effect of patch age (per week) on the site-level shares, disturbed landscapes (linear model with landscape, seed, Didinium and edge; 95% CI)")
+  select(mode, share, estimate, lower, upper) |>
+  kab("Effect of patch age (per week) on the site-level shares, disturbed landscapes (linear model with landscape, seed, Didinium and edge; 95% CI), by posterior mode")
 ```
 
-- In the disturbed landscapes, the spatial share falls with patch age
-  (−0.05 per week under the main prior, −0.03 under logwide) and the
-  co-distribution share rises. Recently defaunated patches are thus more
-  "spatial", as predicted.
-- Patches with *Didinium* do not have a larger fixed ("environmental")
-  share (0.25 vs. 0.24); this prediction is not supported.
-- **Caveats.** The regressions are descriptive: patches are spatially
-  dependent and the shares are posterior means, so the intervals are too
-  narrow. The direction is robust to the α prior, the magnitude is not.
-  Whether patch age applies to bacteria depends on how disturbed patches
-  were restocked (open question with GL).
+- **The patch-age gradient changes sign between modes.** In mode 1 the
+  spatial share falls with patch age (−0.05 per week) and the co-distribution
+  share rises; in modes 2 and 3 the spatial share rises (+0.01 to +0.02) and
+  the co-distribution share falls. The site-level spatial shares of
+  different modes are negatively correlated (r = −0.25 to −0.44).
+- The landscape pattern also changes: in mode 1 the disturbed landscapes are
+  the most spatial (0.43–0.45), in modes 2 and 3 the least (0.12–0.15). Only
+  the latter agrees with the db-RDA.
+- Patch descriptors (LCBD, richness, environmental and spatial
+  distinctiveness) are only weakly related to the site-level shares
+  (|Spearman ρ| ≤ 0.21 within landscapes). Beta regressions in brms
+  (Bürkner 2017) were fitted to the mode-1 shares only and inherit their
+  ambiguity; in addition, the spatial share is bimodal within landscapes,
+  which the beta likelihood does not reproduce.
+- **Conclusion.** With one spatial and two non-spatial latent factors, the
+  site-level partition between space and co-distribution is not identified,
+  and Q4 cannot be answered with this model. The db-RDA (spatial structure
+  without disturbance, none with disturbance) is the more reliable evidence
+  on space.
 
 # Q5 — Which OTUs respond to what
 
 ```{r otus}
-rd(main, "species_by_prevalence") |>
+rm3("species_by_prevalence") |>
   mutate(fixed_total = landscape + seed + didinium + prey + edge) |>
-  select(prevalence = prev_class, n, fixed_total, spatial, nonspatial) |>
-  kab("Mean fractions by OTU prevalence class (main model)")
+  select(mode, prevalence = prev_class, n, fixed_total, spatial, nonspatial) |>
+  kab("Mean fractions by OTU prevalence class, by posterior mode")
 ```
 
 ```{r legionella}
@@ -373,11 +428,11 @@ tibble(item = c("Legionella-like OTUs (RDP genus or SILVA LCA Legionella)",
   kab("The Legionella-like group")
 ```
 
-- Prevalent OTUs are dominated by co-distribution, as predicted.
-- Rare OTUs are **not** the most spatial: the spatial share peaks at
-  prevalence 0.2–0.4, and the rarest OTUs have the largest fixed share,
-  mostly landscape. The prediction holds only in part. The pattern is the
-  same under the logwide prior.
+- The rarest OTUs have the largest fixed share, mostly landscape, in every
+  mode.
+- How the random part depends on prevalence is mode-dependent: in modes 1
+  and 3 prevalent OTUs are dominated by co-distribution, in mode 2 by space.
+  The prediction cannot be evaluated with this model.
 - The *Legionella*-like OTUs make up about half of the reads, but 25 of
   28 occur in more than 90% of samples and carry no presence–absence
   information. Only three marginal members enter the model. The prediction
@@ -388,46 +443,57 @@ tibble(item = c("Legionella-like OTUs (RDP genus or SILVA LCA Legionella)",
 
 - Two landscapes per disturbance level; patch age only in the disturbed
   landscapes.
-- The split between space and co-distribution depends on the prior for the
-  spatial scale; only directions of change and the fixed fraction are robust.
+- The two-level Hmsc model does not identify the split between space and
+  co-distribution: its posterior has several modes that the data do not
+  distinguish. Only the fixed effects, the fixed fraction and the total
+  random fraction are robust.
 - Presence–absence excludes the near-ubiquitous dominant OTUs, including
   most of the *Legionella*-like group.
-- Open with the co-authors: the sequencing pipeline, the two duplicated
-  pilot patches, and how disturbed patches were restocked (which decides
-  whether patch age applies to bacteria).
+- Seed is partly confounded with lattice row, a possible proxy for
+  sequencing batch.
+- Open with the co-authors: the sequencing pipeline and run assignment, the
+  two duplicated pilot patches, and how disturbed patches were restocked
+  (which decides whether patch age applies to bacteria).
 
 # Proposed next steps
 
 In order of priority. Steps 1 and 2 need input from the co-authors; the
 others can proceed in parallel.
 
-1. **Restocking of disturbed patches (GL).** Were disturbed patches reset to
-   sterile medium, as stated in Livingston et al. (2017), or replaced by
-   same-age patches with bacteria, as in the 2013 protocol? This decides
-   whether patch age is a meaningful axis for bacteria, and therefore how the
-   main Q4 result (the patch-age gradient in the spatial share) can be read.
+1. **Restocking and sequencing runs (GL, KF).** Were disturbed patches reset
+   to sterile medium, as stated in Livingston et al. (2017), or replaced by
+   same-age patches with bacteria, as in the 2013 protocol? And how were
+   samples assigned to sequencing runs? The first decides whether patch age
+   is a meaningful axis for bacteria; the second whether the row effect is a
+   batch effect.
 2. **Full-run sequences.** Recover the remaining parts of the raw MiSeq run
    and reprocess it into ASVs with a documented pipeline. This would allow
    phylogenetic placement of the *Legionella*-like OTUs and, if needed,
    a phylogeny for the Hmsc model.
-3. **Abundance model.** Fit a Hmsc model to the read counts of the most
+3. **An identifiable spatial component.** Replace the latent spatial factor
+   by explicit spatial predictors (e.g. Moran's eigenvector maps as fixed
+   effects, shared across OTUs through the Hmsc hierarchical prior), or
+   test space only through the db-RDA and the cross-validation. The internal
+   structure analysis (Q4, Q5) depends on this step.
+4. **Abundance model.** Fit a Hmsc model to the read counts of the most
    abundant OTUs, which include 24 of the 28 *Legionella*-like OTUs and the
-   other near-ubiquitous taxa that the presence–absence model excludes. This
-   is the only way to test the Q5 prediction for the dominant group and to
-   check whether the patterns above hold for abundance.
-4. **Propagate uncertainty in the site-level analysis.** Refit the patch-age
-   and *Didinium* regressions on each posterior draw of the site-level
-   shares, with a spatial random effect, so that the intervals reflect both
-   posterior uncertainty and spatial dependence.
+   other near-ubiquitous taxa that the presence–absence model excludes.
 5. **Cascade on the latent scale.** Model prey abundance as a response to
    *Didinium* alongside the bacterial model (path-type decomposition), to
    avoid the non-collapsibility of the difference-of-coefficients approach.
 6. **Manuscript outline.** Once steps 1–3 are settled, draft a short outline
-   around the robust results: the fixed fraction, the lack of predictive gain
-   from space, the patch-age gradient and the weak cascade.
+   around the robust results: the fixed effects of resource and prey, the
+   lack of predictive gain from space, the loss of spatial structure under
+   disturbance (db-RDA) and the weak cascade.
 
 # References
 
+- Bürkner P-C (2017) brms: An R package for Bayesian multilevel models using
+  Stan. *Journal of Statistical Software* 80(1).
+  doi:10.18637/jss.v080.i01
+- Clappe S, Dray S, Peres-Neto PR (2018) Beyond neutrality: disentangling the
+  effects of species sorting and spurious correlations in community
+  analysis. *Ecology* 99: 1737–1747. doi:10.1002/ecy.2376
 - Leibold MA, Rudolph FJ, Blanchet FG, De Meester L, Gravel D, Hartig F,
   Peres-Neto P, Shoemaker L, Chase JM (2022) The internal structure of
   metacommunities. *Oikos* 2022(1): e08618. doi:10.1111/oik.08618
