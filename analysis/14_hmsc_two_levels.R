@@ -11,8 +11,9 @@
 #   defpos: Hmsc default grid without 0 (3.09 to 309), uniform weights
 #   logwide: 30 log-spaced values from 0.25 to 50, uniform weights
 #            (robustness check of the fine grid, section 28)
+# The last argument "noprey" drops the prey abundances (M1a, cascade test).
 # Usage: Rscript analysis/14_hmsc_two_levels.R [samples] [thin] [transient] [nChains]
-#        [grid: default|fine|defpos|logwide] [nf_sp] [nf_ns]
+#        [grid: default|fine|defpos|logwide] [nf_sp] [nf_ns] [prey|noprey]
 
 suppressPackageStartupMessages({
   library(tidyverse)
@@ -28,10 +29,11 @@ n_chains <- if (length(args) >= 4) as.integer(args[4]) else 4L
 grid <- if (length(args) >= 5) args[5] else "default"
 nf_sp <- if (length(args) >= 6) as.integer(args[6]) else 2L
 nf_ns <- if (length(args) >= 7) as.integer(args[7]) else 3L
+prey <- !(length(args) >= 8 && args[8] == "noprey")
 set.seed(20261016)
 
 d <- readRDS("data/derived/phase1_inputs.rds")
-m <- build_hmsc_m2_2lev(d, nf_sp = nf_sp, nf_ns = nf_ns)
+m <- build_hmsc_m2_2lev(d, nf_sp = nf_sp, nf_ns = nf_ns, prey = prey)
 alphapw <- switch(grid,
   default = NULL,
   fine = { a <- seq(0.5, 12, by = 0.5); cbind(a, 1 / length(a)) },
@@ -39,7 +41,7 @@ alphapw <- switch(grid,
   logwide = { a <- exp(seq(log(0.25), log(50), length.out = 30)); cbind(a, 1 / length(a)) },
   stop("grid must be default, fine, defpos or logwide"))
 if (!is.null(alphapw))
-  m <- build_hmsc_m2_2lev(d, nf_sp = nf_sp, nf_ns = nf_ns, alphapw = alphapw)
+  m <- build_hmsc_m2_2lev(d, nf_sp = nf_sp, nf_ns = nf_ns, alphapw = alphapw, prey = prey)
 t0 <- Sys.time()
 m <- sampleMcmc(m, samples = n_samples, thin = thin, transient = transient,
                 nChains = n_chains, nParallel = n_chains, verbose = 0)
@@ -47,12 +49,15 @@ mins <- as.numeric(difftime(Sys.time(), t0, units = "mins"))
 
 suffix <- if (grid == "default" && nf_sp == 2 && nf_ns == 3) "" else
   sprintf("_%s_nf%d%d", grid, nf_sp, nf_ns)
+if (!prey) suffix <- paste0(suffix, "_noprey")
 out_file <- sprintf("output/models/hmsc_m2_pa_2lev_s%d_t%d_tr%d_c%d%s.rds",
                     n_samples, thin, transient, n_chains, suffix)
 saveRDS(m, out_file)
 
-vp <- computeVariancePartitioning(m, group = c(1, 1, 1, 1, 2, 3, 4, 4, 5),
-                                  groupnames = c("landscape", "seed", "didinium", "prey", "edge"))
+vp <- if (prey) computeVariancePartitioning(m, group = c(1, 1, 1, 1, 2, 3, 4, 4, 5),
+                                            groupnames = c("landscape", "seed", "didinium", "prey", "edge")) else
+  computeVariancePartitioning(m, group = c(1, 1, 1, 1, 2, 3, 4),
+                              groupnames = c("landscape", "seed", "didinium", "edge"))
 vp_mean <- tibble(component = rownames(vp$vals), mean_fraction = rowMeans(vp$vals))
 write_csv(vp_mean, sub("\\.rds$", "_vp.csv",
                        file.path("output/phase1/hmsc", basename(out_file))))

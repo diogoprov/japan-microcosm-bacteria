@@ -1012,3 +1012,78 @@ Por paisagem, as diferenças de elpd entre os modelos (S0 − `fine`) vão de
   da amostra de forma robusta. A escolha entre `fine` e S1 continua apoiada
   na convergência e na partição de variância (seções 27–29), e não em
   desempenho preditivo.
+
+## 35. Estrutura interna e efeitos fixos da `fine` (2026-10-17)
+
+Pós-processamento da `fine` (convergência ok, seção 28), sem reajuste:
+`analysis/11` (partição por OTU e por sítio, generalizada para dois níveis)
+e `analysis/19` (Betas, sítios e OTUs).
+
+**Bug corrigido no `analysis/11`:** as linhas de `Eta` estão na ordem dos
+níveis do fator (alfabética), não na dos sítios; o script não mapeava pelo
+`m$Pi`. A partição por OTU não muda (usa só `Lambda`), mas a partição por
+sítio dos modelos de um nível estava desalinhada. Os quatro modelos foram
+recalculados. A média exploratória da seção 16 quase não muda (fixo 0,243;
+espacial 0,396; não espacial 0,361), mas os valores por sítio antigos não
+devem ser usados. Os scripts 16 e 17 já usavam o `m$Pi`.
+
+### Efeitos fixos (Q1, Q2)
+
+OTUs com suporte posterior > 0,95 de efeito positivo ou negativo, de 466.
+Sob a hipótese nula, ~23 OTUs passariam em cada direção (5% por cauda).
+
+| Termo | Positivo | Negativo | Mediana da média posterior |
+|---|---|---|---|
+| Seed | 225 | 1 | 0,28 |
+| *Colpidium* | 56 | 0 | 0,06 |
+| *Paramecium* | 7 | 35 | −0,03 |
+| Borda | 39 | 0 | 0,07 |
+| *Didinium* | 29 | 0 | 0,10 |
+
+- Seed tem efeito amplo e quase sempre positivo (Q2).
+- As presas têm efeito acima do esperado ao acaso, em direções opostas:
+  *Colpidium* positivo e *Paramecium* negativo.
+- *Didinium*, com as presas no modelo, fica perto do nível do acaso. O
+  teste da cascata (Q1) depende do modelo sem presas (M1a), em ajuste.
+
+### Sítios (Q4)
+
+Frações por sítio (desvios quadráticos do preditor linear; médias sobre a
+posterior). As regressões são descritivas: os sítios são espacialmente
+dependentes e os ICs são otimistas.
+
+| Paisagem | Fixo | Espacial | Não espacial |
+|---|---|---|---|
+| No_2 | 0,16 | 0,37 | 0,47 |
+| No_3 | 0,28 | 0,28 | 0,44 |
+| High_2 | 0,26 | 0,43 | 0,31 |
+| High_3 | 0,29 | 0,45 | 0,26 |
+
+- Nas paisagens High, a fração espacial cai com a idade do patch (−0,05 por
+  semana; IC 95% −0,08 a −0,02) e a não espacial sobe (+0,04; 0,02 a
+  0,06). Isso vai na direção da predição Q4: patches recém-defaunados são
+  mais "espaciais".
+- *Didinium* não aumenta a fração fixa (0,25 contra 0,24); a predição Q4
+  para *Didinium* não se sustenta.
+- Seed aumenta um pouco a fração fixa (+0,05; 0,01 a 0,09).
+- Borda: fração espacial um pouco menor (−0,05; −0,12 a 0,01).
+- **Ressalva:** a divisão entre espaço e codistribuição não é identificável
+  de forma robusta (seção 29). O gradiente com a idade do patch precisa ser
+  confirmado na `logwide` antes de ser interpretado.
+
+### OTUs (Q5)
+
+| Prevalência | n | Fixo total | Espacial | Não espacial |
+|---|---|---|---|---|
+| 0,1–0,2 | 64 | 0,39 | 0,23 | 0,38 |
+| 0,2–0,4 | 138 | 0,26 | 0,33 | 0,42 |
+| 0,4–0,6 | 121 | 0,25 | 0,20 | 0,56 |
+| 0,6–1 | 143 | 0,24 | 0,17 | 0,58 |
+
+- Os OTUs prevalentes são dominados pela codistribuição (Spearman da fração
+  não espacial com a prevalência: 0,26), como previsto.
+- Os OTUs raros **não** são os mais espaciais: o pico está na faixa de
+  0,2–0,4, e os mais raros têm a maior fração fixa (sobretudo paisagem).
+  A predição Q5 se sustenta só em parte.
+- O grupo *Legionella*-like ainda não foi separado; para isso falta juntar a
+  taxonomia.

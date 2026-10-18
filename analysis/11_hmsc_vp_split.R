@@ -5,6 +5,11 @@
 # Also computes an exploratory site-level analogue for the internal-structure
 # approach: for each site, the share of squared deviations of the linear
 # predictor (around each OTU's mean) contributed by each component.
+# Works for one random level (factors split by their alpha) and for the
+# two-level models of analysis/14 (all factors of a level with sData and
+# alpha > 0 count as spatial). Eta rows are in the order of the unit levels,
+# not of the sampling units, so they are mapped with m$Pi (before 2026-10-17
+# they were not, and the site-level output was misaligned; section 35).
 # Usage: Rscript analysis/11_hmsc_vp_split.R <model.rds>
 
 suppressPackageStartupMessages({
@@ -20,12 +25,14 @@ stub <- sub("\\.rds$", "", basename(model_file))
 out_dir <- "output/phase1/hmsc"
 
 X <- m$X
-group <- c(1, 1, 1, 1, 2, 3, 4, 4, 5)
-gnames <- c("landscape", "seed", "didinium", "prey", "edge")
-stopifnot(ncol(X) == length(group))
+# Fixed-effect groups from the column names (prey columns may be absent).
+gcol <- case_when(colnames(X) == "(Intercept)" | str_starts(colnames(X), "land_id") ~ "landscape",
+                  colnames(X) %in% c("paramecium", "colpidium") ~ "prey",
+                  TRUE ~ colnames(X))
+gnames <- unique(gcol)
+group <- match(gcol, gnames)
 cM <- cov(X)
 post <- poolMcmcChains(m$postList)
-alphapw <- m$rL$sample$alphapw[, 1]
 ns <- m$ns; ny <- m$ny
 centre <- \(z) sweep(z, 2, colMeans(z))
 
@@ -35,8 +42,12 @@ site_acc <- matrix(0, ny, 3, dimnames = list(rownames(m$Y), c("fixed", "spatial"
 check_random <- numeric(ns)
 
 for (p in post) {
-  B <- p$Beta; L <- p$Lambda[[1]]; E <- p$Eta[[1]]
-  is_sp <- alphapw[p$Alpha[[1]]] > 0
+  B <- p$Beta
+  # Stack the factors of all levels, with Eta rows in sampling-unit order.
+  L <- do.call(rbind, p$Lambda)
+  E <- do.call(cbind, map(seq_len(m$nr), \(r) p$Eta[[r]][m$Pi[, r], , drop = FALSE]))
+  is_sp <- unlist(map(seq_len(m$nr), \(r) if (is.null(m$rL[[r]]$s))
+    rep(FALSE, nrow(p$Lambda[[r]])) else m$rL[[r]]$alphapw[p$Alpha[[r]], 1] > 0))
   fixed <- colSums(B * (cM %*% B))                      # t(b) cM b per OTU
   split <- sapply(seq_along(gnames), \(k) {
     s <- group == k
@@ -65,7 +76,8 @@ sites <- as_tibble(site_acc / n, rownames = "sample_id")
 vp <- computeVariancePartitioning(m, group = group, groupnames = gnames)
 chk <- tibble(
   component = c(gnames, "random (spatial + nonspatial)"),
-  hmsc = c(rowMeans(vp$vals[gnames, ]), mean(vp$vals[nrow(vp$vals), ])),
+  hmsc = c(rowMeans(vp$vals[gnames, , drop = FALSE]),
+           mean(colSums(vp$vals[str_starts(rownames(vp$vals), "Random"), , drop = FALSE]))),
   this_script = c(colMeans(species[gnames]), mean(species$spatial + species$nonspatial))
 )
 write_csv(species, file.path(out_dir, paste0(stub, "_vp_split_species.csv")))

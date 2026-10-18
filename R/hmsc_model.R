@@ -24,10 +24,12 @@ build_hmsc_m2 <- function(d, nf_max = Inf, alphapw = NULL) {
 # Same fixed effects, but two random levels on the same sampling units: a
 # spatial level (latent factors with spatial structure, nf_sp factors) and a
 # non-spatial level (residual co-distribution, nf_ns factors). The spatial
-# level is listed first.
-build_hmsc_m2_2lev <- function(d, nf_sp = 2, nf_ns = 3, alphapw = NULL) {
+# level is listed first. prey = FALSE drops the prey abundances (model M1a,
+# the total effect of Didinium for the cascade test, Q1).
+build_hmsc_m2_2lev <- function(d, nf_sp = 2, nf_ns = 3, alphapw = NULL, prey = TRUE) {
   s <- d$samples
-  X <- d$env[, c("land_id", "seed", "didinium", "paramecium", "colpidium", "edge")]
+  xvars <- c("land_id", "seed", "didinium", if (prey) c("paramecium", "colpidium"), "edge")
+  X <- d$env[, xvars]
   xy <- data.frame(x = s$x + (as.integer(s$land_id) - 1) * 100, y = s$y)
   rownames(xy) <- s$sample_id
   rl_sp <- Hmsc::HmscRandomLevel(sData = xy)
@@ -37,8 +39,7 @@ build_hmsc_m2_2lev <- function(d, nf_sp = 2, nf_ns = 3, alphapw = NULL) {
   rl_ns <- Hmsc::HmscRandomLevel(units = s$sample_id)
   rl_ns <- Hmsc::setPriors(rl_ns, nfMax = nf_ns, nfMin = min(2, nf_ns))
   study <- data.frame(space = factor(s$sample_id), sample = factor(s$sample_id))
-  Hmsc::Hmsc(Y = d$Y_pa, XData = X,
-             XFormula = ~ land_id + seed + didinium + paramecium + colpidium + edge,
+  Hmsc::Hmsc(Y = d$Y_pa, XData = X, XFormula = reformulate(xvars),
              studyDesign = study, ranLevels = list(space = rl_sp, sample = rl_ns),
              distr = "probit")
 }
