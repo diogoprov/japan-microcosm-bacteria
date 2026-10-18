@@ -16,8 +16,12 @@
 # The proper CAR ("escar") mixed poorly (E-BFMI < 0.3, R-hat up to 1.3 for
 # sdcar and phi), so the default is the non-centred intrinsic CAR ("icar");
 # the landscape fixed effects absorb the means of the four unconnected
-# lattices. Its prior on car does not apply and is dropped.
-# Usage: Rscript analysis/23_site_shares_brms.R [cores] [escar|icar]
+# lattices. ICAR was worse (sdcar collapsing to ~0, every transition at the
+# maximum tree depth): in both forms the CAR term is not identified against
+# the beta precision phi. The default is therefore no CAR term ("none"), and
+# the residual spatial dependence is checked with Moran's I of the posterior
+# mean residuals within each landscape (rook neighbours, permutation test).
+# Usage: Rscript analysis/23_site_shares_brms.R [cores] [none|escar|icar]
 
 suppressPackageStartupMessages({
   library(tidyverse)
@@ -27,7 +31,7 @@ suppressPackageStartupMessages({
 })
 args <- commandArgs(trailingOnly = TRUE)
 n_cores <- if (length(args)) as.integer(args[1]) else 2L
-car_type <- if (length(args) >= 2) args[2] else "icar"
+car_type <- if (length(args) >= 2) args[2] else "none"
 out_dir <- "output/phase1/extras"
 fig_dir <- "output/figures"
 dir.create(fig_dir, recursive = TRUE, showWarnings = FALSE)
@@ -48,8 +52,8 @@ adjacency <- function(dat) {
 
 priors <- c(prior(normal(0, 1), class = b),
             prior(student_t(3, 0, 2.5), class = Intercept),
-            prior(gamma(2, 0.1), class = phi),
-            prior(exponential(1), class = sdcar))
+            prior(gamma(2, 0.1), class = phi))
+if (car_type != "none") priors <- c(priors, prior(exponential(1), class = sdcar))
 if (car_type == "escar") priors <- c(priors, prior(uniform(0, 1), class = car, lb = 0, ub = 1))
 
 rhs_all <- "land_id + seed + didinium + edge + LCBD_z + richness_z + env_distinct_z + space_distinct_z"
@@ -59,20 +63,30 @@ sets <- list(
                 mutate(land_id = droplevels(land_id), patch_age_z = z(patch_age)),
               rhs = paste(rhs_all, "+ patch_age_z")))
 
-fits <- list(); coefs <- list(); diags <- list()
+fits <- list(); coefs <- list(); diags <- list(); morans <- list()
 for (set in names(sets)) for (y in c("fixed", "spatial", "nonspatial")) {
   dat <- sets[[set]]$data
   W <- adjacency(dat)
-  f <- bf(as.formula(sprintf("%s ~ %s + car(W, gr = sample_id, type = '%s')", y, sets[[set]]$rhs, car_type)))
-  fit <- brm(f, data = dat, data2 = list(W = W), family = Beta(), prior = priors,
+  f <- if (car_type == "none") bf(as.formula(sprintf("%s ~ %s", y, sets[[set]]$rhs))) else
+    bf(as.formula(sprintf("%s ~ %s + car(W, gr = sample_id, type = '%s')", y, sets[[set]]$rhs, car_type)))
+  fit <- brm(f, data = dat, data2 = if (car_type == "none") NULL else list(W = W), family = Beta(), prior = priors,
              chains = 4, cores = n_cores, iter = 3000, warmup = 1500, seed = 20261018,
              control = list(adapt_delta = 0.95), backend = "cmdstanr", refresh = 0, silent = 2)
   key <- paste(set, y, car_type, sep = "_")
   fits[[key]] <- fit
   dr <- as_draws_df(fit)
-  sm <- summarise_draws(subset_draws(dr, variable = "^(b_|phi|car$|sdcar)", regex = TRUE),
+  sm <- summarise_draws(subset_draws(dr, variable = "^(b_|phi$|car$|sdcar$)", regex = TRUE),
                         "mean", ~quantile(.x, c(0.025, 0.975)), "rhat", "ess_bulk", "ess_tail")
   coefs[[key]] <- sm |> mutate(set = set, share = y, .before = 1)
+  # Moran's I of the posterior mean residuals within each landscape.
+  res <- residuals(fit)[, "Estimate"]
+  moran <- map_dfr(levels(droplevels(dat$land_id)), \(L) {
+    i <- which(dat$land_id == L)
+    lw <- nb2listw(dnearneigh(cbind(dat$x[i], dat$y[i]), 0, 1.01), style = "W")
+    mt <- moran.mc(res[i], lw, nsim = 999)
+    tibble(land_id = L, moran_I = unname(mt$statistic), p = mt$p.value)
+  })
+  morans[[key]] <- moran |> mutate(set = set, share = y, .before = 1)
   np <- nuts_params(fit)
   diags[[key]] <- tibble(set = set, share = y,
                          divergent = sum(np$Value[np$Parameter == "divergent__"]),
@@ -89,5 +103,7 @@ diag_tab <- bind_rows(diags)
 saveRDS(fits, sprintf("output/models/site_shares_brms_%s.rds", car_type))
 write_csv(coef_tab, file.path(out_dir, sprintf("site_shares_brms_coefs_%s.csv", car_type)))
 write_csv(diag_tab, file.path(out_dir, sprintf("site_shares_brms_diagnostics_%s.csv", car_type)))
+write_csv(bind_rows(morans), file.path(out_dir, sprintf("site_shares_brms_moran_%s.csv", car_type)))
 print(diag_tab, width = Inf)
+print(bind_rows(morans), n = Inf)
 print(filter(coef_tab, !str_detect(variable, "Intercept|land_id")), n = Inf, width = Inf)

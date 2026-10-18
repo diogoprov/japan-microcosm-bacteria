@@ -1186,3 +1186,104 @@ modelo de abundância: 24 dos 28 OTUs estão entre os 150 mais abundantes de
 salvos e apresenta os diagnósticos antes dos resultados. As referências
 foram conferidas no Crossref; o DOI final de Leibold et al. (2022) é
 10.1111/oik.08618. Não enviar aos coautores sem confirmação.
+
+## 39. Itens pendentes do plano inicial: pós-processamento (2026-10-17, noite)
+
+Scripts `analysis/22_phase1_extras.R` (saídas em `output/phase1/extras/`) e
+`analysis/23_site_shares_brms.R`. Nada exigiu reajuste do Hmsc.
+
+**Checagem preditiva posterior (`fine`):**
+
+| Checagem | In-sample | CV espacial |
+|---|---|---|
+| Prevalência por OTU dentro do IP 95% | 100% | 78,5% |
+| Riqueza por patch dentro do IP 95% | 100% | 87,9% |
+| Correlação riqueza observada × simulada | 0,995 | 0,27 |
+
+A checagem in-sample é trivial: os fatores latentes do próprio patch
+reproduzem os dados. Fora da amostra, os intervalos ficam estreitos demais
+(cobertura abaixo de 95%) e a riqueza dos patches novos é mal prevista.
+Isso é coerente com a seção 33.
+
+**Descritores dos patches contra as frações por sítio** (Spearman, média
+dentro das paisagens): todos |ρ| ≤ 0,21. A fração não espacial sobe com o
+LCBD (0,21), e a fixa cai com a riqueza (−0,18) e sobe com a unicidade
+ambiental (0,16).
+
+**Regressão beta em `brms` das frações por sítio.** Priors explícitos:
+b ~ N(0, 1), Intercept ~ t(3, 0, 2,5), phi ~ Gamma(2, 0,1).
+- **CAR:** o `escar` não misturou (E-BFMI < 0,3; R-hat até 1,32 em `sdcar`
+  e `phi`; posterior de `car` ≈ prior). O `icar` foi pior (`sdcar` → 0,
+  todas as transições no limite de treedepth). Nas duas formas, o termo CAR
+  não se identifica frente ao `phi`.
+- **Modelo adotado:** sem CAR. R-hat ≤ 1,003, ESS ≥ 2700 e nenhuma
+  divergência. Moran nos resíduos, por paisagem: 16 de 18 testes
+  com p > 0,07; a exceção é a fração não espacial em High_3 (I = 0,17,
+  p = 0,04).
+- **Resultados (logit, por desvio-padrão do preditor, IC 95%):**
+  - High, idade do patch: espacial −0,43 (−0,63 a −0,23); não espacial
+    +0,29 (0,10 a 0,48); fixa +0,14 (−0,01 a 0,30). Confirma a seção 35 com
+    um modelo adequado à escala.
+  - High, riqueza: espacial +0,41 (0,16 a 0,66); fixa −0,35 (−0,55 a −0,15).
+  - Todas as paisagens: riqueza → fixa −0,14 (−0,26 a −0,01); LCBD →
+    espacial −0,14 (−0,29 a −0,01). *Didinium* e seed sem efeito claro.
+- **Pressuposto violado:** a fração espacial observada é **bimodal** (picos
+  em ~0,1 e ~0,7) dentro de cada paisagem, e a checagem preditiva da beta não
+  reproduz isso. A fração fixa se ajusta razoavelmente. A causa provável é
+  mecânica: com um único fator espacial, a fração de um sítio depende de
+  |η_i|, que é ≈ 0 onde a superfície latente cruza o zero. A fração
+  espacial por sítio reflete, em parte, a forma da superfície. Os
+  resultados sobre ela são tentativos.
+
+**Partição por OTU:**
+- Abundância relativa média: nenhuma relação (|ρ| < 0,08).
+- Filo: Planctomycetes (n = 26) e Acidobacteria (n = 10) têm pouca fração
+  espacial (0,08–0,09) e muita codistribuição (0,67–0,75); Proteobacteria
+  (n = 306) fica na média. É descritivo.
+
+**Confundimento espacial (`fine` × S0, sem espaço):** a correlação das
+médias posteriores dos Betas é ≥ 0,994 em todos os termos, com inclinação
+de 0,93–1,01. Com espaço, menos OTUs têm suporte > 0,95: *Didinium* 43 → 29,
+borda 55 → 39, High_3 175 → 135. O espaço aumenta a incerteza, mas não muda
+as estimativas (cf. Hui et al. 2024).
+
+**db-RDA pooled** (`land_id` condicionante, permutações dentro da paisagem,
+efeitos marginais):
+
+| Termo | Hellinger: F (p) | rCLR: F (p) |
+|---|---|---|
+| Seed | 4,60 (0,001) | 2,03 (0,13) |
+| *Paramecium* | 3,93 (0,001) | 4,95 (0,012) |
+| *Colpidium* | 1,28 (0,19) | 0,19 (0,88) |
+| *Didinium* | 0,80 (0,66) | 0,39 (0,70) |
+| Borda | 1,58 (0,09) | 2,43 (0,08) |
+
+R²adj do modelo de 0,02 (Hellinger) e 0,01 (rCLR).
+
+**Correção MSR (Clappe et al. 2018) da fração ambiental**, por paisagem
+(Hellinger; ambiente = seed, *Didinium*, presas, mais idade nas High;
+espaço = todos os MEMs positivos):
+
+| Paisagem | Ambiente total → MSR | Ambiente único → MSR | p (MSR) |
+|---|---|---|---|
+| No_2 | 0,036 → 0,035 | 0,013 → 0,007 | 0,015 |
+| No_3 | 0,030 → 0,026 | 0,017 → 0,004 | 0,065 |
+| High_2 | 0,030 → 0,029 | 0,034 → 0,016 | 0,05 |
+| High_3 | 0,177 → 0,177 | 0,113 → 0,064 | 0,005 |
+
+A correção quase não muda a fração ambiental total, mas reduz a única pela
+metade. High_3 continua sendo a paisagem com o ambiente mais forte.
+
+**Bactérias × protistas** (mesma partição recurso / espaço com todos os MEMs
+positivos; os protistas são as contagens de *Paramecium*, *Colpidium* e
+*Didinium* na semana 6, Hellinger). Descritivo:
+
+| Paisagem | Bactérias: recurso / espaço | Protistas: recurso / espaço |
+|---|---|---|
+| No_2 | 0,02 / 0,08 | 0,31 / 0,01 |
+| No_3 | 0,02 / 0,14 | 0,01 / 0,25 |
+| High_2 | 0,00 / 0,01 | 0,08 / 0,04 |
+| High_3 | 0,10 / 0,09 | 0,06 / 0,03 |
+
+Esses valores não são os do JAE (outra seleção de MEMs e outra matriz de
+protistas); servem só para comparar as duas comunidades com o mesmo método.
