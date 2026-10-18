@@ -1326,3 +1326,39 @@ Pendente: reajustar com alpha fixo (p. ex., um ajuste por modo, 0,5 / 1,0 /
 1,4, comparados por WAIC ou CV) ou com mais cadeias, para resolver a
 multimodalidade, e só então interpretar a VP e o Omega das variantes. Isso
 também vale para o modelo principal.
+
+## 41. Alpha fixo (0,5 / 1,0 / 1,5) no modelo principal (2026-10-18)
+
+Modelo principal de dois níveis (fine, nf 1 + 2), refeito com alpha fixo em
+cada um dos três valores que as cadeias visitam (`analysis/14`, grade
+`a<valor>`). **Fixar alpha não resolve.** O Omega continua sem convergir
+(86–99 % dos pares por nível com R-hat > 1,1). Com alpha fixo em 1,0 e 1,5,
+o Beta também falha (9 % e 17 % dos parâmetros > 1,1). O WAIC é praticamente
+igual nos três (188,49 / 188,66 / 188,65), então os dados não distinguem
+os valores de alpha.
+
+Omega total (os dois níveis somados) e fração residual no nível espacial
+(traço de ΛᵀΛ do nível "space" sobre o total) por cadeia:
+
+| Ajuste | Omega total: pares com R-hat > 1,1 | Fração espacial por cadeia |
+|---|---|---|
+| fine (principal) | 0 % | 0,40 0,40 0,41 0,41 |
+| alpha 0,5 | 43 % | 0,20 0,39 0,24 0,39 |
+| alpha 1,0 | 26 % | 0,27 0,38 0,38 0,38 |
+| alpha 1,5 | 20 % | 0,42 0,41 0,41 0,32 |
+| s_nopilot (fine) | 48 % | 0,28 0,20 0,19 0,42 |
+
+A multimodalidade está nos fatores latentes, não só em alpha. Para o mesmo
+alpha, cadeias diferentes encontram soluções diferentes. Num modo, o fator
+espacial único leva ~40 % da variância residual; no outro, ~20–27 %. Nem
+mesmo o Omega total coincide entre os modos. O modelo principal convergiu
+porque as quatro cadeias caíram no modo de ~40 %.
+
+**Consequências:**
+- Os efeitos fixos são robustos (seção 40).
+- A divisão entre espaço e codistribuição residual não é identificada pelos
+  dados: a fração espacial fica entre ~0,2 e ~0,4 conforme o modo.
+- A partição por sítio e o gradiente com a idade da mancha (seções 33–37)
+  foram calculados só no modo de ~40 %.
+- Isso é coerente com a CV (sem ganho preditivo do espaço) e com a
+  seção 22 (falta de identificabilidade com um só nível).
