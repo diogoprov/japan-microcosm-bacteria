@@ -1087,3 +1087,52 @@ dependentes e os ICs são otimistas.
   A predição Q5 se sustenta só em parte.
 - O grupo *Legionella*-like ainda não foi separado; para isso falta juntar a
   taxonomia.
+
+## 36. Teste da cascata (Q1): M1a sem presas contra a `fine` (2026-10-17)
+
+M1a: a `fine` sem `paramecium` e `colpidium`, com 6 cadeias (mesmo
+250/100/2500); levou ~20 min. Script `output/models/run_2lev_noprey.sh`,
+comparação em `analysis/20_hmsc_cascade.R`.
+
+**Convergência:** o modelo como um todo **não converge**. Os Omega dos dois
+níveis e 15% dos Beta têm R-hat > 1,1. É a mesma bimodalidade de α da
+`logwide` (seção 29): as cadeias 4 e 5 ficaram em α = 0,5, as cadeias 1, 2
+e 6 em ≈ 1,4, e a cadeia 3 alternou. O coeficiente de *Didinium*, porém,
+convergiu (R-hat máx. 1,07, nenhum > 1,1; médias por cadeia com correlação
+≥ 0,98). A comparação abaixo usa só esse coeficiente; a partição de
+variância do M1a não deve ser usada.
+
+| | M1a, efeito total (sem presas) | `fine`, efeito direto (com presas) |
+|---|---|---|
+| OTUs com suporte > 0,95 (+ / −) | 62 / 2 | 29 / 0 |
+| Mediana por OTU de β | 0,135 | 0,100 |
+| Média de \|β\| sobre OTUs (IC 95%) | 0,184 (0,146–0,232) | 0,169 (0,136–0,215) |
+| Fração de variância de *Didinium* | 0,011 | 0,008 |
+
+Sob a hipótese nula, ~23 OTUs passariam em cada direção.
+
+- Por OTU, o efeito encolhe em 65% dos OTUs ao entrar com as presas
+  (mediana do encolhimento 0,034; correlação total-direto de 0,85). Nenhum
+  OTU tem encolhimento individual com |z| > 2.
+- Dos 29 OTUs com efeito total claro (|z| > 1,96), só 6 mantêm o efeito
+  direto.
+- O encolhimento se concentra nos OTUs menos prevalentes (mediana de
+  0,09 para 0,02 na faixa de 0,1–0,2); nos de prevalência > 0,6 não há
+  encolhimento.
+
+**Leitura:**
+
+- Há um efeito total de *Didinium* fraco e positivo, um pouco acima do
+  acaso (62 OTUs contra ~23 esperados), e parte dele passa pelas presas.
+  Isso é consistente com a cascata prevista em Q1.
+- O efeito é pequeno, tanto na partição (~1%) quanto na média de |β|, e
+  os ICs da média de |β| dos dois modelos se sobrepõem. A db-RDA (seção 25)
+  também deu efeito de *Didinium* ≈ 0. Conclusão: um sinal de cascata
+  fraco, não um efeito estrutural forte.
+- **Ressalvas:**
+  - O método de diferença entre modelos não é colapsável em probit: ao
+    entrar com as presas, a escala latente muda. Aqui as presas explicam
+    ~3% da variância, então o viés deve ser pequeno, mas não foi corrigido.
+  - *Didinium* é uma flag observacional (população estabelecida), não um
+    tratamento, e se confunde com a paisagem e com a inoculação.
+  - n = 2 paisagens por nível de distúrbio.
