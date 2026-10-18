@@ -68,7 +68,9 @@ Main results, in order of robustness:
    *Paramecium* and seed are the only terms with a clear effect on
    composition in a db-RDA pooled over landscapes.
 3. **Space does not improve out-of-sample prediction** in a spatial block
-   cross-validation; predictions of new patches rest on the fixed effects.
+   cross-validation, neither as a latent spatial factor nor as Moran's
+   eigenvector maps (MEMs), which make it worse; predictions of new patches
+   rest on the fixed effects.
    Out of sample, the posterior predictive intervals are too narrow and patch
    richness is poorly predicted.
 4. **The split between space and co-distribution is not identified.** The
@@ -95,8 +97,17 @@ Main results, in order of robustness:
    detectable effect on composition.
 8. **Possible batch effect.** Lattice row, a proxy for sequencing batch,
    explains 7.5% of the variation and is partly confounded with seed.
-9. The dominant *Legionella*-like OTUs (about half of the reads) occur in
-   more than 90% of samples and are outside the presence–absence model.
+9. **Space as MEMs (identified, but descriptive).** With MEMs as fixed
+   effects the spatial component is identified: it takes 0.20 of the
+   variation in occurrence and 0.37 in abundance conditional on presence,
+   and for abundance it is larger in the undisturbed than in the disturbed
+   landscapes, as in the db-RDA. The MEM effects do not transfer to
+   held-out patches, so these fractions describe the observed patches.
+10. **Dominant OTUs.** The *Legionella*-like OTUs (about half of the reads)
+   occur in more than 90% of samples and are outside the presence–absence
+   model. In the abundance model their variation is mostly residual
+   co-distribution (0.85), with little response to the environment or
+   space.
 
 **Inference limits.** Disturbance has two landscapes per level and patch age
 varies only in the disturbed landscapes, so every comparison between
@@ -660,6 +671,218 @@ sp_modes |>
   for this group can only be tested with an abundance model, which is not
   fitted yet.
 
+# Space as explicit predictors (MEM models)
+
+Because the latent spatial factor is not identified, space was refitted as
+fixed effects: Moran's eigenvector maps (MEMs) of the 10 × 10 rook lattice.
+The first five MEMs of each landscape (largest Moran's I, i.e. the broadest
+scales) enter as covariates that are zero outside their own landscape (20
+columns), alongside the same fixed effects as before. A single non-spatial
+random level (two latent factors) holds residual co-distribution. Two
+responses: presence–absence of the 466 OTUs (probit), and abundance
+conditional on presence of the 150 most abundant OTUs (log rarefied count
+where present, missing where absent; normal), i.e. the abundance part of a
+hurdle model. MCMC as above, 8 chains. The choice of five MEMs per landscape
+was not optimised.
+
+```{r mem-maps, fig.height = 6.5}
+#| fig-cap: "The five MEMs used per landscape, at the sampled patches of each 10 × 10 lattice (blank cells: patches not sampled). The MEMs come from the full lattice, so the patterns are the same in every landscape."
+mem_long <- as_tibble(d$mem[, grep("_MEM[1-5]$", colnames(d$mem))]) |>
+  mutate(sample_id = d$samples$sample_id, landscape = d$samples$land_id,
+         x = d$samples$x, y = d$samples$y) |>
+  pivot_longer(matches("_MEM[1-5]$"), names_to = "col", values_to = "value") |>
+  filter(str_starts(col, paste0(as.character(landscape), "_"))) |>
+  mutate(mem = str_extract(col, "MEM\\d"), landscape = factor(landscape, lands))
+ggplot(mem_long, aes(x, y, fill = value)) +
+  geom_tile(colour = "white") +
+  scale_fill_gradient2(low = "#2166ac", mid = "grey95", high = "#b2182b", name = "MEM value") +
+  facet_grid(landscape ~ mem) +
+  coord_equal() +
+  scale_x_continuous(breaks = c(1, 5, 10)) + scale_y_continuous(breaks = c(1, 5, 10)) +
+  labs(x = NULL, y = NULL)
+```
+
+```{r mem-conv}
+memstub <- \(r, k = NULL) paste0("hmsc_mem5_", r, "_s250_t100_tr2500_c8", if (!is.null(k)) paste0("_mode", k))
+mem_modes <- expand_grid(response = c("pa", "ab"), mode = 1:2)
+pmap_dfr(mem_modes, \(response, mode) rd(memstub(response, mode), "convergence") |>
+           mutate(response = recode(response, pa = "presence-absence", ab = "abundance"), mode = mode, .before = 1)) |>
+  transmute(response, mode, parameter, rhat_max, prop_rhat_gt_1.1, ess_q05) |>
+  kab("MEM models: convergence within each of the two modes of the non-spatial factors")
+```
+
+- The non-spatial factors again settle in two modes, but the modes are
+  close: the mean residual correlations of the two modes correlate 0.95
+  (presence–absence) and 0.87 (abundance). Within each mode all parameters
+  converge (R-hat ≤ 1.09), and the variance fractions, site-level shares and
+  patch-age effects are nearly identical in the two modes. The results below
+  pool all chains.
+
+```{r mem-vp, fig.height = 2.4}
+#| fig-cap: "MEM models: mean variance fractions over OTUs. Blue: MEMs (space); purple: residual co-distribution."
+mem_sp <- bind_rows(rd(memstub("pa"), "vp_split_species") |> mutate(response = "Presence-absence (466 OTUs)"),
+                    rd(memstub("ab"), "vp_split_species") |> mutate(response = "Abundance (150 OTUs)"))
+mem_sp |>
+  group_by(response) |>
+  summarise(across(c(landscape, seed, didinium, prey, edge, space_mem, nonspatial), mean)) |>
+  rename(spatial = space_mem) |>
+  pivot_longer(-response, names_to = "component", values_to = "fraction") |>
+  mutate(component = factor(component, rev(comp_levels))) |>
+  ggplot(aes(fraction, response, fill = component)) +
+  geom_col(width = 0.7) +
+  comp_fill + guides(fill = guide_legend(reverse = TRUE, nrow = 1)) +
+  labs(x = "Mean variance fraction", y = NULL) +
+  theme(legend.position = "bottom")
+```
+
+```{r mem-sites, fig.height = 3}
+#| fig-cap: "MEM models. Left: mean site-level spatial share (MEM part of the linear predictor) per landscape. Right: effect of patch age (per week) on the site-level shares in the disturbed landscapes (linear model with landscape, seed, Didinium and edge; 95% CI)."
+resp_col <- scale_colour_manual(values = c(`presence-absence` = "#1b9e77", abundance = "#d95f02"), name = NULL)
+q1 <- bind_rows(rd(memstub("pa"), "sites_by_group") |> mutate(response = "presence-absence"),
+                rd(memstub("ab"), "sites_by_group") |> mutate(response = "abundance")) |>
+  filter(grouping == "land_id") |>
+  mutate(landscape = factor(level, rev(lands))) |>
+  ggplot(aes(spatial, landscape, colour = response)) +
+  geom_point(size = 2.6) + resp_col +
+  labs(x = "Mean spatial share", y = NULL) + theme(legend.position = "none")
+q2 <- bind_rows(rd(memstub("pa"), "sites_lm") |> mutate(response = "presence-absence"),
+                rd(memstub("ab"), "sites_lm") |> mutate(response = "abundance")) |>
+  filter(model == "High only (+ patch age)", term == "patch_age") |>
+  mutate(share = factor(share, c("nonspatial", "spatial", "fixed"))) |>
+  ggplot(aes(estimate, share, colour = response)) +
+  geom_vline(xintercept = 0, colour = "grey50") +
+  geom_pointrange(aes(xmin = lower, xmax = upper), position = position_dodge(width = 0.5)) +
+  resp_col + labs(x = "Patch-age effect (share per week)", y = NULL)
+q1 + q2
+```
+
+```{r mem-beta, fig.height = 3}
+#| fig-cap: "MEM models: number of OTUs with posterior support > 0.95 for a positive (right) or negative (left) effect. Presence-absence: 466 OTUs (dashed lines: ~23 expected by chance); abundance: 150 OTUs (~8 expected by chance)."
+bind_rows(rd(memstub("pa"), "beta_summary") |> mutate(response = "presence-absence"),
+          rd(memstub("ab"), "beta_summary") |> mutate(response = "abundance")) |>
+  filter(!str_starts(term, "land_id|MEM_")) |>
+  mutate(term = fct_reorder(term, n_pos_0.95 + n_neg_0.95)) |>
+  ggplot(aes(y = term, colour = response)) +
+  geom_vline(xintercept = 0, colour = "grey40") +
+  geom_point(aes(x = if_else(n_pos_0.95 > 0, n_pos_0.95, NA)), position = position_dodge(width = 0.5), size = 2.4, na.rm = TRUE) +
+  geom_point(aes(x = if_else(n_neg_0.95 > 0, -n_neg_0.95, NA)), position = position_dodge(width = 0.5), size = 2.4, na.rm = TRUE) +
+  resp_col +
+  labs(x = "OTUs with a supported negative (−) or positive (+) effect", y = NULL)
+```
+
+```{r mem-prev, fig.height = 3}
+#| fig-cap: "MEM models: mean variance fractions by OTU prevalence class (proportion of patches where the OTU is present)."
+mem_sp |>
+  mutate(fixed = landscape + seed + didinium + prey + edge,
+         prev_class = cut(prevalence, c(0, 0.2, 0.4, 0.6, 0.8, 1), include.lowest = TRUE)) |>
+  group_by(response, prev_class) |>
+  summarise(n = n(), across(c(fixed, space_mem, nonspatial), mean), .groups = "drop") |>
+  rename(spatial = space_mem) |>
+  pivot_longer(c(fixed, spatial, nonspatial), names_to = "component", values_to = "fraction") |>
+  mutate(component = factor(component, c("fixed", "spatial", "nonspatial"))) |>
+  ggplot(aes(prev_class, fraction, colour = component, group = component)) +
+  geom_line() + geom_point(size = 2) +
+  scale_colour_manual(values = c(fixed = "#31a354", spatial = "#3182bd", nonspatial = "#9e9ac8"), name = NULL) +
+  facet_wrap(~ response) +
+  labs(x = "OTU prevalence", y = "Mean fraction")
+```
+
+```{r mem-legionella}
+mem_sp |>
+  filter(response == "Abundance (150 OTUs)") |>
+  mutate(group = if_else(otu %in% leg, "Legionella-like", "other OTUs"),
+         fixed = landscape + seed + didinium + prey + edge) |>
+  group_by(group) |>
+  summarise(n = n(), prevalence = mean(prevalence), fixed = mean(fixed),
+            spatial = mean(space_mem), nonspatial = mean(nonspatial)) |>
+  kab("Abundance model: mean variance fractions of the Legionella-like OTUs and of the other OTUs", digits = 2)
+```
+
+- **Space is identified and larger for abundance than for occurrence**
+  (0.20 vs. 0.37 of the variation). For abundance, the undisturbed
+  landscapes are more spatial (0.35–0.40) than the disturbed ones
+  (0.27–0.28), as in the db-RDA; for presence–absence the contrast is small.
+- **No spatial gradient with patch age.** Older patches have a slightly
+  larger fixed share and a slightly smaller co-distribution share.
+- For abundance, the spatial share falls and co-distribution rises with
+  prevalence. The **Legionella-like OTUs are dominated by co-distribution**
+  (0.85 of their variation), with little response to the environment or
+  space; seed increases the abundance of 10 of the 24.
+- The fixed effects of seed and prey are as in the latent-factor model;
+  *Didinium* has a supported positive effect on more OTUs (55).
+- **Caveats.** The MEM effects are estimated in sample, so the spatial share
+  may include overfitting (see the cross-validation below); the number of
+  MEMs is arbitrary. Rarefied counts are compositional, which can itself
+  induce residual covariation among the dominant OTUs.
+
+## Cross-validation of the MEM models
+
+The MEM models were compared with the same models without MEMs (fixed
+effects and one non-spatial level with two factors; 4 chains) by the 4-fold
+spatial block cross-validation used above. Presence–absence was compared by
+the joint log predictive density per patch and per-OTU AUC; abundance by
+per-OTU RMSE and R² of the log counts at the patches where the OTU is
+present. In the reference fit without MEMs, Beta converged (R-hat ≤ 1.25,
+5% > 1.1) but the residual correlations did not (presence–absence; 67% of
+pairs with R-hat > 1.1), which suggests modes of the non-spatial factors as
+before; this does not affect the predictions, which average over chains.
+
+```{r mem-cv, fig.height = 3.2}
+#| fig-cap: "Cross-validation of the MEM models. Median over OTUs (points) and 5–95% quantiles (lines) of AUC (presence–absence) and R² (abundance, log counts where present), in sample and in the 4-fold spatial block cross-validation, for the models with and without MEMs."
+cvstub <- \(r, k) sprintf("hmsc_mem%d_%s_s250_t100_tr2500_c%d", k, r, if (k == 0) 4 else 8)
+mem_cv <- expand_grid(response = c("pa", "ab"), k = c(0L, 5L)) |>
+  pmap_dfr(\(response, k) rd(cvstub(response, k), "cv4_summary") |>
+             pivot_longer(everything(), names_to = c("metric", "set", "stat"), names_sep = "_") |>
+             mutate(response = response, model = if (k == 0) "no MEMs" else "5 MEMs per landscape")) |>
+  filter(metric %in% c("AUC", "R2")) |>
+  pivot_wider(names_from = stat, values_from = value) |>
+  mutate(response = factor(recode(response, pa = "Presence-absence: AUC", ab = "Abundance: R²"),
+                           c("Presence-absence: AUC", "Abundance: R²")),
+         set = recode(set, `in` = "in sample", cv = "cross-validated"),
+         set = factor(set, c("in sample", "cross-validated")))
+ggplot(mem_cv, aes(median, set, colour = model)) +
+  geom_pointrange(aes(xmin = q05, xmax = q95), position = position_dodge(width = 0.5)) +
+  scale_colour_manual(values = c(`no MEMs` = "grey40", `5 MEMs per landscape` = "#3182bd"), name = NULL) +
+  facet_wrap(~ response, scales = "free_x") +
+  labs(x = NULL, y = NULL) + theme(legend.position = "bottom")
+```
+
+```{r mem-cv-table}
+pa_cmp <- read_csv(file.path(hm, "hmsc_cv4_compare_mem.csv"), show_col_types = FALSE)
+ab_otu <- map(c(k0 = 0L, k5 = 5L), \(k) rd(cvstub("ab", k), "cv4_by_otu"))
+ab_d <- ab_otu$k5$R2_cv - ab_otu$k0$R2_cv
+pa_cmp |>
+  mutate(model = recode(model, hmsc_mem0_pa_s250_t100_tr2500_c4 = "no MEMs (reference)",
+                        hmsc_mem5_pa_s250_t100_tr2500_c8 = "5 MEMs per landscape",
+                        hmsc_m2_pa_alpha_S0 = "latent factors, no space (3 factors)",
+                        !!main := "two levels, latent spatial factor (mode 1)")) |>
+  select(model, elpd_diff_vs_ref, se_diff, AUC_cv_median, AUC_prop_better) |>
+  kab("Presence–absence: out-of-sample comparison against the model without MEMs (elpd difference with SE; proportion of OTUs with higher cross-validated AUC)", digits = 3)
+```
+
+- **The MEMs worsen out-of-sample prediction.** For presence–absence the
+  joint predictive density falls by about 14 600 (SE 760) and the median
+  cross-validated AUC from 0.62 to 0.52; `r round(100 * pa_cmp$AUC_prop_better[2])`%
+  of OTUs predict better with MEMs. The loss occurs in all four landscapes.
+  For abundance the median cross-validated R² falls from 0.02 to −0.01 and
+  `r round(100 * mean(ab_d > 0))`% of OTUs improve. In sample, the MEMs raise
+  both metrics: the gap between in-sample and cross-validated fit widens.
+- **Interpretation.** Coefficients of broad-scale MEMs fitted in three
+  quadrants do not carry over to the fourth: the spatial patterns captured by
+  the MEMs are landscape-specific and not a smooth surface that extends
+  beyond the training patches. The block design is the strictest test for
+  MEMs, because predicting a held-out quadrant extrapolates each MEM there;
+  a cross-validation with randomly assigned folds would test interpolation
+  instead and was not run.
+- The model without MEMs is in turn worse than the latent-factor models with
+  three factors (Δelpd ≈ 1 180, SE ≈ 180), with or without a spatial kernel,
+  which points to the number of latent factors rather than space.
+- **Consequence.** The spatial fractions of the MEM models (0.20 and 0.37)
+  describe the observed patches but should not be read as a predictable
+  spatial process. Together with the latent-factor cross-validation, no
+  representation of space tested here predicts new patches better than the
+  fixed effects and co-distribution alone.
+
 # Limitations and open questions
 
 - Two landscapes per disturbance level; patch age only in the disturbed
@@ -667,7 +890,9 @@ sp_modes |>
 - The two-level Hmsc model does not identify the split between space and
   co-distribution: its posterior has several modes that the data do not
   distinguish. Only the fixed effects, the fixed fraction and the total
-  random fraction are robust.
+  random fraction are robust. MEMs identify the spatial component, but their
+  effects do not predict held-out patches, and the five MEMs per landscape
+  were not selected or optimised.
 - Presence–absence excludes the near-ubiquitous dominant OTUs, including
   most of the *Legionella*-like group.
 - Seed is partly confounded with lattice row, a possible proxy for
@@ -691,14 +916,15 @@ others can proceed in parallel.
    and reprocess it into ASVs with a documented pipeline. This would allow
    phylogenetic placement of the *Legionella*-like OTUs and, if needed,
    a phylogeny for the Hmsc model.
-3. **An identifiable spatial component.** Replace the latent spatial factor
-   by explicit spatial predictors (e.g. Moran's eigenvector maps as fixed
-   effects, shared across OTUs through the Hmsc hierarchical prior), or
-   test space only through the db-RDA and the cross-validation. The internal
-   structure analysis (Q4, Q5) depends on this step.
-4. **Abundance model.** Fit a Hmsc model to the read counts of the most
-   abundant OTUs, which include 24 of the 28 *Legionella*-like OTUs and the
-   other near-ubiquitous taxa that the presence–absence model excludes.
+3. **Spatial component (done in part).** MEMs as fixed effects identify
+   the spatial component (section *Space as explicit predictors*) but
+   worsen block cross-validation. Open: a cross-validation with random
+   folds (interpolation rather than extrapolation) and sensitivity to the
+   number of MEMs.
+4. **Abundance model (done).** Abundance conditional on presence of the
+   150 most abundant OTUs, with MEMs. Open: the occurrence part of the
+   hurdle for the near-ubiquitous OTUs, and a compositional treatment of the
+   counts.
 5. **Cascade on the latent scale.** Model prey abundance as a response to
    *Didinium* alongside the bacterial model (path-type decomposition), to
    avoid the non-collapsibility of the difference-of-coefficients approach.

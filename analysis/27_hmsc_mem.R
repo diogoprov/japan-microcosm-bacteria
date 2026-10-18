@@ -10,6 +10,7 @@
 #   ab  abundance conditional on presence of the 150 most abundant OTUs:
 #       log(rarefied count) where present, NA where absent (normal), i.e. the
 #       abundance part of a hurdle model.
+# k = 0 fits the same model without MEMs (reference for the spatial CV).
 # Usage: Rscript analysis/27_hmsc_mem.R <pa|ab> [k = 5] [nChains = 8]
 #        [samples = 250] [thin = 100] [transient = 2500]
 
@@ -29,9 +30,9 @@ set.seed(20261018)
 
 d <- readRDS("data/derived/phase1_inputs.rds")
 s <- d$samples
-mem_cols <- grep(sprintf("_MEM(%s)$", paste(seq_len(k), collapse = "|")), colnames(d$mem), value = TRUE)
+mem_cols <- if (k > 0) grep(sprintf("_MEM(%s)$", paste(seq_len(k), collapse = "|")), colnames(d$mem), value = TRUE) else character(0)
 stopifnot(length(mem_cols) == 4 * k)
-mem <- d$mem[, mem_cols]
+mem <- d$mem[, mem_cols, drop = FALSE]
 colnames(mem) <- str_replace(mem_cols, "^(No|High)_(\\d)_MEM", "MEM_\\1\\2_")
 xvars <- c("land_id", "seed", "didinium", "paramecium", "colpidium", "edge")
 X <- cbind(d$env[, xvars], as.data.frame(mem))

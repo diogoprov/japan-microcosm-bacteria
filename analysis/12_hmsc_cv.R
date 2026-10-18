@@ -7,7 +7,10 @@
 # on the joint Gamma-Eta update that sampleMcmc() disables by default; it made
 # each fold ~100 times slower (section 32 of the plan), so the default is
 # restored explicitly.
-# Usage: Rscript analysis/12_hmsc_cv.R [model.rds]
+# An optional second argument uses only the first n chains (fewer cores per
+# refit). For a normal response (abundance conditional on presence) the fit
+# metrics are RMSE and R2 over the observed cells instead of AUC and Tjur R2.
+# Usage: Rscript analysis/12_hmsc_cv.R [model.rds] [n chains]
 
 suppressPackageStartupMessages({
   library(tidyverse)
@@ -19,6 +22,7 @@ args <- commandArgs(trailingOnly = TRUE)
 model_file <- if (length(args)) args[1] else
   "output/models/hmsc_m2_pa_s250_t100_tr2500_c4_nf3.rds"
 m <- readRDS(model_file)
+if (length(args) >= 2) m$postList <- m$postList[seq_len(as.integer(args[2]))]
 d <- readRDS("data/derived/phase1_inputs.rds")
 stopifnot(identical(rownames(m$Y), d$samples$sample_id))
 fold <- spatial_folds(d$samples)
@@ -37,15 +41,18 @@ saveRDS(list(pred = pred_cv, fold = fold), sprintf("output/models/%s_cv4.rds", s
 fit_cv <- evaluateModelFit(hM = m, predY = pred_cv)
 pred_in <- computePredictedValues(m, expected = TRUE)
 fit_in <- evaluateModelFit(hM = m, predY = pred_in)
-by_otu <- tibble(otu = colnames(m$Y), prevalence = colMeans(m$Y),
-                 AUC_in = fit_in$AUC, AUC_cv = fit_cv$AUC,
-                 Tjur_in = fit_in$TjurR2, Tjur_cv = fit_cv$TjurR2)
+metrics <- if (!is.null(fit_cv$AUC)) c(AUC = "AUC", Tjur = "TjurR2") else c(RMSE = "RMSE", R2 = "R2")
+by_otu <- tibble(otu = colnames(m$Y),
+                 prevalence = if (anyNA(m$Y)) colMeans(!is.na(m$Y)) else colMeans(m$Y))
+for (k in names(metrics)) {
+  by_otu[[paste0(k, "_in")]] <- fit_in[[metrics[[k]]]]
+  by_otu[[paste0(k, "_cv")]] <- fit_cv[[metrics[[k]]]]
+}
 summ <- by_otu |>
-  summarise(across(c(AUC_in, AUC_cv, Tjur_in, Tjur_cv),
+  summarise(across(-c(otu, prevalence),
                    list(median = \(v) median(v, na.rm = TRUE),
                         q05 = \(v) quantile(v, 0.05, na.rm = TRUE),
-                        q95 = \(v) quantile(v, 0.95, na.rm = TRUE))),
-            prop_AUC_cv_gt_0.7 = mean(AUC_cv > 0.7, na.rm = TRUE))
+                        q95 = \(v) quantile(v, 0.95, na.rm = TRUE))))
 out_dir <- "output/phase1/hmsc"
 write_csv(by_otu, file.path(out_dir, paste0(stub, "_cv4_by_otu.csv")))
 write_csv(summ, file.path(out_dir, paste0(stub, "_cv4_summary.csv")))

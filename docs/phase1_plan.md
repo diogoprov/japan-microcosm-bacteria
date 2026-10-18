@@ -1484,3 +1484,38 @@ pode induzir covariação residual.
   incluir sobreajuste, e não foi feita CV deste modelo.
 - A escolha de k = 5 é arbitrária. Pendente: sensibilidade com k = 10 e CV
   espacial.
+
+## 44. CV espacial dos modelos com MEMs (2026-10-18)
+
+Mesma partição em quadrantes (analysis/12; 4 cadeias de cada modelo).
+Referência: os mesmos modelos sem MEMs (k = 0, analysis/27; 1 nível
+não-espacial, nf = 2, 4 cadeias). PA comparado por elpd K-fold exato
+(analysis/18 `--tag=mem`); AB por RMSE e R² por OTU.
+
+Convergência da referência k = 0:
+- AB: Beta e Omega R-hat ≤ 1,03.
+- PA: Beta R-hat máx. 1,25 (5% > 1,1); Omega não converge (67% > 1,1),
+  provavelmente modos dos fatores. As predições médias sobre as cadeias não
+  dependem disso.
+
+| modelo (PA) | Δelpd vs k = 0 (SE) | AUC CV mediana | % OTUs melhor |
+|---|---|---|---|
+| k = 0 | 0 | 0,62 | — |
+| k = 5 MEMs | −14 630 (760) | 0,52 | 10% |
+| S0, 3 fatores, sem espaço | +1 188 (180) | 0,60 | 28% |
+| dois níveis, fine (modo 1) | +1 180 (177) | 0,63 | 53% |
+
+- PA: a perda com MEMs ocorre nas 4 paisagens. AUC in-sample sobe
+  0,86 → 0,89, então o gap in-sample/CV aumenta.
+- AB: R² CV mediana 0,02 (k = 0) → −0,01 (k = 5); RMSE piora em 96% das
+  OTUs, e o R² melhora em 20%. R² in-sample 0,26 → 0,37.
+
+Os coeficientes dos MEMs de escala ampla não se transferem para o quadrante
+excluído. O desenho em blocos é o teste mais duro para MEMs, porque extrapola
+cada MEM no quadrante. Uma CV com folds aleatórios (interpolação) não foi
+rodada.
+
+A diferença entre k = 0 e S0 vem do número de fatores (2 contra 3), não do
+espaço. Conclusão: nenhuma representação do espaço testada (fator latente
+espacial, MEMs) melhora a predição de patches novos. As frações espaciais dos
+MEMs (0,20 PA; 0,37 AB) são descritivas.

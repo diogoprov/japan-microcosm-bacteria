@@ -5,11 +5,15 @@
 # i.e. exact K-fold elpd (the approximate LOO failed, sections 30-31).
 # Models are compared with paired differences: per site for elpd (SE =
 # sqrt(n) sd of the differences) and per OTU for AUC and Tjur R2.
-# Usage: Rscript analysis/18_hmsc_cv_compare.R <reference stub> <stub> [<stub> ...]
+# A first argument "--tag=<name>" writes hmsc_cv4_compare_<name>*.csv instead
+# of overwriting the default output.
+# Usage: Rscript analysis/18_hmsc_cv_compare.R [--tag=<name>] <reference stub> <stub> [<stub> ...]
 
 suppressPackageStartupMessages(library(tidyverse))
 
 stubs <- commandArgs(trailingOnly = TRUE)
+tag <- if (str_starts(stubs[1], "--tag=")) paste0("_", sub("--tag=", "", stubs[1])) else ""
+if (nzchar(tag)) stubs <- stubs[-1]
 stopifnot(length(stubs) > 1)
 out_dir <- "output/phase1/hmsc"
 d <- readRDS("data/derived/phase1_inputs.rds")
@@ -51,7 +55,7 @@ by_land <- map_dfr(stubs[-1], \(s)
   group_by(model, land_id) |>
   summarise(n = n(), elpd_diff = sum(diff), se = sqrt(n) * sd(diff), .groups = "drop")
 
-write_csv(cmp, file.path(out_dir, "hmsc_cv4_compare.csv"))
-write_csv(by_land, file.path(out_dir, "hmsc_cv4_compare_by_landscape.csv"))
+write_csv(cmp, file.path(out_dir, sprintf("hmsc_cv4_compare%s.csv", tag)))
+write_csv(by_land, file.path(out_dir, sprintf("hmsc_cv4_compare%s_by_landscape.csv", tag)))
 print(cmp, width = Inf)
 print(by_land)
