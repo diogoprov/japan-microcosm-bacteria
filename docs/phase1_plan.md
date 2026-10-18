@@ -1287,3 +1287,42 @@ positivos; os protistas são as contagens de *Paramecium*, *Colpidium* e
 
 Esses valores não são os do JAE (outra seleção de MEMs e outra matriz de
 protistas); servem só para comparar as duas comunidades com o mesmo método.
+
+## 40. Variantes do modelo de dois níveis (M4, M3 e sensibilidades)
+
+Scripts `analysis/24_hmsc_variants.R` (ajustes) e
+`analysis/25_hmsc_variants_compare.R` (resumo; saídas em
+`output/phase1/extras/variants_*.csv`). Mesma estrutura aleatória, grade
+alpha "fine" e MCMC do modelo principal.
+
+**Nenhuma variante convergiu.** Em todas, as cadeias ficaram presas em
+modos diferentes da escala espacial discreta (alpha ≈ 0,5, 1,0 ou 1,4):
+R-hat de alpha 1,7–11,6; 75–99 % dos pares de Omega com R-hat > 1,1;
+Beta com 2–28 % dos parâmetros > 1,1. No modelo principal as quatro cadeias
+caíram no mesmo modo (alpha ≈ 1,4), por isso ele passou nos diagnósticos.
+**Consequência para o modelo principal:** a convergência dele não exclui
+os outros modos. Tudo o que depende do fator espacial (fração espacial na VP,
+partição por sítio, gradiente com a idade da mancha) fica condicionado a
+alpha ≈ 1,4. O resultado com logwide (seção 33) atenua, mas não elimina,
+esse problema.
+
+**Os efeitos fixos não dependem do modo.** Por cadeia, a correlação das
+médias posteriores de Beta com o modelo principal é ≥ 0,95 para todos os
+termos comuns, tanto nas cadeias em alpha 0,5 quanto em 1,0 ou 1,4. As
+exceções são esperadas: M4, que usa outro subconjunto, e *Didinium* em
+s_didcount, que é outra covariável. As cadeias de uma mesma variante
+concordam entre si. A VP e as associações residuais (Omega) não são
+interpretáveis com as cadeias misturadas.
+
+| Variante | Resultado (efeitos fixos; OTUs com suporte > 0,95) |
+|---|---|
+| s_nopilot | robusto: r ≥ 0,97 em todos os termos; seed 209 vs 226, *Didinium* 40 vs 29 |
+| s_didcount | contagem de *Didinium* (log1p) vs flag: r = 0,30; 11 vs 29 OTUs. Os demais termos não mudam (r ≥ 0,96) |
+| s_rowbatch | a linha (x) leva 7,5 % da VP; seed cai de 226 para 138 OTUs e *Didinium* de 29 para 9 (r 0,97 e 0,93). Há confundimento parcial com lote/linha |
+| M4 (High, + idade) | idade da mancha: 5 OTUs +, 9 −, 2,8 % da VP. A comparação com o principal (r 0,53–0,85) mistura subconjunto e modelo |
+| M3 (protistas como respostas) | correlação residual total: *Colpidium* 74 + / 12 −; *Paramecium* e *Didinium* 0. No nível "sample", *Colpidium* 10 / 2. A associação não se relaciona ao teste de cascata (r 0,04–0,12). **Não convergiu** |
+
+Pendente: reajustar com alpha fixo (p. ex., um ajuste por modo, 0,5 / 1,0 /
+1,4, comparados por WAIC ou CV) ou com mais cadeias, para resolver a
+multimodalidade, e só então interpretar a VP e o Omega das variantes. Isso
+também vale para o modelo principal.

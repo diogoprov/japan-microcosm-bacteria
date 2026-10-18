@@ -47,7 +47,8 @@ if (variant == "m4_high") {
   f <- ~ land_id + seed + didinium + paramecium + colpidium + edge + row_x
 } else stop("unknown variant")
 
-s <- s[keep, ]; X <- droplevels(X[keep, ]); Y <- Y[keep, ]
+# Only the variables in the formula (chla has a missing value).
+s <- s[keep, ]; X <- droplevels(X[keep, all.vars(f), drop = FALSE]); Y <- Y[keep, ]
 if (variant == "m4_high") {
   prev <- colMeans(Y)
   Y <- Y[, prev >= 0.05 & prev <= 0.95]
