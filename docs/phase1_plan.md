@@ -1169,3 +1169,20 @@ absolutos das frações espacial e não espacial não são, e devem ser
 reportados como faixa, como já combinado para a partição média. As
 ressalvas da seção 35 continuam valendo: regressões descritivas, ICs
 otimistas e n = 2 paisagens High.
+
+## 38. Grupo *Legionella*-like (Q5) e relatório da Fase 1 (2026-10-17)
+
+**Legionella-like:** são 28 OTUs (gênero *Legionella* no RDP ou LCA
+*Legionella* no SILVA), com mediana de 51% das leituras por amostra. Desses,
+25 têm prevalência bruta > 0,9 e ficam fora da janela do modelo PA
+(0,1–0,9). Só 3 membros marginais entram: OTU_000267 é dominado por
+paisagem e presas, e OTU_000464 e OTU_000487 por codistribuição. A predição
+Q5 para esse grupo **não pode ser testada com o modelo PA**. Ela exige o
+modelo de abundância: 24 dos 28 OTUs estão entre os 150 mais abundantes de
+`Y_ab`. Esse modelo ainda não foi ajustado.
+
+**Relatório:** `analysis/21_phase1_report.qmd`, compilado em
+`output/21_phase1_report.html` (autocontido). Em inglês, lê só objetos
+salvos e apresenta os diagnósticos antes dos resultados. As referências
+foram conferidas no Crossref; o DOI final de Leibold et al. (2022) é
+10.1111/oik.08618. Não enviar aos coautores sem confirmação.
