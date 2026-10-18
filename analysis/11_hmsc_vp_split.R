@@ -10,6 +10,11 @@
 # alpha > 0 count as spatial). Eta rows are in the order of the unit levels,
 # not of the sampling units, so they are mapped with m$Pi (before 2026-10-17
 # they were not, and the site-level output was misaligned; section 35).
+# Moran's eigenvector maps entered as fixed effects (columns "MEM_*",
+# analysis/27) form their own group ("space_mem"); at the site level their
+# contribution counts as spatial, the other fixed effects as fixed.
+# Prevalence for a response with missing values (abundance conditional on
+# presence) is the proportion of non-missing values.
 # Usage: Rscript analysis/11_hmsc_vp_split.R <model.rds>
 
 suppressPackageStartupMessages({
@@ -28,10 +33,12 @@ X <- m$X
 # Fixed-effect groups from the column names (prey columns may be absent).
 gcol <- case_when(colnames(X) == "(Intercept)" | str_starts(colnames(X), "land_id") ~ "landscape",
                   colnames(X) %in% c("paramecium", "colpidium") ~ "prey",
+                  str_starts(colnames(X), "MEM_") ~ "space_mem",
                   TRUE ~ colnames(X))
 gnames <- unique(gcol)
 group <- match(gcol, gnames)
 cM <- cov(X)
+is_mem <- str_starts(colnames(X), "MEM_")
 post <- poolMcmcChains(m$postList)
 ns <- m$ns; ny <- m$ny
 centre <- \(z) sweep(z, 2, colMeans(z))
@@ -61,15 +68,16 @@ for (p in post) {
   check_random <- check_random + (r_sp + r_ns) / tot
 
   # Site-level: squared deviations of each component's linear predictor.
-  f <- centre(X %*% B)
-  e_sp <- centre(E[, is_sp, drop = FALSE] %*% L[is_sp, , drop = FALSE])
+  f <- centre(X[, !is_mem, drop = FALSE] %*% B[!is_mem, , drop = FALSE])
+  e_sp <- centre(E[, is_sp, drop = FALSE] %*% L[is_sp, , drop = FALSE] +
+                   X[, is_mem, drop = FALSE] %*% B[is_mem, , drop = FALSE])
   e_ns <- centre(E[, !is_sp, drop = FALSE] %*% L[!is_sp, , drop = FALSE])
   d <- cbind(rowSums(f^2), rowSums(e_sp^2), rowSums(e_ns^2))
   site_acc <- site_acc + d / rowSums(d)
 }
 n <- length(post)
 species <- as_tibble(sp_acc / n, rownames = "otu") |>
-  mutate(prevalence = colMeans(m$Y))
+  mutate(prevalence = if (anyNA(m$Y)) colMeans(!is.na(m$Y)) else colMeans(m$Y))
 sites <- as_tibble(site_acc / n, rownames = "sample_id")
 
 # Check against Hmsc's own partition (random total and fixed groups).

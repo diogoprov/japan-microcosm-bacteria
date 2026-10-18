@@ -27,7 +27,7 @@ stopifnot(identical(rownames(m$Y), d$samples$sample_id))
 be <- getPostEstimate(m, parName = "Beta")
 beta <- expand_grid(term = m$covNames, otu = m$spNames) |>
   mutate(mean = as.vector(t(be$mean)), support = as.vector(t(be$support)),
-         prevalence = rep(colMeans(m$Y), length(m$covNames)))
+         prevalence = rep(if (anyNA(m$Y)) colMeans(!is.na(m$Y)) else colMeans(m$Y), length(m$covNames)))
 beta_summary <- beta |>
   filter(term != "(Intercept)") |>
   group_by(term) |>

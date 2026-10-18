@@ -1405,3 +1405,82 @@ foram feitas só no modo 1. O WAIC não distingue os modos (seção 41). Só
 ficam como resultado os efeitos fixos, a fração fixa, a fração aleatória
 total, a falta de ganho preditivo do espaço (CV) e as análises baseadas em
 abundância (db-RDA, MSR).
+
+## 43. Hmsc com MEMs como efeitos fixos: PA e abundância (2026-10-18)
+
+Script `analysis/27_hmsc_mem.R`. O espaço entra como os 5 primeiros MEMs
+(maior I de Moran, escalas amplas) da grade 10×10 de cada paisagem, em blocos
+por paisagem (20 colunas; `analysis/04`). Há um único nível aleatório não
+espacial (2 fatores), e os demais efeitos fixos são os do modelo principal.
+MCMC: 8 cadeias, 250/100/2500. Os scripts 10, 11 e 19 foram adaptados: os
+MEMs formam o grupo `space_mem`, que no nível do sítio conta como
+"spatial"; a prevalência de uma resposta com NA é a proporção de valores
+não ausentes.
+
+- **PA:** 466 OTUs, probit (29,5 min).
+- **Abundância (AB):** 150 OTUs mais abundantes, log(contagem rarefeita)
+  onde presente e NA onde ausente, normal. É a parte de abundância de um
+  modelo hurdle (23,4 min; 41 % das células NA).
+
+**Convergência.** Juntando as 8 cadeias, o Omega falha (56–59 % dos pares
+com R-hat > 1,1) porque há dois modos dos fatores não espaciais. Mas os
+modos são próximos: as correlações residuais médias dos dois modos
+correlacionam 0,95–0,96 (PA) e 0,87 (AB). Dentro de cada modo (5 + 3 e
+4 + 4 cadeias), tudo converge (R-hat ≤ 1,09). A VP, as frações por sítio e
+o efeito da idade são **praticamente idênticos entre os modos**, ao
+contrário do modelo com fator espacial latente (seção 42). Com os MEMs,
+a parte espacial fica identificada.
+
+| | PA | AB |
+|---|---|---|
+| Fixos sem espaço (paisagem + seed + *Didinium* + presas + borda) | 0,25 | 0,22 |
+| Espaço (MEMs) | 0,20 | 0,37 |
+| Codistribuição residual | 0,55 | 0,40 |
+
+**Frações por sítio** (fixa / espacial / não espacial):
+
+| Paisagem | PA espacial | AB espacial |
+|---|---|---|
+| No_2 | 0,17 | 0,35 |
+| No_3 | 0,21 | 0,40 |
+| High_2 | 0,17 | 0,27 |
+| High_3 | 0,19 | 0,28 |
+
+Na abundância, as paisagens sem distúrbio são mais espaciais, como no
+db-RDA. Na PA, o contraste é pequeno.
+
+**Idade da mancha (High)**, efeito por semana com IC 95 %, nos dois modos:
+- espacial: +0,005 (n.s.) na PA, +0,007 (n.s.) na AB;
+- não espacial: −0,02 (IC toca 0 na PA; < 0 na AB);
+- fixa: +0,014 (> 0).
+
+Não há gradiente espacial com a idade. Patches mais velhos têm um pouco
+mais de fração ambiental e um pouco menos de codistribuição.
+
+**Efeitos fixos** (OTUs com suporte > 0,95, +/−):
+- PA: seed 257/1; *Colpidium* 70/20; *Paramecium* 15/30; *Didinium*
+  55/0; borda 19/1. Com os MEMs, *Didinium* tem mais OTUs com suporte
+  (55 contra ~30).
+- AB (150 OTUs): seed 24/7; *Paramecium* 15/10; *Colpidium* 3/11;
+  *Didinium* 2/0. A abundância responde pouco aos efeitos fixos fora a
+  paisagem.
+
+**Prevalência (Q5):**
+- AB: a fração dos MEMs cai com a prevalência (0,49 → 0,25) e a
+  codistribuição sobe (0,27 → 0,55).
+- PA: tudo plano (MEMs 0,18–0,24).
+
+**Grupo *Legionella*-like (AB, 24 OTUs, prevalência média 0,96):**
+- codistribuição 0,85, MEMs 0,09, fixos 0,06; nas outras 126 OTUs, 0,32 /
+  0,43 / 0,26;
+- seed aumenta a abundância de 10 dos 24.
+
+O grupo é dominado por codistribuição, como previsto. Ressalva: as
+contagens rarefeitas são composicionais, e para os táxons dominantes isso
+pode induzir covariação residual.
+
+**Ressalvas:**
+- Os 20 MEMs são efeitos fixos avaliados in-sample. A fração espacial pode
+  incluir sobreajuste, e não foi feita CV deste modelo.
+- A escolha de k = 5 é arbitrária. Pendente: sensibilidade com k = 10 e CV
+  espacial.

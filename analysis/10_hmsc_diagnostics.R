@@ -57,9 +57,9 @@ n_factors <- map_dfr(seq_along(m$postList), \(ch) map_dfr(seq_along(m$rL), \(l)
 
 pred <- computePredictedValues(m, expected = TRUE)
 fit <- evaluateModelFit(hM = m, predY = pred)
-fit_df <- as_tibble(fit) |> mutate(otu = colnames(m$Y), prevalence = colMeans(m$Y))
+fit_df <- as_tibble(fit) |> mutate(otu = colnames(m$Y), prevalence = if (anyNA(m$Y)) colMeans(!is.na(m$Y)) else colMeans(m$Y))
 fit_summ <- fit_df |>
-  summarise(across(c(AUC, TjurR2), list(median = median, q05 = \(v) quantile(v, 0.05),
+  summarise(across(any_of(c("AUC", "TjurR2", "RMSE", "R2")), list(median = median, q05 = \(v) quantile(v, 0.05),
                                          q95 = \(v) quantile(v, 0.95)), .names = "{.col}_{.fn}"))
 
 priors <- tibble(
