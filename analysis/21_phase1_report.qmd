@@ -60,26 +60,43 @@ Main results, in order of robustness:
 1. **Fixed effects explain about a quarter of the variation** (mean over OTUs
    0.27), mostly landscape identity and resource (seed). The fraction and the
    per-OTU coefficients are stable across posterior modes, model variants and
-   sensitivity analyses.
-2. **Space does not improve out-of-sample prediction** in a spatial block
+   sensitivity analyses (without the pilot patches, *Didinium* as a count,
+   protists as responses).
+2. **Resource and prey structure composition.** Seed has a broad positive
+   effect on occurrences (~200–230 of 466 OTUs). The prey act in opposite
+   directions: *Colpidium* positively and *Paramecium* negatively, and
+   *Paramecium* and seed are the only terms with a clear effect on
+   composition in a db-RDA pooled over landscapes.
+3. **Space does not improve out-of-sample prediction** in a spatial block
    cross-validation; predictions of new patches rest on the fixed effects.
-3. **The split between space and co-distribution is not identified.** A
-   16-chain fit settles in three modes in which the spatial factor takes 19%,
-   28% or 41% of the residual variance; the data (WAIC) do not distinguish
-   them. Every result that depends on this split changes between modes,
-   including its direction.
-4. **The patch-age gradient reported earlier is therefore not supported.** In
-   one mode recently defaunated patches have a larger spatial share; in the
-   other two the gradient is reversed. The abundance-based db-RDA, which does
-   not depend on latent factors, shows spatial structure in the undisturbed
-   landscapes and none in the disturbed ones.
-5. **A weak trophic cascade:** *Didinium* has a small positive total effect on
+   Out of sample, the posterior predictive intervals are too narrow and patch
+   richness is poorly predicted.
+4. **The split between space and co-distribution is not identified.** The
+   posterior has three modes: alternative solutions that fit the data about
+   equally well, in which the spatial latent factor takes 19%, 28% or 41% of
+   the residual variance (explained under *Convergence and posterior modes*).
+   Every result that depends on this split changes between modes, including
+   its direction: the site-level and per-OTU partitions, their relation to
+   patch age, prevalence, phylum, LCBD and richness, and the beta regressions
+   of the site-level shares.
+5. **Patch age has little effect.** The gradient of the site-level spatial
+   share with patch age reverses between modes. Fitted directly as a fixed
+   effect (disturbed landscapes only), patch age affects 14 of 449 OTUs,
+   fewer than expected by chance, and explains 2.8% of the variation.
+6. **Spatial structure is lost under disturbance (db-RDA).** The
+   abundance-based db-RDA, which does not depend on latent factors, shows
+   spatial structure in the undisturbed landscapes and none in the disturbed
+   ones; protists show no such contrast. The environmental fraction survives
+   a correction for spurious spatial correlation (MSR), but its unique part
+   halves.
+7. **A weak trophic cascade:** *Didinium* has a small positive total effect on
    bacterial occurrences, part of which disappears once prey abundances enter
    the model. The predator explains about 1% of the variation and has no
-   detectable effect on composition in the db-RDA.
-6. **Prey act in opposite directions:** *Colpidium* is positively and
-   *Paramecium* negatively associated with bacterial occurrences, and
-   *Paramecium* has the clearest effect on composition (db-RDA).
+   detectable effect on composition.
+8. **Possible batch effect.** Lattice row, a proxy for sequencing batch,
+   explains 7.5% of the variation and is partly confounded with seed.
+9. The dominant *Legionella*-like OTUs (about half of the reads) occur in
+   more than 90% of samples and are outside the presence–absence model.
 
 **Inference limits.** Disturbance has two landscapes per level and patch age
 varies only in the disturbed landscapes, so every comparison between
@@ -173,6 +190,21 @@ fraction per landscape is also corrected for spurious spatial correlation
 with Moran spectral randomisation (MSR; Clappe et al. 2018).
 
 # Convergence and posterior modes
+
+**What a posterior mode is here.** Hmsc represents the residual covariation
+among OTUs with a few latent factors: unobserved patch-level variables, each
+with one loading per OTU. The spatial factor is constrained to vary smoothly
+across the lattice (its smoothness set by α); the two non-spatial factors are
+unconstrained. Several distinct arrangements of these factors reproduce the
+data about equally well. In one, the spatial factor captures a broad gradient
+shared by many OTUs; in others it captures less, and the non-spatial factors
+absorb the rest. Each arrangement is a mode, a separate peak of the posterior
+distribution. An MCMC chain settles into one peak and does not cross to
+another within the run, so chains started from different random values end
+in different modes. Diagnostics computed over chains in different modes fail;
+within a mode they can pass. The fixed effects are nearly the same in all
+modes; what differs is how the residual variance is divided between the
+spatial and the non-spatial factors.
 
 ```{r modes}
 rd(c16, "modes") |>
