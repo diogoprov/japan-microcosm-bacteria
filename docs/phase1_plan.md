@@ -971,3 +971,44 @@ quadrante 5 × 5 de cada paisagem.
 **Pendente:** para saber se o componente espacial melhora a predição fora
 da amostra, falta rodar a mesma CV no S0 (sem espaço, ~50 min) e comparar
 AUC, Tjur R² e elpd por sítio a partir das predições por draw.
+
+## 34. CV espacial dos modelos de um nível S0 e S1 — comparação fora da amostra (2026-10-17)
+
+Mesma partição e mesmas configurações da seção 33. S0 (sem espaço, α = 0)
+levou 126 min e S1 (espacial de um nível, prior de α da seção 23) 134 min,
+rodando em paralelo. A comparação usa `analysis/18_hmsc_cv_compare.R`, com
+a `fine` (dois níveis) como referência. O elpd é o K-fold exato por sítio
+(log da média, sobre os draws, da verossimilhança conjunta dos 466 OTUs).
+
+| Modelo | elpd_cv | Δelpd vs `fine` (SE) | AUC_cv mediano | Tjur_cv mediano | AUC > 0,7 |
+|---|---|---|---|---|---|
+| `fine` (dois níveis) | −59 049 | 0 | 0,629 | 0,046 | 22% |
+| S0 (sem espaço) | −59 041 | +8 (74) | 0,603 | 0,030 | 15% |
+| S1 (espacial, um nível) | −59 125 | −76 (95) | 0,619 | 0,050 | 22% |
+
+Diferenças pareadas por OTU:
+
+- `fine` − S0: AUC maior em 79% dos OTUs (mediana +0,013); o ganho aparece
+  em todas as faixas de prevalência (69–84% dos OTUs).
+- S1 − S0: AUC maior em 59% dos OTUs (mediana +0,009).
+- `fine` − S1: praticamente empate (51% dos OTUs; mediana +0,001).
+
+Por paisagem, as diferenças de elpd entre os modelos (S0 − `fine`) vão de
+−76 (SE 39) em No_2 a +67 (SE 39) em High_3, todas dentro de ~2 SE.
+
+**Leitura (diagnóstica):**
+
+- Na verossimilhança conjunta por sítio não há diferença detectável entre
+  os três modelos: |Δelpd| < 1 SE.
+- Na discriminação por OTU, os modelos espaciais ganham do S0 de forma
+  consistente, mas pequena (~0,01–0,03 de AUC). Os OTUs não são
+  independentes, então a proporção de OTUs melhores não é um teste formal.
+- O espaço melhora o ranqueamento dos sítios dentro de cada OTU, mas não a
+  calibração conjunta. Uma explicação provável (não testada) é que o fator
+  espacial, de alcance curto, desloca as probabilidades de todos os OTUs na
+  mesma direção perto da borda do bloco retirado, o que ajuda no AUC e é
+  compensado por erros correlacionados no elpd conjunto.
+- Conclusão operacional: o componente espacial não melhora a predição fora
+  da amostra de forma robusta. A escolha entre `fine` e S1 continua apoiada
+  na convergência e na partição de variância (seções 27–29), e não em
+  desempenho preditivo.
