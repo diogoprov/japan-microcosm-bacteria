@@ -1362,3 +1362,46 @@ porque as quatro cadeias caíram no modo de ~40 %.
   foram calculados só no modo de ~40 %.
 - Isso é coerente com a CV (sem ganho preditivo do espaço) e com a
   seção 22 (falta de identificabilidade com um só nível).
+
+## 42. Modelo principal com 16 cadeias: três modos (2026-10-18)
+
+Modelo `fine` (nf 1 + 2), 16 cadeias, demais configurações iguais
+(`hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12`, 31 min com 16 núcleos).
+As cadeias foram agrupadas pela fração espacial da variância residual
+(`analysis/26_hmsc_modes.R`, hclust com corte 0,05), e os scripts 10, 11 e
+19 foram rodados em cada modo.
+
+| Modo | Cadeias | alpha | Fração espacial residual | Convergência dentro do modo |
+|---|---|---|---|---|
+| 1 | 8 | ≈ 1,4 | 0,41 | sim (R-hat ≤ 1,04; um par de Omega 1,12) |
+| 2 | 3 | ≈ 1,0 | 0,28 | não: Omega sample 65 % e space 29 % > 1,1 |
+| 3 | 5 | 0,5 | 0,19 | não: Omega sample 67 % > 1,1 |
+
+O modelo principal de 4 cadeias usado até aqui é o modo 1 (frações por sítio
+com r = 0,9999).
+
+**Robusto entre os modos:**
+- Efeitos fixos: correlação das médias de Beta ≥ 0,986 em todos os termos.
+  A contagem de OTUs com suporte varia: *Didinium* 30 / 16 / 42; borda
+  41 / 68 / 64; seed 219 / 196 / 233.
+- Fração fixa média (0,27).
+
+**Não robusto (muda de sinal entre os modos):**
+- Fração espacial média por OTU: 0,23 / 0,30 / 0,14.
+- **Gradiente com a idade da mancha (High):** no modo 1, a fração espacial
+  cai (−0,050/semana) e a não espacial sobe (+0,037). Nos modos 2 e 3,
+  ocorre o contrário: espacial +0,023 e +0,014, não espacial −0,034 e −0,026.
+- Frações por paisagem: no modo 1, as High são as mais espaciais (0,43–0,45).
+  Nos modos 2 e 3, são as menos espaciais (0,12–0,15), o que bate com o
+  db-RDA (espaço forte nas No, ausente nas High).
+- Fração espacial por sítio: correlação entre modos de −0,25 a −0,44.
+- Prevalência (Q5): espacial × prevalência ρ = −0,16 / +0,43 / −0,21.
+
+**Conclusão:** com um fator espacial e dois não espaciais, a divisão entre
+espaço e codistribuição não é identificada, nem por OTU nem por sítio. O
+resultado principal de Q4 (seção 35) e o padrão de Q5 por prevalência
+dependem do modo e não se sustentam. As regressões beta da seção 39 também
+foram feitas só no modo 1. O WAIC não distingue os modos (seção 41). Só
+ficam como resultado os efeitos fixos, a fração fixa, a fração aleatória
+total, a falta de ganho preditivo do espaço (CV) e as análises baseadas em
+abundância (db-RDA, MSR).
