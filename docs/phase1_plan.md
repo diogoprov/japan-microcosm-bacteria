@@ -1303,7 +1303,7 @@ caíram no mesmo modo (alpha ≈ 1,4), por isso ele passou nos diagnósticos.
 **Consequência para o modelo principal:** a convergência dele não exclui
 os outros modos. Tudo o que depende do fator espacial (fração espacial na VP,
 partição por sítio, gradiente com a idade da mancha) fica condicionado a
-alpha ≈ 1,4. O resultado com logwide (seção 33) atenua, mas não elimina,
+alpha ≈ 1,4. O resultado com logwide (seção 37) atenua, mas não elimina,
 esse problema.
 
 **Os efeitos fixos não dependem do modo.** Por cadeia, a correlação das
