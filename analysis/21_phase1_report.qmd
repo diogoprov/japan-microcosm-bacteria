@@ -92,9 +92,11 @@ Main results, in order of robustness:
    a correction for spurious spatial correlation (MSR), but its unique part
    halves.
 7. **A weak trophic cascade:** *Didinium* has a small positive total effect on
-   bacterial occurrences, part of which disappears once prey abundances enter
-   the model. The predator explains about 1% of the variation and has no
-   detectable effect on composition.
+   bacterial occurrences. A path decomposition on the latent scale attributes
+   about a quarter of it to the suppression of *Paramecium*, which itself
+   has mostly negative effects on bacteria, but this indirect part is not
+   clearly different from zero. The predator explains about 1% of the
+   variation and has no detectable effect on composition.
 8. **Possible batch effect.** Lattice row, a proxy for sequencing batch,
    explains 7.5% of the variation and is partly confounded with seed.
 9. **Space as MEMs (identified, but descriptive).** With MEMs as fixed
@@ -180,7 +182,10 @@ cross-validated predictions.
 
 The *Didinium* coefficient per OTU is compared between the main model
 (direct effect, prey included) and the same model without prey (total
-effect; 6 chains, otherwise identical).
+effect; 6 chains, otherwise identical). Because probit coefficients are not
+collapsible, the indirect effect was also computed as a product of paths
+(*Didinium* → prey from brms hurdle models of the prey counts; prey → OTU
+from Hmsc); see Q1.
 
 ## Variants and sensitivity analyses
 
@@ -408,6 +413,73 @@ ggplot(casc, aes(total, direct, colour = prevalence)) +
   explain ~3% of the variation, so the bias should be small, but it was not
   corrected. *Didinium* is an observed established-population flag, not a
   treatment, and is confounded with landscape and inoculation.
+
+## Path decomposition on the latent scale
+
+To avoid the non-collapsibility of the comparison above, the indirect effect
+was computed as a product of paths (analysis/28). Path *a*: the effect of
+*Didinium* on each prey, from hurdle negative binomial models of the prey
+counts (brms; Didinium, landscape, seed and edge in both parts; priors
+normal(0, 1) on coefficients, Student-t(3, 0, 2.5) on intercepts,
+gamma(2, 0.1) on the shape), expressed on the scale of the Hmsc covariate
+(standardised log1p count) by averaging posterior predictions over patches
+with *Didinium* set to 0 and 1. Path *b*: the prey coefficients of each OTU
+in the two-level Hmsc model (16 chains, all modes; the fixed effects agree
+across modes). Because the Hmsc linear predictor is linear in the prey, the
+indirect effect on the latent scale is the sum over prey of *a* × *b*, and
+the total effect is the direct *Didinium* coefficient plus it. The two
+stages were fitted separately and their draws paired at random.
+
+```{r cascade-paths-diag}
+rx("cascade_prey_diagnostics") |>
+  left_join(rx("cascade_prey_ppc") |>
+              filter(statistic == "prop_zero") |>
+              transmute(prey, zeros_obs = observed, zeros_rep_lower = rep_lower, zeros_rep_upper = rep_upper),
+            by = "prey") |>
+  kab("Prey models: convergence, divergent transitions, and the posterior predictive check of the proportion of zero counts (observed and 95% interval of replicates)")
+```
+
+```{r cascade-paths, fig.height = 3}
+#| fig-cap: "Path decomposition of the Didinium effect. Left: effect of Didinium on each prey on the scale of the Hmsc covariate (SD of log1p count). Right: mean over OTUs of the direct, indirect (via each prey and both) and total effects on the latent (probit) scale; points: posterior mean, lines: 95% interval."
+pa_ <- rx("cascade_path_a") |>
+  ggplot(aes(a_mean, prey)) +
+  geom_vline(xintercept = 0, colour = "grey50") +
+  geom_pointrange(aes(xmin = a_lower, xmax = a_upper)) +
+  labs(x = "Didinium -> prey (SD)", y = NULL)
+pb_ <- rx("cascade_paths_summary") |>
+  mutate(effect = factor(effect, rev(c("direct", "via_paramecium", "via_colpidium", "indirect", "total")))) |>
+  ggplot(aes(mean_over_otus, effect)) +
+  geom_vline(xintercept = 0, colour = "grey50") +
+  geom_pointrange(aes(xmin = mean_lower, xmax = mean_upper)) +
+  labs(x = "Mean effect over OTUs (latent scale)", y = NULL)
+patchwork::wrap_plots(pa_, pb_, widths = c(1, 1.4))
+```
+
+```{r cascade-paths-table}
+rx("cascade_paths_summary") |>
+  select(effect, mean_over_otus, mean_lower, mean_upper, prop_of_total, n_pos_0.95, n_neg_0.95) |>
+  kab("Path decomposition: mean over OTUs (95% interval), share of the total, and OTUs with posterior support > 0.95 for a positive or negative effect (about 23 per direction expected by chance)", digits = 3)
+```
+
+- The prey models converge (R-hat ≤ 1.004, no divergent transitions) and
+  reproduce the proportion of zeros and the spread of the counts.
+- *Didinium* reduces *Paramecium* by about one standard deviation of the
+  covariate, mainly by raising the probability that it is absent; its
+  effect on *Colpidium* is small and positive and its interval includes 0.
+- *Paramecium* has a mostly negative effect on bacterial occurrences, so
+  the indirect path is positive: by suppressing *Paramecium*, *Didinium*
+  increases bacterial occurrences. The indirect effect is about a quarter of
+  the total (mean over OTUs 0.03 of 0.13), but its interval includes 0;
+  34 OTUs have a supported positive indirect effect, slightly above chance.
+- The total effect from the paths agrees with the coefficient of the model
+  without prey (r = 0.96 over OTUs; medians 0.131 and 0.135), so the
+  difference-of-coefficients test was not distorted much by
+  non-collapsibility.
+- **Reading.** A weak cascade *Didinium* → *Paramecium* → bacteria is
+  consistent with the data, but it is small and not clearly separated from
+  zero at the community level. The caveats above about *Didinium* as an
+  observed flag apply here too, and the two-stage fit ignores any
+  correlation between the prey and bacterial posteriors.
 
 # Q2 — Resource and other fixed effects
 
@@ -925,9 +997,9 @@ others can proceed in parallel.
    150 most abundant OTUs, with MEMs. Open: the occurrence part of the
    hurdle for the near-ubiquitous OTUs, and a compositional treatment of the
    counts.
-5. **Cascade on the latent scale.** Model prey abundance as a response to
-   *Didinium* alongside the bacterial model (path-type decomposition), to
-   avoid the non-collapsibility of the difference-of-coefficients approach.
+5. **Cascade on the latent scale (done).** Product of paths with a brms
+   model of the prey (Q1). Open: a joint fit of prey and bacteria, which
+   would propagate the correlation between the two stages.
 6. **Manuscript outline.** Once steps 1–3 are settled, draft a short outline
    around the robust results: the fixed effects of resource and prey, the
    lack of predictive gain from space, the loss of spatial structure under

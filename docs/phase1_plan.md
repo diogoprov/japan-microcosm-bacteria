@@ -1519,3 +1519,47 @@ A diferença entre k = 0 e S0 vem do número de fatores (2 contra 3), não do
 espaço. Conclusão: nenhuma representação do espaço testada (fator latente
 espacial, MEMs) melhora a predição de patches novos. As frações espaciais dos
 MEMs (0,20 PA; 0,37 AB) são descritivas.
+
+## 45. Cascata na escala latente: produto dos caminhos (2026-10-18)
+
+Script `analysis/28_cascade_paths.R`.
+
+Caminho *a* (*Didinium* → presa):
+- brms hurdle negative binomial das contagens de cada presa, com
+  *Didinium* + paisagem + seed + borda nas duas partes.
+- Priors: b ~ N(0, 1); interceptos ~ t(3, 0, 2,5); shape ~ gama(2, 0,1).
+- Expresso na escala da covariável do Hmsc (log1p padronizado), pela
+  média sobre os patches das predições posteriores com *Didinium* = 0 e = 1.
+
+Caminho *b* (presa → OTU): Betas das presas no Hmsc de dois níveis (c16,
+todos os modos).
+
+Efeitos:
+- indireto = Σ a·b (o preditor linear é linear nas presas);
+- total = direto + indireto;
+- os draws dos dois estágios são pareados ao acaso (modular).
+
+Diagnóstico:
+- R-hat ≤ 1,004, ESS ≥ 2 160, 0 divergências.
+- PPC: zeros observados 0,15 / 0,62 dentro dos ICs replicados; média e sd
+  de log1p também.
+
+| | média sobre OTUs (IC 95%) | fração do total | OTUs +/− (> 0,95) |
+|---|---|---|---|
+| a: *Didinium* → *Paramecium* | −0,99 SD (−1,29 a −0,69) | | |
+| a: *Didinium* → *Colpidium* | +0,19 SD (−0,05 a 0,44) | | |
+| direto | 0,097 (0,012–0,185) | 0,75 | 29 / 0 |
+| indireto via *Paramecium* | 0,022 (−0,021–0,064) | 0,17 | 30 / 9 |
+| indireto via *Colpidium* | 0,011 (−0,003–0,030) | 0,08 | 0 / 0 |
+| indireto | 0,032 (−0,013–0,081) | 0,25 | 34 / 6 |
+| total | 0,130 (0,041–0,216) | 1 | 71 / 2 |
+
+- O efeito de *Didinium* sobre *Paramecium* vem sobretudo da parte hurdle
+  (ausência; hu_didinium = +2,7).
+- O total pelos caminhos coincide com o coeficiente do modelo sem presas
+  (r = 0,96; medianas 0,131 e 0,135). A não-colapsabilidade distorceu pouco
+  o teste da seção 36.
+
+Leitura: há uma cascata fraca *Didinium* → *Paramecium* → bactérias
+(indireta positiva porque *Paramecium* tem efeito negativo). Ela é ~1/4 do
+total, mas o IC da média na comunidade inclui 0.
