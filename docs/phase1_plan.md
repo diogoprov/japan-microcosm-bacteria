@@ -1136,3 +1136,36 @@ Sob a hipótese nula, ~23 OTUs passariam em cada direção.
   - *Didinium* é uma flag observacional (população estabelecida), não um
     tratamento, e se confunde com a paisagem e com a inoculação.
   - n = 2 paisagens por nível de distúrbio.
+
+## 37. Robustez da estrutura interna: `logwide` (2026-10-17)
+
+`analysis/11` e `analysis/19` na `logwide` (seção 29). Ela não converge:
+3 cadeias estão no modo principal e uma em α ≈ 0,5. Por isso funciona
+como teste de sensibilidade, com a posterior misturando os dois modos.
+
+**Sítios, nas paisagens High:**
+
+| Fração ~ idade do patch | `fine` | `logwide` |
+|---|---|---|
+| Espacial | −0,051 (−0,077 a −0,024) | −0,034 (−0,053 a −0,016) |
+| Não espacial | +0,037 (0,016 a 0,058) | +0,021 (0,007 a 0,036) |
+| Fixa | +0,013 (−0,004 a 0,031) | +0,013 (−0,005 a 0,030) |
+
+- O gradiente com a idade do patch se mantém nas duas grades, com a mesma
+  direção e ICs que não cruzam zero. A magnitude cai cerca de um terço na
+  `logwide`, porque o modo de α curto passa parte do espaço para a
+  codistribuição.
+- O efeito de *Didinium* e o de seed sobre as frações também se repetem.
+- Por paisagem, a fração espacial cai nas High (0,43–0,45 → 0,35–0,37) e
+  a não espacial sobe; a ordem entre paisagens e a fração fixa não mudam.
+
+**OTUs:** o padrão por prevalência se repete: pico espacial na faixa de
+0,2–0,4 (0,27 contra 0,33) e codistribuição crescente com a prevalência
+(0,40 → 0,59).
+
+**Conclusão:** o gradiente da fração espacial com a idade do patch (Q4) e
+o padrão por prevalência (Q5) são robustos à grade de α. Os valores
+absolutos das frações espacial e não espacial não são, e devem ser
+reportados como faixa, como já combinado para a partição média. As
+ressalvas da seção 35 continuam valendo: regressões descritivas, ICs
+otimistas e n = 2 paisagens High.
