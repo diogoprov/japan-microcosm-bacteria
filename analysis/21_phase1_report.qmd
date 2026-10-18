@@ -36,6 +36,10 @@ d <- readRDS("data/derived/phase1_inputs.rds")
 tax <- read_csv("data/derived/taxonomy.csv", show_col_types = FALSE)
 kab <- \(x, cap = NULL, digits = 3) knitr::kable(x, caption = cap, digits = digits)
 lands <- c("No_2", "No_3", "High_2", "High_3")
+comp_levels <- c("landscape", "seed", "didinium", "prey", "edge", "spatial", "nonspatial")
+comp_fill <- scale_fill_manual(values = setNames(c(RColorBrewer::brewer.pal(6, "Greens")[-1], "#3182bd", "#9e9ac8"),
+                                                 comp_levels), name = NULL)
+mode_col <- scale_colour_manual(values = c(`1` = "#1b9e77", `2` = "#d95f02", `3` = "#7570b3"), name = "Mode")
 ```
 
 # Summary
@@ -226,12 +230,19 @@ rx("ppc_summary") |> kab("Posterior predictive checks (in sample and from the cr
 
 # Variance partitioning
 
-```{r vp}
+```{r vp, fig.height = 2.8}
+#| fig-cap: "Mean variance fractions over OTUs in each posterior mode. Green: fixed effects; blue: spatial level; purple: non-spatial level (co-distribution)."
 rm3("vp_split_species") |>
   group_by(mode) |>
-  summarise(across(c(landscape, seed, didinium, prey, edge, spatial, nonspatial), mean)) |>
-  mutate(fixed_total = landscape + seed + didinium + prey + edge, .after = edge) |>
-  kab("Mean variance fractions over OTUs, by posterior mode")
+  summarise(across(all_of(comp_levels), mean)) |>
+  pivot_longer(-mode, names_to = "component", values_to = "fraction") |>
+  mutate(component = factor(component, rev(comp_levels)),
+         mode = factor(mode, 3:1, paste("Mode", 3:1))) |>
+  ggplot(aes(fraction, mode, fill = component)) +
+  geom_col(width = 0.7) +
+  comp_fill + guides(fill = guide_legend(reverse = TRUE, nrow = 1)) +
+  labs(x = "Mean variance fraction", y = NULL) +
+  theme(legend.position = "bottom")
 ```
 
 - **Robust:** the fixed part (0.27) and the total random part (0.73).
@@ -240,22 +251,54 @@ rm3("vp_split_species") |>
 
 ## db-RDA per landscape
 
-```{r dbrda}
+```{r dbrda, fig.height = 3.8}
+#| fig-cap: "db-RDA per landscape: unique fractions (adjusted R²) of each block. Filled points: p < 0.05 (toroidal translation; permutation for space); open points: p ≥ 0.05; crosses: space not tested because the global MEM test was not significant."
 read_csv("output/phase1/dbrda_unique_d2000.csv", show_col_types = FALSE) |>
-  mutate(land_id = factor(land_id, lands)) |>
-  arrange(land_id, transform) |>
-  transmute(landscape = land_id, transform, block, unique_r2adj,
-            p = coalesce(p_torus_translation, p_permutation)) |>
-  pivot_wider(names_from = block, values_from = c(unique_r2adj, p), names_vary = "slowest") |>
-  kab("Unique fractions (adjusted R²) and p-values (toroidal translation; permutation for space). NA: space not tested because the global MEM test was not significant.")
-rx("msr_env_fraction") |>
-  mutate(land_id = factor(land_id, lands)) |> arrange(land_id) |>
-  select(landscape = land_id, env_total, env_total_msr, env_unique, env_unique_msr, p_msr) |>
-  kab("Environmental fraction (adjusted R², Hellinger, all positive MEMs as space) before and after the MSR correction")
+  mutate(landscape = factor(land_id, lands),
+         transform = recode(transform, hellinger = "Hellinger", rclr = "rCLR"),
+         block = factor(block, c("resource", "predator", "prey", "space")),
+         p = coalesce(p_torus_translation, p_permutation),
+         test = case_when(is.na(p) ~ "not tested", p < 0.05 ~ "p < 0.05", TRUE ~ "p ≥ 0.05"),
+         unique_r2adj = replace_na(unique_r2adj, 0)) |>
+  ggplot(aes(landscape, unique_r2adj, colour = block, shape = test)) +
+  geom_hline(yintercept = 0, colour = "grey60") +
+  geom_point(size = 2.6, position = position_dodge(width = 0.6), stroke = 1) +
+  scale_shape_manual(values = c(`p < 0.05` = 16, `p ≥ 0.05` = 1, `not tested` = 4), name = NULL) +
+  scale_colour_brewer(palette = "Dark2", name = NULL) +
+  facet_wrap(~ transform) +
+  labs(x = NULL, y = "Unique fraction (adjusted R²)")
+```
+
+```{r msr, fig.height = 3.2}
+#| fig-cap: "Environmental fraction per landscape (adjusted R², Hellinger, all positive MEMs as space) before (open) and after (filled) the MSR correction. p: MSR test of the corrected fraction."
+msr <- rx("msr_env_fraction") |> mutate(landscape = factor(land_id, lands))
+msr |>
+  pivot_longer(c(env_total, env_total_msr, env_unique, env_unique_msr), names_to = "key", values_to = "r2") |>
+  mutate(fraction = if_else(str_detect(key, "unique"), "Unique (pure environment)", "Total environment"),
+         stage = if_else(str_detect(key, "msr"), "MSR-corrected", "Raw")) |>
+  ggplot(aes(r2, landscape)) +
+  geom_line(aes(group = landscape), colour = "grey60") +
+  geom_point(aes(shape = stage), size = 2.6) +
+  geom_text(data = msr |> mutate(fraction = "Unique (pure environment)"),
+            aes(x = env_unique, label = sprintf("p = %.3f", p_msr)), hjust = -0.25, size = 3) +
+  scale_shape_manual(values = c(Raw = 1, `MSR-corrected` = 16), name = NULL) +
+  scale_x_continuous(expand = expansion(mult = c(0.05, 0.35))) +
+  facet_wrap(~ fraction, scales = "free_x") +
+  labs(x = "Adjusted R²", y = NULL)
+```
+
+```{r dbrda-pooled, fig.height = 3}
+#| fig-cap: "Pooled db-RDA over the four landscapes (landscape as condition, permutations within landscapes; marginal tests). Bars: pseudo-F; labels: p. Model adjusted R² 0.02 (Hellinger) and 0.01 (rCLR)."
 rx("dbrda_pooled") |>
-  select(transform, term, F, p) |>
-  pivot_wider(names_from = transform, values_from = c(F, p), names_vary = "slowest") |>
-  kab("Pooled db-RDA over the four landscapes (landscape as condition, permutations within landscapes; marginal tests). Model adjusted R² 0.02 (Hellinger) and 0.01 (rCLR).")
+  mutate(transform = recode(transform, hellinger = "Hellinger", rclr = "rCLR"),
+         term = fct_reorder(term, F)) |>
+  ggplot(aes(F, term, fill = p < 0.05)) +
+  geom_col(width = 0.7) +
+  geom_text(aes(label = sprintf("p = %.3f", p)), hjust = -0.1, size = 3) +
+  scale_fill_manual(values = c(`TRUE` = "grey25", `FALSE` = "grey75"), guide = "none") +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.35))) +
+  facet_wrap(~ transform) +
+  labs(x = "Pseudo-F", y = NULL)
 ```
 
 - Without disturbance, composition has strong spatial structure
@@ -268,14 +311,17 @@ rx("dbrda_pooled") |>
 - Pooled over landscapes, seed and *Paramecium* affect composition; *Didinium*
   has no detectable effect in any analysis.
 
-```{r bact-prot}
+```{r bact-prot, fig.height = 3.2}
+#| fig-cap: "Unique resource and spatial fractions (adjusted R²) for bacteria and protists with the same method (Hellinger; all positive MEMs). Descriptive; not the selection used by Livingston et al. 2017."
 rx("bacteria_vs_protists_vp") |>
   filter(fraction %in% c("resource", "space")) |>
-  mutate(land_id = factor(land_id, lands)) |>
-  select(land_id, community, fraction, r2adj) |>
-  pivot_wider(names_from = c(community, fraction), values_from = r2adj) |>
-  arrange(land_id) |>
-  kab("Unique resource and spatial fractions (adjusted R²) for bacteria and protists with the same method (Hellinger; all positive MEMs). Descriptive; not the selection used by Livingston et al. 2017.")
+  mutate(landscape = factor(land_id, lands), community = str_to_sentence(community)) |>
+  ggplot(aes(landscape, r2adj, fill = fraction)) +
+  geom_col(position = position_dodge(width = 0.75), width = 0.7) +
+  geom_hline(yintercept = 0, colour = "grey60") +
+  scale_fill_manual(values = c(resource = "#31a354", space = "#3182bd"), name = NULL) +
+  facet_wrap(~ community) +
+  labs(x = NULL, y = "Unique fraction (adjusted R²)")
 ```
 
 # Q1 — Predator effects through prey
@@ -322,12 +368,18 @@ ggplot(casc, aes(total, direct, colour = prevalence)) +
 
 # Q2 — Resource and other fixed effects
 
-```{r beta}
+```{r beta, fig.height = 3}
+#| fig-cap: "Number of OTUs (of 466) with posterior support > 0.95 for a positive (right) or negative (left) effect, in each posterior mode. Dashed lines: about 23 OTUs per direction expected by chance. OTU counts of zero are not shown."
 rm3("beta_summary") |>
   filter(!str_starts(term, "land_id")) |>
-  select(mode, term, n_pos_0.95, n_neg_0.95) |>
-  pivot_wider(names_from = mode, values_from = c(n_pos_0.95, n_neg_0.95), names_prefix = "mode ") |>
-  kab("OTUs (of 466) with posterior support > 0.95 for a positive or negative effect, by posterior mode")
+  mutate(term = fct_reorder(term, n_pos_0.95 + n_neg_0.95), mode = factor(mode)) |>
+  ggplot(aes(y = term, colour = mode)) +
+  geom_vline(xintercept = 0, colour = "grey40") +
+  geom_vline(xintercept = c(-23, 23), linetype = 2, colour = "grey60") +
+  geom_point(aes(x = if_else(n_pos_0.95 > 0, n_pos_0.95, NA)), position = position_dodge(width = 0.5), size = 2.4, na.rm = TRUE) +
+  geom_point(aes(x = if_else(n_neg_0.95 > 0, -n_neg_0.95, NA)), position = position_dodge(width = 0.5), size = 2.4, na.rm = TRUE) +
+  mode_col +
+  labs(x = "OTUs with a supported negative (−) or positive (+) effect", y = NULL)
 ```
 
 - Seed has a broad, almost uniformly positive effect (196–233 of 466 OTUs).
@@ -338,11 +390,21 @@ rm3("beta_summary") |>
   (r ≥ 0.994); the spatial level widens the intervals but does not change the
   estimates.
 
-```{r variants}
+```{r variants, fig.height = 3.6}
+#| fig-cap: "Sensitivity analyses: number of OTUs with support > 0.95 (either sign) in the two-level model (open circle) and in each variant (filled circle). Labels: correlation of the per-OTU coefficients with the two-level model."
 rx("variants_beta_agreement") |>
   filter(variant != "m4_high", !str_starts(term, "land_id")) |>
-  select(variant, term, cor_with_main, n_supported_variant, n_supported_main) |>
-  kab("Sensitivity analyses: correlation of per-OTU coefficients with the two-level model and number of OTUs with support > 0.95 (either sign)")
+  mutate(variant = recode(variant, m3_protists = "protists as responses", s_didcount = "Didinium as count",
+                          s_nopilot = "without pilot patches", s_rowbatch = "lattice row as factor")) |>
+  ggplot(aes(y = term)) +
+  geom_segment(aes(x = n_supported_main, xend = n_supported_variant, yend = term), colour = "grey60") +
+  geom_point(aes(x = n_supported_main), shape = 1, size = 2.4) +
+  geom_point(aes(x = n_supported_variant), size = 2.4) +
+  geom_text(aes(x = pmax(n_supported_main, n_supported_variant), label = sprintf("r = %.2f", cor_with_main)),
+            hjust = -0.25, size = 2.8) +
+  scale_x_continuous(breaks = c(0, 100, 200), expand = expansion(mult = c(0.05, 0.6))) +
+  facet_wrap(~ variant, nrow = 1) +
+  labs(x = "OTUs with support > 0.95", y = NULL)
 ```
 
 - Removing the pilot patches changes nothing.
@@ -370,18 +432,24 @@ sites |>
   labs(x = "Patch age (weeks), disturbed landscapes", y = "Site-level spatial share")
 ```
 
-```{r sites-tab}
-rm3("sites_by_group") |>
+```{r sites-tab, fig.height = 3}
+#| fig-cap: "Left: mean site-level spatial share per landscape. Right: effect of patch age (per week) on the site-level shares in the disturbed landscapes (linear model with landscape, seed, Didinium and edge; 95% CI). Colours: posterior modes."
+library(patchwork)
+p1 <- rm3("sites_by_group") |>
   filter(grouping == "land_id") |>
-  mutate(level = factor(level, lands)) |>
-  select(mode, landscape = level, spatial) |>
-  pivot_wider(names_from = mode, values_from = spatial, names_prefix = "mode ") |>
-  arrange(landscape) |>
-  kab("Mean site-level spatial share per landscape, by posterior mode")
-rm3("sites_lm") |>
+  mutate(landscape = factor(level, rev(lands)), mode = factor(mode)) |>
+  ggplot(aes(spatial, landscape, colour = mode)) +
+  geom_point(size = 2.6) +
+  mode_col + labs(x = "Mean spatial share", y = NULL) +
+  theme(legend.position = "none")
+p2 <- rm3("sites_lm") |>
   filter(model == "High only (+ patch age)", term == "patch_age") |>
-  select(mode, share, estimate, lower, upper) |>
-  kab("Effect of patch age (per week) on the site-level shares, disturbed landscapes (linear model with landscape, seed, Didinium and edge; 95% CI), by posterior mode")
+  mutate(share = factor(share, c("nonspatial", "spatial", "fixed")), mode = factor(mode)) |>
+  ggplot(aes(estimate, share, colour = mode)) +
+  geom_vline(xintercept = 0, colour = "grey50") +
+  geom_pointrange(aes(xmin = lower, xmax = upper), position = position_dodge(width = 0.5)) +
+  mode_col + labs(x = "Patch-age effect (share per week)", y = NULL)
+p1 + p2
 ```
 
 - **The patch-age gradient changes sign between modes.** In mode 1 the
@@ -392,25 +460,120 @@ rm3("sites_lm") |>
 - The landscape pattern also changes: in mode 1 the disturbed landscapes are
   the most spatial (0.43–0.45), in modes 2 and 3 the least (0.12–0.15). Only
   the latter agrees with the db-RDA.
-- Patch descriptors (LCBD, richness, environmental and spatial
-  distinctiveness) are only weakly related to the site-level shares
-  (|Spearman ρ| ≤ 0.21 within landscapes). Beta regressions in brms
-  (Bürkner 2017) were fitted to the mode-1 shares only and inherit their
-  ambiguity; in addition, the spatial share is bimodal within landscapes,
-  which the beta likelihood does not reproduce.
-- **Conclusion.** With one spatial and two non-spatial latent factors, the
-  site-level partition between space and co-distribution is not identified,
-  and Q4 cannot be answered with this model. The db-RDA (spatial structure
+- **Patch age as a fixed effect (M4, disturbed landscapes only).** This
+  does not depend on the latent factors: patch age has a supported effect on
+  only 14 of 449 OTUs (5 positive, 9 negative), below the ~22 per direction
+  expected by chance, and explains 2.8% of the variation. M4 did not converge
+  in its random part, but its per-chain coefficients agree with each other.
+
+## Patch descriptors: LCBD, richness and distinctiveness
+
+LCBD (local contribution to beta diversity; Hellinger, per landscape) and
+richness come from the rarefied counts. Environmental distinctiveness is the
+Euclidean distance of a patch to the landscape mean of the standardised
+predictors (seed, *Didinium*, prey, patch age); spatial distinctiveness is
+its distance to the centre of the lattice.
+
+```{r descriptors, fig.height = 3}
+#| fig-cap: "LCBD and OTU richness of the patches in each landscape."
+desc <- rx("sites_with_descriptors") |> mutate(landscape = factor(land_id, lands))
+desc |>
+  pivot_longer(c(LCBD, richness), names_to = "descriptor", values_to = "value") |>
+  ggplot(aes(landscape, value)) +
+  geom_boxplot(outlier.size = 0.8) +
+  facet_wrap(~ descriptor, scales = "free_y") +
+  labs(x = NULL, y = NULL)
+```
+
+```{r descriptors-cor, fig.height = 3}
+#| fig-cap: "Spearman correlation between the site-level shares and the patch descriptors (mean of the within-landscape correlations), in each posterior mode."
+descriptors <- c("LCBD", "richness", "env_distinct", "space_distinct")
+rm3("vp_split_sites") |>
+  inner_join(select(desc, sample_id, land_id, all_of(descriptors)), by = "sample_id") |>
+  pivot_longer(c(fixed, spatial, nonspatial), names_to = "share", values_to = "value") |>
+  pivot_longer(all_of(descriptors), names_to = "descriptor", values_to = "x") |>
+  group_by(mode, share, descriptor, land_id) |>
+  summarise(rho = cor(value, x, method = "spearman"), .groups = "drop_last") |>
+  summarise(rho = mean(rho), .groups = "drop") |>
+  mutate(share = factor(share, c("fixed", "spatial", "nonspatial")), mode = factor(mode)) |>
+  ggplot(aes(rho, descriptor, colour = mode)) +
+  geom_vline(xintercept = 0, colour = "grey50") +
+  geom_point(size = 2.4, position = position_dodge(width = 0.5)) +
+  mode_col + facet_wrap(~ share) +
+  labs(x = "Mean within-landscape Spearman ρ", y = NULL)
+```
+
+- In every mode the descriptors are only weakly related to the shares
+  (|ρ| ≤ 0.21 in mode 1). The direction of the correlations with the spatial
+  and non-spatial shares depends on the mode; the fixed share falls with
+  richness in all modes.
+
+## Bayesian beta regressions of the site-level shares (mode 1)
+
+Beta regressions in brms (Bürkner 2017) of each share on landscape, seed,
+*Didinium*, edge and the standardised descriptors, plus patch age in the
+disturbed landscapes. Priors: b ~ Normal(0, 1), Intercept ~ Student-t(3, 0,
+2.5), φ ~ Gamma(2, 0.1); 4 chains of 3000 iterations (1500 warm-up). A CAR
+term for the spatial dependence among patches was not identified against φ
+(proper CAR: E-BFMI < 0.3, R-hat up to 1.32; intrinsic CAR: standard deviation
+collapsing to zero), so the models have no CAR term and the residuals are
+tested for spatial autocorrelation instead.
+
+```{r brms-diag}
+diag_brms <- rx("site_shares_brms_diagnostics_none")
+moran <- rx("site_shares_brms_moran_none")
+tibble(check = c("max R-hat", "min bulk ESS", "min tail ESS", "divergent transitions",
+                 "Moran's I tests of residuals with p < 0.05"),
+       value = c(sprintf("%.3f", max(diag_brms$rhat_max)), round(min(diag_brms$ess_bulk_min)),
+                 round(min(diag_brms$ess_tail_min)), sum(diag_brms$divergent),
+                 sprintf("%d of %d", sum(moran$p < 0.05), nrow(moran)))) |>
+  kab("Diagnostics of the six beta regressions (2 data sets x 3 shares)")
+```
+
+```{r brms-coef, fig.height = 3.6}
+#| fig-cap: "Beta regressions of the mode-1 site-level shares: posterior means and 95% intervals (logit scale; continuous predictors per standard deviation). Left: all landscapes; right: disturbed landscapes with patch age."
+rx("site_shares_brms_coefs_none") |>
+  filter(str_starts(variable, "b_"), !str_detect(variable, "Intercept|land_id")) |>
+  mutate(term = str_remove_all(variable, "^b_|_z$"),
+         set = recode(set, all = "All landscapes", high = "Disturbed (+ patch age)"),
+         share = factor(share, c("fixed", "spatial", "nonspatial"))) |>
+  ggplot(aes(mean, term, colour = share)) +
+  geom_vline(xintercept = 0, colour = "grey50") +
+  geom_pointrange(aes(xmin = `2.5%`, xmax = `97.5%`), position = position_dodge(width = 0.6), size = 0.3) +
+  scale_colour_manual(values = c(fixed = "#31a354", spatial = "#3182bd", nonspatial = "#9e9ac8"), name = NULL) +
+  facet_wrap(~ set) +
+  labs(x = "Effect (logit scale)", y = NULL)
+```
+
+- The models converge, and the residuals show no spatial autocorrelation in
+  16 of 18 tests.
+- **Assumption violated:** the spatial share is bimodal within landscapes
+  (peaks near 0.1 and 0.7), which the beta likelihood does not reproduce in
+  the posterior predictive check; the fixed share is fitted reasonably.
+- Their results inherit the ambiguity of mode 1 and are not interpreted
+  further; they are kept to document the analysis.
+
+## Conclusion on Q4
+
+- With one spatial and two non-spatial latent factors, the site-level
+  partition between space and co-distribution is not identified, and Q4
+  cannot be answered with this model. The db-RDA (spatial structure
   without disturbance, none with disturbance) is the more reliable evidence
   on space.
 
 # Q5 — Which OTUs respond to what
 
-```{r otus}
+```{r otus, fig.height = 3}
+#| fig-cap: "Mean variance fractions by OTU prevalence class in each posterior mode."
 rm3("species_by_prevalence") |>
-  mutate(fixed_total = landscape + seed + didinium + prey + edge) |>
-  select(mode, prevalence = prev_class, n, fixed_total, spatial, nonspatial) |>
-  kab("Mean fractions by OTU prevalence class, by posterior mode")
+  mutate(fixed = landscape + seed + didinium + prey + edge,
+         prev_class = factor(prev_class, unique(prev_class)), mode = factor(mode)) |>
+  pivot_longer(c(fixed, spatial, nonspatial), names_to = "component", values_to = "fraction") |>
+  mutate(component = factor(component, c("fixed", "spatial", "nonspatial"))) |>
+  ggplot(aes(prev_class, fraction, colour = mode, group = mode)) +
+  geom_line() + geom_point(size = 2) +
+  mode_col + facet_wrap(~ component) +
+  labs(x = "OTU prevalence", y = "Mean fraction")
 ```
 
 ```{r legionella}
@@ -428,8 +591,34 @@ tibble(item = c("Legionella-like OTUs (RDP genus or SILVA LCA Legionella)",
   kab("The Legionella-like group")
 ```
 
+```{r otu-phylum, fig.height = 3.4}
+#| fig-cap: "Mean variance fractions per phylum (phyla with at least 10 OTUs; RDP classification), in each posterior mode. n: number of OTUs."
+rel <- rowMeans(sweep(counts, 2, colSums(counts), "/"))
+sp_modes <- rm3("vp_split_species") |>
+  mutate(fixed = landscape + seed + didinium + prey + edge, rel_abund = rel[otu]) |>
+  left_join(select(tax, otu, phylum = rdp_phylum), by = "otu") |>
+  mutate(phylum = fct_lump_min(replace_na(phylum, "unclassified"), 10 * 3))
+sp_modes |>
+  group_by(mode, phylum) |>
+  summarise(n = n(), across(c(fixed, spatial, nonspatial), mean), .groups = "drop") |>
+  mutate(phylum = fct_reorder(sprintf("%s (n = %d)", phylum, n), n), mode = factor(mode)) |>
+  pivot_longer(c(fixed, spatial, nonspatial), names_to = "component", values_to = "fraction") |>
+  mutate(component = factor(component, c("fixed", "spatial", "nonspatial"))) |>
+  ggplot(aes(fraction, phylum, colour = mode)) +
+  geom_point(size = 2.2, position = position_dodge(width = 0.5)) +
+  mode_col + facet_wrap(~ component) +
+  labs(x = "Mean fraction", y = NULL)
+sp_modes |>
+  group_by(mode) |>
+  summarise(across(c(fixed, spatial, nonspatial), \(v) cor(v, rel_abund, method = "spearman"))) |>
+  kab("Spearman correlation between the per-OTU fractions and the mean relative abundance of the OTU", digits = 2)
+```
+
 - The rarest OTUs have the largest fixed share, mostly landscape, in every
   mode.
+- The fractions are unrelated to mean relative abundance in every mode.
+  Differences among phyla in the random part change with the mode; they are
+  descriptive.
 - How the random part depends on prevalence is mode-dependent: in modes 1
   and 3 prevalent OTUs are dominated by co-distribution, in mode 2 by space.
   The prediction cannot be evaluated with this model.
