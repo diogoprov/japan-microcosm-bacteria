@@ -396,6 +396,36 @@ tibble(item = c("Legionella-like OTUs (RDP genus or SILVA LCA Legionella)",
   pilot patches, and how disturbed patches were restocked (which decides
   whether patch age applies to bacteria).
 
+# Proposed next steps
+
+In order of priority. Steps 1 and 2 need input from the co-authors; the
+others can proceed in parallel.
+
+1. **Restocking of disturbed patches (GL).** Were disturbed patches reset to
+   sterile medium, as stated in Livingston et al. (2017), or replaced by
+   same-age patches with bacteria, as in the 2013 protocol? This decides
+   whether patch age is a meaningful axis for bacteria, and therefore how the
+   main Q4 result (the patch-age gradient in the spatial share) can be read.
+2. **Full-run sequences.** Recover the remaining parts of the raw MiSeq run
+   and reprocess it into ASVs with a documented pipeline. This would allow
+   phylogenetic placement of the *Legionella*-like OTUs and, if needed,
+   a phylogeny for the Hmsc model.
+3. **Abundance model.** Fit a Hmsc model to the read counts of the most
+   abundant OTUs, which include 24 of the 28 *Legionella*-like OTUs and the
+   other near-ubiquitous taxa that the presence–absence model excludes. This
+   is the only way to test the Q5 prediction for the dominant group and to
+   check whether the patterns above hold for abundance.
+4. **Propagate uncertainty in the site-level analysis.** Refit the patch-age
+   and *Didinium* regressions on each posterior draw of the site-level
+   shares, with a spatial random effect, so that the intervals reflect both
+   posterior uncertainty and spatial dependence.
+5. **Cascade on the latent scale.** Model prey abundance as a response to
+   *Didinium* alongside the bacterial model (path-type decomposition), to
+   avoid the non-collapsibility of the difference-of-coefficients approach.
+6. **Manuscript outline.** Once steps 1–3 are settled, draft a short outline
+   around the robust results: the fixed fraction, the lack of predictive gain
+   from space, the patch-age gradient and the weak cascade.
+
 # References
 
 - Leibold MA, Rudolph FJ, Blanchet FG, De Meester L, Gravel D, Hartig F,
