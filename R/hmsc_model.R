@@ -52,3 +52,22 @@ spatial_folds <- function(samples) {
   L <- as.integer(samples$land_id)
   ((q + L - 2) %% 4) + 1
 }
+
+# General two-level constructor for model variants (analysis/24): any
+# response matrix Y, predictor data X (rows = samples, same order as
+# samples) and fixed-effect formula; same random structure as
+# build_hmsc_m2_2lev.
+build_hmsc_2lev_custom <- function(Y, X, formula, samples, nf_sp = 1, nf_ns = 2, alphapw = NULL) {
+  s <- samples
+  xy <- data.frame(x = s$x + (as.integer(s$land_id) - 1) * 100, y = s$y)
+  rownames(xy) <- s$sample_id
+  rl_sp <- Hmsc::HmscRandomLevel(sData = xy)
+  pr <- list(rL = rl_sp, nfMax = nf_sp, nfMin = min(2, nf_sp))
+  if (!is.null(alphapw)) pr$alphapw <- alphapw
+  rl_sp <- do.call(Hmsc::setPriors, pr)
+  rl_ns <- Hmsc::HmscRandomLevel(units = s$sample_id)
+  rl_ns <- Hmsc::setPriors(rl_ns, nfMax = nf_ns, nfMin = min(2, nf_ns))
+  study <- data.frame(space = factor(s$sample_id), sample = factor(s$sample_id))
+  Hmsc::Hmsc(Y = Y, XData = X, XFormula = formula, studyDesign = study,
+             ranLevels = list(space = rl_sp, sample = rl_ns), distr = "probit")
+}
