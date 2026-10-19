@@ -70,7 +70,10 @@ Main results:
 2. **The two prey act in opposite directions.** *Colpidium* is associated
    with more bacterial occurrences and *Paramecium* with fewer. Seed and
    *Paramecium* are the only variables with a clear effect on overall
-   community composition.
+   community composition. Each ciliate was inoculated together with
+   bacteria from its stock culture; the inoculated species still affects
+   the composition of the abundant OTUs after six weeks, but does not
+   explain the *Paramecium* effect.
 3. **A weak cascade.** *Didinium* strongly suppresses *Paramecium* and has
    a small positive effect on bacterial occurrences. About a quarter of that
    effect runs through the suppression of *Paramecium*, but this indirect
@@ -114,6 +117,16 @@ Patch-level variables (week 6):
   Livingston et al. 2017).
 - **Prey:** abundance of *Paramecium* and *Colpidium* (log scale).
 - **Edge:** patch on the lattice edge.
+- **Inoculated ciliate** (*Paramecium*, *Colpidium* or none): the bacteria
+  came from the ciliate stock cultures (2013 experiment notes), so this is
+  also the bacterial inoculum. Used only in the db-RDA.
+
+From the 2013 experiment notes: the 16S samples were biofilm scraped from
+the dishes with a sterile cell scraper (to be confirmed for the 2015 run);
+the landscapes were started on different days within one week (H3 on
+Tuesday, N2 on Wednesday, H2 and N3 on Thursday), so landscape identity
+includes starting day; and disturbed patches were replaced with dishes kept
+under low light, without medium replacement, until added.
 
 **Analyses in brief.**
 
@@ -241,9 +254,12 @@ wrap_plots(pa_, pb_, widths = c(1, 1.4))
 In the disturbed landscapes, patch age (weeks since the last disturbance)
 was added as a variable. It has a clear effect on only 14 of 449 OTUs (5
 positive, 9 negative), fewer than expected by chance, and explains 2.8% of
-the variation. Whether patch age is meaningful for bacteria depends on how
-disturbed patches were restocked, which is still open (see *Questions for
-the co-authors*).
+the variation. The 2013 notes say that replacement dishes were prepared in
+advance and kept under low light, without medium replacement, until they
+were added. Patch age therefore measures the time a patch was exposed to
+dispersal and to the landscape conditions, not the age of its community.
+Whether the replacement dishes already held bacteria is still open (see
+*Questions for the co-authors*).
 
 # Space and disturbance
 
@@ -289,6 +305,27 @@ rx("dbrda_pooled") |>
   correlation (MSR; appendix A6), although its unique part halves.
 - Pooled over landscapes, seed and *Paramecium* affect composition;
   *Didinium* has no detectable effect.
+
+**Legacy of the bacterial inoculum.** The bacteria came in with the
+ciliate stock cultures, so the prey effects could be a legacy of what was
+inoculated rather than grazing. By week 6 dispersal had largely erased the
+inoculation pattern in the protists (table below), but the inoculated
+species still affects the composition of the abundant OTUs (Hellinger),
+not of the community as a whole (robust CLR). Adding it leaves the
+*Paramecium* effect unchanged.
+
+```{r inoculum}
+rx("inoculum_prey") |>
+  transmute(`Inoculated ciliate` = inoc, Patches = n,
+            `Paramecium present` = para_present, `Colpidium present` = colp_present) |>
+  kab("Week-6 prey presence by inoculated ciliate (proportion of patches)", digits = 2)
+rx("dbrda_pooled_inoculum") |>
+  filter(model != "base", term %in% c("inoc", "paramecium", "colpidium", "seed")) |>
+  transmute(Transform = recode(transform, hellinger = "Hellinger", rclr = "rCLR"),
+            Model = recode(model, inoc = "with inoculated ciliate", inoc_only = "inoculated ciliate only"),
+            Term = recode(term, inoc = "inoculated ciliate"), F, p) |>
+  kab("Pooled db-RDA with the inoculated ciliate (marginal tests, permutations within landscapes)", digits = 3)
+```
 
 ```{r bact-prot, fig.height = 3.2}
 #| fig-cap: "Unique resource and spatial fractions (adjusted R²) for bacteria and protists with the same method (Hellinger; all positive MEMs). Descriptive; not the selection used by Livingston et al. 2017."
@@ -480,13 +517,20 @@ mem_sp |>
 - The occurrence model excludes the near-ubiquitous dominant OTUs.
 - Seed is partly confounded with lattice row, a possible sequencing batch.
 - *Didinium* is an observed flag, not a treatment.
+- The legacy of the bacterial inoculum was tested on composition (db-RDA)
+  only; the per-OTU prey associations in Hmsc, notably the positive
+  *Colpidium* associations, may still partly reflect it.
+- Landscape identity includes the starting day of each landscape.
 
 # Questions for the co-authors and next steps
 
-1. **Restocking after disturbance (GL, KF).** Were disturbed patches reset
-   to sterile medium, as stated in Livingston et al. (2017), or replaced by
-   same-age patches with bacteria, as in the 2013 protocol? This decides
-   whether patch age is meaningful for bacteria.
+1. **Replacement dishes and sampling (KF, GL).** The 2013 notes say that
+   replacement dishes were kept under low light, without medium
+   replacement, until they were added. Did they already contain bacteria
+   (and protists), as the 2013 protocol suggests, or only fresh medium? Did
+   the patches inoculated with no ciliate receive bacteria from a stock
+   culture? Was the biofilm scraped from all patches sequenced in 2015, or
+   only from the 2014 pilot?
 2. **Sequencing runs.** How were samples assigned to sequencing runs? This
    decides whether the row effect is a batch effect. Also: the sequencing
    pipeline and the two duplicated pilot patches.

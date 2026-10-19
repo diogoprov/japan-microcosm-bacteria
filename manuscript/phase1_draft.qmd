@@ -53,6 +53,9 @@ beta3 <- rm3("beta_summary")
 rng <- \(t, col) paste(range(beta3[[col]][beta3$term == t]), collapse = "–")
 paths <- rx("cascade_paths_summary")
 pa_a <- rx("cascade_path_a")
+inoc <- rx("dbrda_pooled_inoculum")
+ip <- \(tr, mod, t) inoc$p[inoc$transform == tr & inoc$model == mod & inoc$term == t]
+inoc_prey <- rx("inoculum_prey")
 pth <- \(e, col) paths[[col]][paths$effect == e]
 mem_sp <- bind_rows(rd(memstub("pa"), "vp_split_species") |> mutate(response = "Occurrence"),
                     rd(memstub("ab"), "vp_split_species") |> mutate(response = "Abundance"))
@@ -110,7 +113,10 @@ random but not of an unsampled part of a landscape, and explicit spatial
 eigenvectors worsened prediction in both cases, indicating local spatial
 autocorrelation rather than broad spatial gradients. The dominant
 *Legionella*-like OTUs occurred in almost every patch, and their abundance
-varied mainly with other OTUs. Resource supply and prey identity structure
+varied mainly with other OTUs. The identity of the ciliate inoculated with
+its stock bacteria still affected the composition of the abundant taxa after
+six weeks, but did not account for the association with *Paramecium*.
+Resource supply and prey identity structure
 these bacterial communities more than the top predator does, and
 disturbance erodes their spatial structure.
 
@@ -183,9 +189,9 @@ dispersal and to the landscape conditions, not the age of its community.
 The ciliates were inoculated together with bacteria from their stock
 cultures, so the associations between prey and bacteria may combine the
 effects of grazing with the legacy of the bacterial inoculum. The identity
-of the inoculated ciliate was not included as a predictor [PENDING: test
-whether the prey associations persist after accounting for the inoculated
-species].
+of the inoculated ciliate (*Paramecium*, *Colpidium* or none) was not
+included in the occurrence models; instead, we repeated the pooled db-RDA
+(see below) with it as an additional factor.
 
 ## Joint species distribution models
 
@@ -427,6 +433,15 @@ halved or more than halved its unique part. Pooled over landscapes, *Paramecium*
 composition with both transformations (Hellinger p = 0.001; robust CLR
 p = 0.01), and seed with the Hellinger transformation (p = 0.002);
 *Didinium* had no detectable effect (p ≥ 0.65).
+By week 6, the inoculated species barely predicted which prey were present
+(*Paramecium* in `r paste(round(100 * range(inoc_prey$para_present)), collapse = "–")`%
+and *Colpidium* in `r paste(round(100 * range(inoc_prey$colp_present)), collapse = "–")`%
+of the patches of each inoculation group). Even so, the inoculated species
+affected composition with the Hellinger transformation
+(p = `r f3(ip("hellinger", "inoc", "inoc"))`) but not with the robust CLR
+(p = `r f2(ip("rclr", "inoc", "inoc"))`), and adding it left the effect of
+*Paramecium* unchanged (Hellinger p = `r f3(ip("hellinger", "inoc", "paramecium"))`;
+robust CLR p = `r f3(ip("rclr", "inoc", "paramecium"))`).
 
 ```{r}
 #| label: fig-dbrda

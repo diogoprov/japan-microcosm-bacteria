@@ -1602,3 +1602,16 @@ Relatório reestruturado para ecólogos:
 
 Regra de parada combinada: não expandir mais o Hmsc. A sensibilidade a k
 foi cancelada.
+
+## 47. Pasta "Japan 2013" e legado do inóculo bacteriano (2026-10-19)
+
+- A Kayoko enviou a pasta "Japan 2013" (agora em `data/raw/japan2013`). As notas do experimento dizem:
+  - placas de reposição ficavam sob pouca luz, sem troca de meio, até entrar na paisagem;
+  - as bactérias vieram das culturas-mãe de *Paramecium* e *Colpidium*;
+  - o 16S foi de biofilme raspado (confirmar se vale para a rodada de 2015);
+  - as paisagens começaram em dias diferentes.
+- **Teste do legado do inóculo** (`analysis/29_dbrda_inoculum.R`): db-RDA agrupado com o ciliado inoculado como fator.
+  - Na semana 6, a inoculação quase não prediz as presas presentes.
+  - O ciliado inoculado afeta a composição em Hellinger (p = 0.001), mas não em rCLR (p = 0.78).
+  - O efeito de *Paramecium* fica inalterado (p = 0.001 Hellinger; 0.011 rCLR).
+- **Não testado:** associações por OTU no Hmsc (especialmente *Colpidium*). Refit só se a resposta sobre o inóculo dos patches "none" justificar.
