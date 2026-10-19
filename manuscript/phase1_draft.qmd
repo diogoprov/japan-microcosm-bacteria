@@ -173,8 +173,19 @@ abundance conditional on presence.
 Patch-level predictors were landscape identity (four levels), seed addition
 (0/1), *Didinium* presence (0/1), the standardised log(1 + count) of
 *Paramecium* and *Colpidium*, and lattice edge (patches with fewer than four
-neighbours). Patch age (weeks since the last disturbance) varied only in the
-disturbed landscapes and was analysed separately.
+neighbours). Landscape identity also absorbs differences in starting day.
+Patch age (weeks since the patch was added to the landscape after a
+disturbance) varied only in the disturbed landscapes and was analysed
+separately. Because replacement dishes had been kept outside the landscapes
+before they were added, patch age measures the time a patch was exposed to
+dispersal and to the landscape conditions, not the age of its community.
+
+The ciliates were inoculated together with bacteria from their stock
+cultures, so the associations between prey and bacteria may combine the
+effects of grazing with the legacy of the bacterial inoculum. The identity
+of the inoculated ciliate was not included as a predictor [PENDING: test
+whether the prey associations persist after accounting for the inoculated
+species].
 
 ## Joint species distribution models
 
