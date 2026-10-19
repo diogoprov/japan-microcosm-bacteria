@@ -1563,3 +1563,42 @@ Diagnóstico:
 Leitura: há uma cascata fraca *Didinium* → *Paramecium* → bactérias
 (indireta positiva porque *Paramecium* tem efeito negativo). Ela é ~1/4 do
 total, mas o IC da média na comunidade inclui 0.
+
+## 46. CV com folds aleatórios (interpolação) e relatório reestruturado (2026-10-18)
+
+Mesmos modelos da seção 44. 4 folds sorteados dentro de cada paisagem
+(analysis/12 `random`, saídas `*_cvr4*`; comparação analysis/18
+`--cv=cvr4`).
+
+| modelo (PA) | Δelpd vs sem espaço, 2 fatores (SE) | AUC CV mediana |
+|---|---|---|
+| sem espaço, 2 fatores | 0 | 0,64 |
+| MEMs | −3 486 (266) | 0,63 |
+| S0, 3 fatores, sem espaço | +1 122 (186) | 0,63 |
+| dois níveis, fator espacial suave | +1 276 (190) | 0,68 |
+
+Comparação direta dois níveis vs S0:
+
+| folds | Δelpd (SE) | AUC: % OTUs melhor |
+|---|---|---|
+| aleatórios | +154 (89) | 93% |
+| quadrantes | −8 (74) | 79% |
+
+AB: MEMs pioram de novo. R² CV mediano 0,019 contra 0,028; o RMSE melhora
+em só 13% das OTUs.
+
+Leitura: a estrutura espacial é local. O fator espacial suave ajuda a
+predizer patches vizinhos (interpolação), mas não uma área não amostrada.
+Os MEMs como efeitos fixos sobreajustam nos dois esquemas. Isso muda o
+item 5 do summary: de "espaço não ajuda a predizer" para "estrutura
+espacial local".
+
+Relatório reestruturado para ecólogos:
+- corpo: Summary, dados, o que estrutura as comunidades, espaço e
+  distúrbio, táxons, limitações, perguntas aos coautores;
+- apêndice técnico A1–A9: modos, ajuste, variantes, cascata, MSR,
+  partição por patch (inconclusiva), MEMs, filos;
+- paleta Okabe-Ito.
+
+Regra de parada combinada: não expandir mais o Hmsc. A sensibilidade a k
+foi cancelada.
