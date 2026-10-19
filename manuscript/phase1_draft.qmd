@@ -1,0 +1,550 @@
+---
+title: "Resource, predation and disturbance structure bacterial metacommunities in protist microcosm landscapes"
+subtitle: "Draft: Abstract, Methods and Results"
+date: today
+format:
+  docx:
+    toc: false
+    number-sections: false
+    fig-dpi: 300
+execute:
+  echo: false
+  warning: false
+  message: false
+knitr:
+  opts_knit:
+    root.dir: ".."
+---
+
+```{r setup}
+suppressPackageStartupMessages({
+  library(tidyverse)
+  library(patchwork)
+})
+theme_set(theme_bw(base_size = 10))
+hm <- "output/phase1/hmsc"
+ex <- "output/phase1/extras"
+main <- "hmsc_m2_pa_2lev_s250_t100_tr2500_c4_fine_nf12"
+c16 <- "hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12"
+rd <- \(stub, what) read_csv(file.path(hm, paste0(stub, "_", what, ".csv")), show_col_types = FALSE)
+rx <- \(what) read_csv(file.path(ex, paste0(what, ".csv")), show_col_types = FALSE)
+rm3 <- \(what) map_dfr(1:3, \(k) rd(sprintf("%s_mode%d", c16, k), what) |> mutate(mode = k, .before = 1))
+memstub <- \(r) paste0("hmsc_mem5_", r, "_s250_t100_tr2500_c8")
+d <- readRDS("data/derived/phase1_inputs.rds")
+tax <- read_csv("data/derived/taxonomy.csv", show_col_types = FALSE)
+counts <- readRDS("data/derived/otu_counts_prokaryote.rds")
+samples_all <- read_csv("data/derived/samples.csv", show_col_types = FALSE)
+counts_kept <- counts[, d$samples$sample_id]
+leg <- tax |> filter(rdp_genus == "Legionella" | silva_lca == "Legionella") |> pull(otu) |>
+  intersect(rownames(counts))
+lands <- c("No_2", "No_3", "High_2", "High_3")
+comp_levels <- c("landscape", "seed", "didinium", "prey", "edge", "spatial", "nonspatial")
+comp_cols <- c(landscape = "#999999", seed = "#E69F00", didinium = "#D55E00", prey = "#CC79A7",
+               edge = "#F0E442", spatial = "#0072B2", nonspatial = "#009E73")
+f2 <- \(x) sprintf("%.2f", x)
+f3 <- \(x) sprintf("%.3f", x)
+
+# Numbers used in the text.
+vp <- rm3("vp_split_species") |> summarise(across(all_of(comp_levels), mean))
+modes <- rd(c16, "modes")
+beta3 <- rm3("beta_summary")
+rng <- \(t, col) paste(range(beta3[[col]][beta3$term == t]), collapse = "–")
+paths <- rx("cascade_paths_summary")
+pa_a <- rx("cascade_path_a")
+pth <- \(e, col) paths[[col]][paths$effect == e]
+mem_sp <- bind_rows(rd(memstub("pa"), "vp_split_species") |> mutate(response = "Occurrence"),
+                    rd(memstub("ab"), "vp_split_species") |> mutate(response = "Abundance"))
+mem_mean <- mem_sp |> group_by(response) |> summarise(space = mean(space_mem), nonspatial = mean(nonspatial),
+                                                     fixed = mean(landscape + seed + didinium + prey + edge))
+cv_scheme <- c(cv4 = "Quadrant left out", cvr4 = "Random patches left out")
+cv_cmp <- imap_dfr(cv_scheme, \(lab, s)
+  read_csv(file.path(hm, sprintf("hmsc_%s_compare_mem.csv", s)), show_col_types = FALSE) |> mutate(scheme = s))
+s0 <- imap_dfr(cv_scheme, \(lab, s)
+  read_csv(file.path(hm, sprintf("hmsc_%s_compare_s0ref.csv", s)), show_col_types = FALSE) |> mutate(scheme = s))
+cvv <- \(sc, m, col) cv_cmp[[col]][cv_cmp$scheme == sc & cv_cmp$model == m]
+s0v <- \(sc, col) s0[[col]][s0$scheme == sc & s0$model == main]
+mem0 <- "hmsc_mem0_pa_s250_t100_tr2500_c4"; mem5 <- "hmsc_mem5_pa_s250_t100_tr2500_c8"; S0 <- "hmsc_m2_pa_alpha_S0"
+cvstub <- \(r, k) sprintf("hmsc_mem%d_%s_s250_t100_tr2500_c%d", k, r, if (k == 0) 4 else 8)
+ab_cv <- expand_grid(scheme = names(cv_scheme), k = c(0L, 5L)) |>
+  pmap_dfr(\(scheme, k) rd(cvstub("ab", k), paste0(scheme, "_summary")) |> mutate(scheme = scheme, k = k))
+abv <- \(sc, k) ab_cv$R2_cv_median[ab_cv$scheme == sc & ab_cv$k == k]
+fit_in <- rd(main, "cv4_summary")
+leg_tab <- mem_sp |>
+  filter(response == "Abundance") |>
+  mutate(group = if_else(otu %in% leg, "Legionella-like", "Other OTUs"),
+         fixed = landscape + seed + didinium + prey + edge) |>
+  group_by(group) |>
+  summarise(n = n(), prevalence = mean(prevalence), fixed = mean(fixed),
+            space = mean(space_mem), cooccurrence = mean(nonspatial))
+lg <- \(g, col) leg_tab[[col]][leg_tab$group == g]
+```
+
+# Abstract
+
+Bacterial communities in aquatic patches are shaped by resources, by
+grazing protists and their predators, and by dispersal among patches, but
+how these processes combine across a landscape, and how disturbance alters
+them, is poorly known. We sequenced the 16S rRNA gene of bacteria in
+`r nrow(d$samples)` patches of four experimental microcosm landscapes (10 ×
+10 lattices), two of them periodically disturbed, in which the resource and
+the protist predator *Didinium* and its prey *Paramecium* and *Colpidium*
+had been manipulated (Livingston et al. 2017). We analysed OTU occurrences
+and abundances with joint species distribution models, decomposed the
+predator effect into direct and prey-mediated paths, assessed spatial
+structure with explicit and latent spatial terms evaluated by
+cross-validation, and partitioned community composition with
+distance-based redundancy analysis. The measured patch variables explained
+about a quarter of the variation in OTU occurrence, mostly landscape
+identity and resource. Resource addition increased the occurrence of about
+half of the OTUs. The two prey had opposite associations with bacteria,
+positive for *Colpidium* and negative for *Paramecium*. *Didinium*
+suppressed *Paramecium* and had a small positive total effect on bacterial
+occurrence, of which about a quarter ran through the prey, mainly
+*Paramecium*, although this indirect part was not clearly different from
+zero. Composition was
+spatially structured in the undisturbed landscapes but not in the disturbed
+ones. A smooth spatial term improved the prediction of patches left out at
+random but not of an unsampled part of a landscape, and explicit spatial
+eigenvectors worsened prediction in both cases, indicating local spatial
+autocorrelation rather than broad spatial gradients. The dominant
+*Legionella*-like OTUs occurred in almost every patch, and their abundance
+varied mainly with other OTUs. Resource supply and prey identity structure
+these bacterial communities more than the top predator does, and
+disturbance erodes their spatial structure.
+
+# Introduction
+
+[To be written.]
+
+# Methods
+
+## Experimental system
+
+The experiment is described in detail by Livingston et al. (2017). Briefly,
+four landscapes were assembled, each a 10 × 10 lattice of patches connected
+to their nearest neighbours by dispersal [DETAIL: dispersal procedure and
+frequency, patch volume and medium, from Livingston et al. 2017]. Two
+landscapes were left undisturbed and two were periodically disturbed, with
+disturbed patches restocked [PENDING: sterile medium or same-age patches with
+bacteria; to be confirmed with the co-authors]. Patches received or did not
+receive a seed resource and were inoculated with the bacterivorous ciliates
+*Paramecium* and *Colpidium* and the predatory ciliate *Didinium* [DETAIL:
+inoculation design]. Protist abundances were counted weekly; we used the
+week-6 counts of *Paramecium* and *Colpidium* and the presence of an
+established *Didinium* population as defined by Livingston et al. (2017).
+
+## Sequencing and data processing
+
+Bacterial DNA was extracted from week-6 samples of `r nrow(samples_all)`
+patches, and the V3–V4 region of the 16S rRNA gene was amplified with
+primers 341F/805R and sequenced on an Illumina MiSeq (2 × 300 bp)
+[PENDING: extraction kit, library preparation and the bioinformatic
+pipeline used to build the OTU table]. OTUs were classified with SILVA and
+RDP [CITAR: SILVA; RDP classifier]; OTUs classified as chloroplasts,
+mitochondria or eukaryotes were removed, leaving `r nrow(counts)`
+prokaryotic OTUs and `r format(sum(counts), big.mark = ",")` reads. Patches
+with fewer than 2,000 prokaryotic reads were excluded, leaving
+`r nrow(d$samples)` patches (`r paste(table(d$samples$land_id)[lands], collapse = ", ")`
+in the four landscapes).
+
+Two response matrices were derived. For occurrence, an OTU was present in a
+patch if it had at least one read; OTUs present in 10–90% of patches were
+retained (`r ncol(d$Y_pa)` OTUs), since near-ubiquitous and very rare OTUs
+carry little information on occurrence. For abundance, counts were rarefied
+to 2,000 reads per patch, and the `r ncol(d$Y_ab)` OTUs with the highest
+mean relative abundance were retained; their log count was used where the
+OTU was present and treated as missing where it was absent, which models
+abundance conditional on presence.
+
+## Predictors
+
+Patch-level predictors were landscape identity (four levels), seed addition
+(0/1), *Didinium* presence (0/1), the standardised log(1 + count) of
+*Paramecium* and *Colpidium*, and lattice edge (patches with fewer than four
+neighbours). Patch age (weeks since the last disturbance) varied only in the
+disturbed landscapes and was analysed separately.
+
+## Joint species distribution models
+
+We fitted hierarchical models of species communities (Hmsc; Tikhonov et al.
+2025) [CITAR: Ovaskainen et al. 2017 Hmsc framework]. The occurrence model
+was a probit model with the predictors above as fixed effects and two
+random levels on the patches: a spatial level with one latent factor and an
+exponential spatial kernel (landscapes placed 100 units apart, so that
+spatial dependence acts only within a landscape), and a non-spatial level
+with two latent factors representing residual co-occurrence among OTUs. The
+prior for the spatial scale was a uniform grid of 0.5–12 patch spacings,
+because with the default grid, which includes zero, the spatial level
+collapsed into a second non-spatial level. Other priors were the Hmsc
+defaults. Sixteen chains were run with 2,500 transient iterations and 250
+samples thinned by 100. Convergence was assessed with the potential scale
+reduction factor (R-hat) and effective sample sizes.
+
+The chains settled in `r nrow(modes)` distinct posterior modes in which the
+spatial factor took `r paste(f2(sort(modes$space_share)), collapse = ", ")`
+of the residual variance; refits with the spatial scale fixed did not
+remove the multimodality, and the modes fitted the data about equally well.
+We therefore summarised each mode separately (chains grouped by hierarchical
+clustering of their spatial share) and report only quantities that agreed
+across modes: the fixed effects (correlation of per-OTU posterior means
+between modes ≥ 0.986), the fraction of variance they explained, and the
+total residual fraction (Supplementary Information).
+
+To obtain an identified spatial component, we refitted the occurrence and
+abundance models with explicit spatial predictors: the five Moran's
+eigenvector maps (MEMs) with the largest positive Moran's I of the 10 × 10
+rook lattice [CITAR: Dray et al. 2006 MEM], computed with adespatial
+[CITAR: adespatial], entered for each landscape separately (zero outside the
+landscape; 20 columns), together with the same fixed effects and one
+non-spatial level with two latent factors (8 chains). The abundance model
+used a normal likelihood for the log counts.
+
+Variance was partitioned among predictors and random levels with the Hmsc
+variance partitioning, averaged over OTUs. For the MEM models, the spatial
+share of each patch was the share of the squared deviations of its linear
+predictor contributed by the MEM terms.
+
+Variants of the occurrence model tested the sensitivity of the fixed
+effects: excluding two pilot patches, *Didinium* as log(1 + count), lattice
+row as a fixed factor (a possible proxy for sequencing batch), protists as
+additional responses, and the disturbed landscapes alone with patch age as
+a fixed effect.
+
+## Predator effect through prey
+
+The total effect of *Didinium* on each OTU was decomposed into a direct
+effect and indirect effects through the two prey. The effect of *Didinium*
+on each prey (path *a*) was estimated with hurdle negative binomial models
+of the prey counts in brms (Bürkner 2017), with *Didinium*, landscape, seed
+and edge in both the count and the zero parts. Priors were Normal(0, 1) for
+coefficients, Student-t(3, 0, 2.5) for intercepts and Gamma(2, 0.1) for the
+shape parameter; four chains of 2,000 iterations (1,000 warm-up) were run,
+and posterior predictive checks compared the observed proportion of zeros
+and the distribution of log counts with replicated data. Path *a* was
+expressed on the scale of the prey covariate of the occurrence model by
+averaging, over patches, the posterior predictive difference in standardised
+log(1 + count) with *Didinium* set to 1 and to 0. The effect of each prey on
+each OTU (path *b*) was its coefficient in the occurrence model (all 16
+chains). Because the linear predictor is linear in the prey covariates, the
+indirect effect on the latent scale is the sum over prey of *a* × *b*, and
+the total effect is the direct *Didinium* coefficient plus the indirect
+effect. The two stages were fitted separately and their posterior draws
+paired at random, so the uncertainty of the indirect effect does not
+include correlation between stages. As a check, the total effect was
+compared with the *Didinium* coefficient of a model without prey.
+
+## Cross-validation
+
+Models were compared by exact four-fold cross-validation, because WAIC
+conditions on the latent factors of each patch and Pareto-smoothed
+importance sampling leave-one-out cross-validation (Vehtari et al. 2017)
+failed for every patch, whether conditional on or integrated over the
+patch's latent factors (Li et al. 2016; Merkle et al. 2019). Two partitions
+were used: one 5 × 5 quadrant of every landscape per fold, which tests
+prediction into an unsampled area, and patches assigned to folds at random
+within landscapes, which tests prediction among sampled patches. In each
+fold the model was refitted (four chains) and the held-out patches were
+predicted from the fixed effects and, for the spatial level, the latent
+factor interpolated from the training patches. Occurrence models were
+compared by the joint log predictive density of each patch (elpd, with
+standard errors of paired differences) and by per-OTU AUC; abundance models
+by per-OTU R² and RMSE of the log counts.
+
+## Community composition
+
+Distance-based redundancy analysis (db-RDA) was run separately for each
+landscape on the rarefied counts, after Hellinger and robust centred
+log-ratio transformations, with variation partitioning among resource,
+predator, prey and space (vegan; Oksanen et al. 2026). Space was represented
+by MEMs selected by forward selection when the global spatial test was
+significant. Unique environmental fractions were tested with a
+toroidal-translation test that preserves spatial structure (799
+randomisations), and corrected for spurious spatial correlation with Moran
+spectral randomisation (MSR; Clappe et al. 2018). A db-RDA pooled over the
+four landscapes conditioned on landscape and permuted within landscapes.
+
+All analyses were run in R `r paste(R.version$major, R.version$minor, sep = ".")`
+[CITAR: R Core Team] with Hmsc `r packageVersion("Hmsc")`,
+brms `r packageVersion("brms")`, vegan `r packageVersion("vegan")` and
+adespatial `r packageVersion("adespatial")`.
+
+# Results
+
+## Drivers of OTU occurrence
+
+The measured predictors explained on average `r f2(sum(vp[1:5]))` of the
+variation in OTU occurrence: landscape identity `r f2(vp$landscape)`, seed
+`r f2(vp$seed)`, prey `r f2(vp$prey)`, *Didinium* `r f2(vp$didinium)` and
+edge `r f2(vp$edge)` (@fig-vp). The remaining `r f2(vp$spatial + vp$nonspatial)`
+was residual co-occurrence among OTUs, part of which may be spatial; how much
+could not be identified with the latent spatial factor. Mode 1 converged
+internally, whereas the latent factors of modes 2 and 3 did not; the fixed
+effects agreed across all modes (Supplementary Information).
+
+```{r}
+#| label: fig-vp
+#| fig-cap: "Mean share of the variation explained by each predictor, by space and by residual co-occurrence among OTUs. Top: occurrence model with a latent spatial factor, in which space and co-occurrence are not separable (grey). Middle and bottom: models with explicit spatial predictors (MEMs) for occurrence (466 OTUs) and for abundance conditional on presence (150 OTUs)."
+#| fig-width: 7
+#| fig-height: 2.8
+lat <- vp |>
+  mutate(`space + co-occurrence` = spatial + nonspatial, .keep = "unused") |>
+  mutate(model = "Occurrence, latent space")
+memv <- mem_sp |>
+  group_by(response) |>
+  summarise(across(c(landscape, seed, didinium, prey, edge, space_mem, nonspatial), mean)) |>
+  rename(spatial = space_mem) |>
+  mutate(model = paste0(response, ", MEMs"), .keep = "unused")
+bind_rows(lat, memv) |>
+  pivot_longer(-model, names_to = "component", values_to = "fraction", values_drop_na = TRUE) |>
+  mutate(component = factor(component, rev(c(comp_levels[1:5], "spatial", "nonspatial", "space + co-occurrence"))),
+         model = factor(model, rev(c("Occurrence, latent space", "Occurrence, MEMs", "Abundance, MEMs")))) |>
+  ggplot(aes(fraction, model, fill = component)) +
+  geom_col(width = 0.7) +
+  scale_fill_manual(values = c(comp_cols, `space + co-occurrence` = "#DDDDDD"),
+                    labels = c(spatial = "space (MEMs)", nonspatial = "co-occurrence"), name = NULL) +
+  guides(fill = guide_legend(reverse = TRUE, nrow = 2)) +
+  labs(x = "Mean share of variation", y = NULL) +
+  theme(legend.position = "bottom")
+```
+
+Seed increased the occurrence of `r rng("seed", "n_pos_0.95")` of
+`r ncol(d$Y_pa)` OTUs (posterior support > 0.95; ranges across posterior
+modes) and decreased almost none (@fig-beta). The two prey had opposite
+associations: *Colpidium* with more occurrences (`r rng("colpidium", "n_pos_0.95")`
+OTUs) and *Paramecium* with fewer (`r rng("paramecium", "n_neg_0.95")` OTUs).
+Edge patches had more occurrences of `r rng("edge", "n_pos_0.95")` OTUs.
+*Didinium* had positive effects on `r rng("didinium", "n_pos_0.95")` OTUs, close
+to the about 23 per direction expected by chance. These results were
+unchanged without the pilot patches. Lattice row explained 7.5% of the
+variation when added as a fixed factor and reduced the number of OTUs with
+a supported seed effect from 226 to 138, as seed and row were partly
+confounded. In the disturbed landscapes, patch age had a supported effect on
+14 of 449 OTUs (5 positive, 9 negative), fewer than expected by chance, and
+explained 2.8% of the variation.
+
+```{r}
+#| label: fig-beta
+#| fig-cap: "Number of OTUs (of 466) with posterior support > 0.95 for a positive or negative response to each predictor in the occurrence model. Points: mean over the three posterior modes; bars: their range. Dashed lines: about 23 OTUs per direction expected by chance."
+#| fig-width: 6.5
+#| fig-height: 2.8
+beta3 |>
+  filter(!str_starts(term, "land_id")) |>
+  pivot_longer(c(n_pos_0.95, n_neg_0.95), names_to = "direction", values_to = "n") |>
+  mutate(n = if_else(direction == "n_neg_0.95", -n, n),
+         direction = if_else(direction == "n_pos_0.95", "positive", "negative"),
+         term = recode(term, didinium = "Didinium", paramecium = "Paramecium", colpidium = "Colpidium")) |>
+  group_by(term, direction) |>
+  summarise(mean = mean(n), lo = min(n), hi = max(n), .groups = "drop") |>
+  filter(abs(hi) > 0 | abs(lo) > 0) |>
+  mutate(term = fct_reorder(term, abs(mean), .fun = sum)) |>
+  ggplot(aes(mean, term, colour = direction)) +
+  geom_vline(xintercept = 0, colour = "grey40") +
+  geom_vline(xintercept = c(-23, 23), linetype = 2, colour = "grey60") +
+  geom_pointrange(aes(xmin = lo, xmax = hi)) +
+  scale_colour_manual(values = c(positive = "#0072B2", negative = "#D55E00"), name = NULL) +
+  labs(x = "Number of OTUs (negative | positive)", y = NULL)
+```
+
+## Predator effects through prey
+
+The prey models converged (R-hat ≤ `r f3(max(rx("cascade_prey_diagnostics")$rhat_max))`,
+no divergent transitions) and reproduced the observed proportion of zero
+counts (*Paramecium* `r f2(rx("cascade_prey_ppc")$observed[1])`,
+*Colpidium* `r f2(rx("cascade_prey_ppc")$observed[4])`). *Didinium* reduced
+*Paramecium* by `r f2(-pa_a$a_mean[pa_a$prey == "paramecium"])` standard
+deviations of log abundance (95% interval `r f2(-pa_a$a_upper[1])`–`r f2(-pa_a$a_lower[1])`),
+mainly by increasing the probability of its absence, whereas its effect on
+*Colpidium* was small (`r f2(pa_a$a_mean[2])`, `r f2(pa_a$a_lower[2])` to
+`r f2(pa_a$a_upper[2])`; @fig-cascade). Averaged over OTUs, the total effect
+of *Didinium* on bacterial occurrence was positive (`r f3(pth("total", "mean_over_otus"))`;
+`r f3(pth("total", "mean_lower"))`–`r f3(pth("total", "mean_upper"))`). The
+indirect effect through the prey was `r f3(pth("indirect", "mean_over_otus"))`
+(`r f3(pth("indirect", "mean_lower"))` to `r f3(pth("indirect", "mean_upper"))`),
+`r round(100 * pth("indirect", "prop_of_total"))`% of the total, mostly through
+*Paramecium*; `r pth("indirect", "n_pos_0.95")` OTUs had a supported positive
+indirect effect. The total effects agreed with the *Didinium* coefficients of
+a model without prey (r = `r f2(rx("cascade_paths_check")$cor_total_vs_noprey)`
+across OTUs). In the pooled db-RDA, *Didinium* had no effect on community
+composition (see below).
+
+```{r}
+#| label: fig-cascade
+#| fig-cap: "Effect of Didinium. (a) On prey abundance, in standard deviations of log(1 + count). (b) On bacterial occurrence, averaged over 466 OTUs on the latent (probit) scale, split into a direct effect and indirect effects through each prey. Points: posterior means; lines: 95% intervals."
+#| fig-width: 7
+#| fig-height: 2.8
+pa_ <- pa_a |>
+  mutate(prey = str_to_sentence(prey)) |>
+  ggplot(aes(a_mean, prey)) +
+  geom_vline(xintercept = 0, colour = "grey50") +
+  geom_pointrange(aes(xmin = a_lower, xmax = a_upper)) +
+  labs(x = "Didinium → prey (SD)", y = NULL, tag = "(a)")
+pb_ <- paths |>
+  mutate(effect = recode(effect, via_paramecium = "via Paramecium", via_colpidium = "via Colpidium",
+                         indirect = "indirect (both prey)"),
+         effect = factor(effect, rev(c("direct", "via Paramecium", "via Colpidium", "indirect (both prey)", "total")))) |>
+  ggplot(aes(mean_over_otus, effect)) +
+  geom_vline(xintercept = 0, colour = "grey50") +
+  geom_pointrange(aes(xmin = mean_lower, xmax = mean_upper)) +
+  labs(x = "Didinium → bacteria (mean over OTUs)", y = NULL, tag = "(b)")
+wrap_plots(pa_, pb_, widths = c(1, 1.4))
+```
+
+## Spatial structure and disturbance
+
+In the undisturbed landscapes, community composition had a significant
+unique spatial fraction (adjusted R² 0.10–0.11 with the Hellinger
+transformation; 0.28 in No_2 with the robust centred log-ratio, for which the
+global spatial test was not significant in No_3), and resource
+had a small, significant unique fraction (0.01–0.06; @fig-dbrda). In the
+disturbed landscapes, the global spatial test was not significant. In one
+disturbed landscape (High_3), resource (mainly patch age) and prey explained
+more of the composition (resource 0.10–0.22, prey 0.05–0.11). The MSR
+correction left the total environmental fraction almost unchanged and
+halved or more than halved its unique part. Pooled over landscapes, *Paramecium* affected
+composition with both transformations (Hellinger p = 0.001; robust CLR
+p = 0.01), and seed with the Hellinger transformation (p = 0.002);
+*Didinium* had no detectable effect (p ≥ 0.65).
+
+```{r}
+#| label: fig-dbrda
+#| fig-cap: "Unique fractions of compositional variation (adjusted R²) explained by resource, predator, prey and space in each landscape (db-RDA; Hellinger and robust centred log-ratio transformations). Filled points: p < 0.05; open points: p ≥ 0.05; crosses: space not tested because the global spatial test was not significant. No: undisturbed; High: disturbed."
+#| fig-width: 7
+#| fig-height: 3.2
+read_csv("output/phase1/dbrda_unique_d2000.csv", show_col_types = FALSE) |>
+  mutate(landscape = factor(land_id, lands),
+         transform = recode(transform, hellinger = "Hellinger", rclr = "Robust CLR"),
+         block = factor(block, c("resource", "predator", "prey", "space")),
+         p = coalesce(p_torus_translation, p_permutation),
+         test = case_when(is.na(p) ~ "not tested", p < 0.05 ~ "p < 0.05", TRUE ~ "p ≥ 0.05"),
+         unique_r2adj = replace_na(unique_r2adj, 0)) |>
+  ggplot(aes(landscape, unique_r2adj, colour = block, shape = test)) +
+  geom_hline(yintercept = 0, colour = "grey60") +
+  geom_point(size = 2.4, position = position_dodge(width = 0.6), stroke = 1) +
+  scale_shape_manual(values = c(`p < 0.05` = 16, `p ≥ 0.05` = 1, `not tested` = 4), name = NULL) +
+  scale_colour_manual(values = c(resource = "#E69F00", predator = "#D55E00", prey = "#CC79A7", space = "#0072B2"), name = NULL) +
+  facet_wrap(~ transform) +
+  labs(x = NULL, y = "Unique fraction (adjusted R²)")
+```
+
+With explicit spatial predictors, space explained
+`r f2(mem_mean$space[mem_mean$response == "Occurrence"])` of the variation in
+occurrence and `r f2(mem_mean$space[mem_mean$response == "Abundance"])` in
+abundance (@fig-vp). For abundance, the spatial share of patches was larger
+in the undisturbed (0.35–0.40) than in the disturbed landscapes
+(0.27–0.28), consistent with the db-RDA; for occurrence the difference was
+small (0.17–0.21). Both MEM models converged within each of two close
+posterior modes of the non-spatial factors (R-hat ≤ 1.09).
+
+## Prediction of new patches
+
+In-sample discrimination of the occurrence model was high (median AUC over
+OTUs `r f2(fit_in$AUC_in_median)`), but out of sample it fell to
+`r f2(fit_in$AUC_cv_median)` (quadrant partition), so predictions of new
+patches rested mainly on the fixed effects. When patches were left out at
+random, the model with the latent spatial factor predicted occurrence better
+than the same model without it (median AUC `r f2(s0v("cvr4", "AUC_cv_median"))`
+vs. `r f2(cvv("cvr4", S0, "AUC_cv_median"))`; higher for
+`r round(100 * s0v("cvr4", "AUC_prop_better"))`% of OTUs; Δelpd =
+`r round(s0v("cvr4", "elpd_diff_vs_ref"))`, SE `r round(s0v("cvr4", "se_diff"))`;
+@fig-cv). When whole quadrants were left out, the spatial factor gave no gain
+in predictive density (Δelpd = `r round(s0v("cv4", "elpd_diff_vs_ref"))`,
+SE `r round(s0v("cv4", "se_diff"))`). Explicit spatial predictors worsened
+prediction under both partitions: for occurrence, Δelpd relative to the
+same model without MEMs was `r format(round(cvv("cvr4", mem5, "elpd_diff_vs_ref")), big.mark = ",")`
+(SE `r round(cvv("cvr4", mem5, "se_diff"))`) with random folds and
+`r format(round(cvv("cv4", mem5, "elpd_diff_vs_ref")), big.mark = ",")`
+(SE `r round(cvv("cv4", mem5, "se_diff"))`) with quadrants, where the median
+AUC fell to `r f2(cvv("cv4", mem5, "AUC_cv_median"))`. For abundance, the
+median cross-validated R² was `r f3(abv("cvr4", 5L))` with MEMs and
+`r f3(abv("cvr4", 0L))` without (random folds), and `r f3(abv("cv4", 5L))`
+and `r f3(abv("cv4", 0L))` (quadrants).
+
+```{r}
+#| label: fig-cv
+#| fig-cap: "Prediction of patches left out of the fit under two cross-validation partitions. (a) Occurrence: median AUC over 466 OTUs (dashed line: no better than chance). (b) Abundance conditional on presence: median R² over 150 OTUs. Models: no spatial term (two latent co-occurrence factors), explicit spatial predictors (MEMs), no spatial term with three latent factors, and a latent spatial factor."
+#| fig-width: 7
+#| fig-height: 3.2
+cv_lab <- c(hmsc_mem0_pa_s250_t100_tr2500_c4 = "no space",
+            hmsc_mem5_pa_s250_t100_tr2500_c8 = "MEMs",
+            hmsc_m2_pa_alpha_S0 = "no space, 3 factors",
+            hmsc_m2_pa_2lev_s250_t100_tr2500_c4_fine_nf12 = "latent spatial factor")
+mod_cols <- c(`no space` = "#999999", MEMs = "#0072B2", `no space, 3 factors` = "#009E73",
+              `latent spatial factor` = "#D55E00")
+g1 <- cv_cmp |>
+  mutate(model = factor(cv_lab[model], cv_lab), scheme = cv_scheme[scheme]) |>
+  ggplot(aes(AUC_cv_median, scheme, colour = model)) +
+  geom_vline(xintercept = 0.5, linetype = 2, colour = "grey60") +
+  geom_point(size = 2.8, position = position_dodge(width = 0.5)) +
+  scale_colour_manual(values = mod_cols, limits = names(mod_cols), name = NULL) +
+  labs(x = "Median AUC", y = NULL, tag = "(a)") +
+  theme(legend.position = "bottom") + guides(colour = guide_legend(nrow = 2))
+g2 <- ab_cv |>
+  mutate(model = factor(if_else(k == 0, "no space", "MEMs"), cv_lab), scheme = cv_scheme[scheme]) |>
+  ggplot(aes(R2_cv_median, scheme, colour = model)) +
+  geom_vline(xintercept = 0, linetype = 2, colour = "grey60") +
+  geom_point(size = 2.8, position = position_dodge(width = 0.5)) +
+  scale_colour_manual(values = mod_cols, limits = names(mod_cols), name = NULL) +
+  labs(x = "Median R²", y = NULL, tag = "(b)") +
+  theme(axis.text.y = element_blank(), legend.position = "none")
+g1 + g2
+```
+
+## Dominant OTUs
+
+In total, `r length(leg)` OTUs were classified as *Legionella* by at least
+one classifier. Together they accounted for a median of
+`r round(100 * median(colSums(counts_kept[leg, ]) / colSums(counts_kept)))`% of
+the reads per patch, and `r sum(rowMeans(counts_kept[leg, ] > 0) > 0.9)` of
+them occurred in more than 90% of patches, so they were nearly absent from
+the occurrence model. Of these, `r lg("Legionella-like", "n")` were among the
+OTUs of the abundance model, in which their variation was mostly residual co-occurrence
+(`r f2(lg("Legionella-like", "cooccurrence"))`), with small shares for space
+(`r f2(lg("Legionella-like", "space"))`) and the measured predictors
+(`r f2(lg("Legionella-like", "fixed"))`), compared with
+`r f2(lg("Other OTUs", "cooccurrence"))`, `r f2(lg("Other OTUs", "space"))` and
+`r f2(lg("Other OTUs", "fixed"))` for the other `r lg("Other OTUs", "n")` OTUs
+(@tbl-legionella). Across the abundance model, the spatial share decreased
+and the co-occurrence share increased with OTU prevalence.
+
+```{r}
+#| label: tbl-legionella
+#| tbl-cap: "Abundance model with explicit spatial predictors: mean prevalence and mean shares of variation explained by the measured predictors, space (MEMs) and residual co-occurrence, for the Legionella-like OTUs and the other OTUs."
+leg_tab |>
+  rename(Group = group, `OTUs` = n, Prevalence = prevalence, `Measured predictors` = fixed,
+         Space = space, `Co-occurrence` = cooccurrence) |>
+  knitr::kable(digits = 2)
+```
+
+# References
+
+Bürkner P-C (2017) brms: An R package for Bayesian multilevel models using
+Stan. *Journal of Statistical Software* 80(1). doi:10.18637/jss.v080.i01
+
+Clappe S, Dray S, Peres-Neto PR (2018) Beyond neutrality: disentangling the
+effects of species sorting and spurious correlations in community analysis.
+*Ecology* 99: 1737–1747. doi:10.1002/ecy.2376
+
+Li L, Qiu S, Zhang B, Feng CX (2016) Approximating cross-validatory
+predictive evaluation in Bayesian latent variable models with integrated IS
+and WAIC. *Statistics and Computing* 26: 881–897.
+doi:10.1007/s11222-015-9577-2
+
+Livingston G, Fukumori K, Provete DB, Kawachi M, Takamura N, Leibold MA
+(2017) Predators regulate prey species sorting and spatial distribution in
+microbial landscapes. *Journal of Animal Ecology* 86: 501–510.
+doi:10.1111/1365-2656.12639
+
+Merkle EC, Furr D, Rabe-Hesketh S (2019) Bayesian comparison of latent
+variable models: conditional versus marginal likelihoods. *Psychometrika*
+84: 802–829. doi:10.1007/s11336-019-09679-0
+
+Oksanen J et al. (2026) vegan: Community Ecology Package. R package version
+2.7-6. doi:10.32614/CRAN.package.vegan
+
+Tikhonov G, Ovaskainen O, Oksanen J, de Jonge M, Opedal O, Dallas T (2025)
+Hmsc: Hierarchical Model of Species Communities. R package version 3.3-7.
+doi:10.32614/CRAN.package.Hmsc
+
+Vehtari A, Gelman A, Gabry J (2017) Practical Bayesian model evaluation
+using leave-one-out cross-validation and WAIC. *Statistics and Computing*
+27: 1413–1432. doi:10.1007/s11222-016-9696-4
