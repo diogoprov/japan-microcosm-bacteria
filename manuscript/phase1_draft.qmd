@@ -124,21 +124,31 @@ disturbance erodes their spatial structure.
 
 The experiment is described in detail by Livingston et al. (2017). Briefly,
 four landscapes were assembled, each a 10 × 10 lattice of patches connected
-to their nearest neighbours by dispersal [DETAIL: dispersal procedure and
-frequency, patch volume and medium, from Livingston et al. 2017]. Two
-landscapes were left undisturbed and two were periodically disturbed, with
-disturbed patches restocked [PENDING: sterile medium or same-age patches with
-bacteria; to be confirmed with the co-authors]. Patches received or did not
+to their nearest neighbours by dispersal [DETAIL: dispersal procedure,
+patch volume and medium, from Livingston et al. 2017]. Dispersal started in
+week 1; afterwards, 1 ml of medium was removed from each patch and replaced
+with 1.1–1.2 ml of fresh medium [DETAIL: frequency of medium replacement],
+and the dishes were rotated weekly among positions under the lights. The
+landscapes were started on different days within one week. Two landscapes
+were left undisturbed and two were periodically disturbed. Disturbed patches
+were replaced with dishes that had been prepared in advance and kept under
+low light, without medium replacement, until they were added to the
+landscape [PENDING: whether the replacement dishes held bacteria and
+protists; to be confirmed with the co-authors]. Patches received or did not
 receive a seed resource and were inoculated with the bacterivorous ciliates
-*Paramecium* and *Colpidium* and the predatory ciliate *Didinium* [DETAIL:
-inoculation design]. Protist abundances were counted weekly; we used the
+*Paramecium* and *Colpidium*. The bacterial communities originated from the
+stock cultures of these ciliates. In week 2, the predatory ciliate
+*Didinium* was added to a random 30% of the patches [DETAIL: inoculation
+design]. Protist abundances were counted weekly; we used the
 week-6 counts of *Paramecium* and *Colpidium* and the presence of an
 established *Didinium* population as defined by Livingston et al. (2017).
 
 ## Sequencing and data processing
 
-Bacterial DNA was extracted from week-6 samples of `r nrow(samples_all)`
-patches, and the V3–V4 region of the 16S rRNA gene was amplified with
+In week 6, the biofilm of each patch was collected with a sterile cell
+scraper [PENDING: confirm that this applies to all sequenced patches, not
+only the 2014 pilot]. Bacterial DNA was extracted from these samples for
+`r nrow(samples_all)` patches, and the V3–V4 region of the 16S rRNA gene was amplified with
 primers 341F/805R and sequenced on an Illumina MiSeq (2 × 300 bp)
 [PENDING: extraction kit, library preparation and the bioinformatic
 pipeline used to build the OTU table]. OTUs were classified with SILVA and
