@@ -17,6 +17,8 @@ knitr:
 ---
 
 ```{r setup}
+# Render: quarto render manuscript/phase1_draft.qmd; mv manuscript/phase1_draft.docx output/manuscript/;
+#         python3 manuscript/docx_line_page_numbers.py output/manuscript/phase1_draft.docx
 suppressPackageStartupMessages({
   library(tidyverse)
   library(patchwork)
