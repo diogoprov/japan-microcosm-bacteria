@@ -121,8 +121,11 @@ Patch-level variables (week 6):
   came from the ciliate stock cultures (2013 experiment notes), so this is
   also the bacterial inoculum. Used only in the db-RDA.
 
-From the 2013 experiment notes: the 16S samples were biofilm scraped from
-the dishes with a sterile cell scraper (to be confirmed for the 2015 run);
+From the 2013 experiment notes and George's 2014 extraction protocol: each
+16S sample is the full content of a dish at week 6, with the biofilm
+scraped from the dish (to be confirmed for all dishes), frozen and later
+pelleted (10,000 g) and extracted with the Qiagen DNeasy Blood & Tissue
+kit;
 the landscapes were started on different days within one week (H3 on
 Tuesday, N2 on Wednesday, H2 and N3 on Thursday), so landscape identity
 includes starting day; and disturbed patches were replaced with dishes kept
@@ -529,8 +532,7 @@ mem_sp |>
    replacement, until they were added. Did they already contain bacteria
    (and protists), as the 2013 protocol suggests, or only fresh medium? Did
    the patches inoculated with no ciliate receive bacteria from a stock
-   culture? Was the biofilm scraped from all patches sequenced in 2015, or
-   only from the 2014 pilot?
+   culture? Was the biofilm scraped into the sample tube for every dish?
 2. **Sequencing runs.** How were samples assigned to sequencing runs? This
    decides whether the row effect is a batch effect. Also: the sequencing
    pipeline and the two duplicated pilot patches.
