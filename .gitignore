@@ -12,3 +12,6 @@ output/
 
 # Unpublished data shared by co-authors; not distributed with the code
 data/raw/
+
+# Public reference databases (downloaded; see analysis/30_dada2.R)
+data/reference/

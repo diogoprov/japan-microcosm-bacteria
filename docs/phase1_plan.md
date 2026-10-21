@@ -1651,3 +1651,17 @@ foi cancelada.
 - DADA2 com 352 amostras leva algumas horas multithread. O refit do Hmsc leva cerca de uma noite. Conferir os núcleos livres antes (regra do projeto) e rodar destacado.
 - Depósito: as leituras brutas devem ir para o ENA/SRA na submissão. Pedir anuência aos coautores (Silke em especial).
 - Agradecer/citar o pipeline original (Sinclair et al. 2015) apenas como histórico, se mencionado.
+
+## 49. DADA2: escolha dos parâmetros (2026-10-21)
+
+- Os 704 FASTQ (352 amostras) estão completos, com md5 conferido contra o `checksums.md5` da corrida.
+- **cutadapt:** manteve 99,4% dos pares. Seis amostras não têm leituras (0–16 pares) e já ficavam de fora pelo limite de 2.000 leituras.
+- **Qualidade:** o R1 fica bom até ~255 ciclos. A qualidade média do R2 cai abaixo de 20 por volta do ciclo 195, e uma faixa Q2 começa em ~190.
+- **Teste em 12 amostras:**
+  - Com truncLen 280 nada sobrevive, porque as leituras após remover os primers têm ≤ 283/279 pb.
+  - 260/190 com maxEE (2, 4) mantém ~51% dos pares.
+  - Em 4 amostras, ~96% dos pares se uniram, com sobreposição mediana de 24–39 pb.
+  - Os comprimentos das ASVs ficam em 402–429 pb, bimodais em ~402 e ~427.
+  - Usar só o R1 manteria 60–73%, mas daria sequências de 240–260 pb, perdendo o V4. Fica como alternativa se a união dos pares falhar.
+- **Escolha:** truncLen (260, 190), maxEE (2, 4), truncQ 2, minOverlap 12, comprimento 395–435 pb.
+- **Rodada completa:** agendada para as 21h com 16 núcleos (`output/models/run_dada2_tonight.sh`).
