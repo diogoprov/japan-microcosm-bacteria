@@ -154,11 +154,22 @@ established *Didinium* population as defined by Livingston et al. (2017).
 In week 6, the biofilm of each patch was collected with a sterile cell
 scraper [PENDING: confirm that this applies to all sequenced patches, not
 only the 2014 pilot]. Bacterial DNA was extracted from these samples for
-`r nrow(samples_all)` patches, and the V3–V4 region of the 16S rRNA gene was amplified with
-primers 341F/805R and sequenced on an Illumina MiSeq (2 × 300 bp)
-[PENDING: extraction kit, library preparation and the bioinformatic
-pipeline used to build the OTU table]. OTUs were classified with SILVA and
-RDP [CITAR: SILVA; RDP classifier]; OTUs classified as chloroplasts,
+`r nrow(samples_all)` patches [PENDING: extraction kit; the 2013 notes include
+the DNeasy Blood & Tissue protocol, used at least for the pilot]. Library
+preparation and sequence processing followed Lebret et al. (2018)
+[PENDING: confirm with S. Langenheder that the full run used exactly this
+protocol]. The V3–V4 region of the 16S rRNA gene was amplified with primers
+341F and 805R (Herlemann et al. 2011) in a two-step PCR that added
+sample-specific barcodes (Sinclair et al. 2015), and the pooled libraries
+were sequenced on an Illumina MiSeq (2 × 300 bp) at the SNP&SEQ Technology
+Platform (Uppsala). Reads were processed with the illumitag pipeline
+(Sinclair et al. 2015): paired reads were merged with PANDAseq (Masella et
+al. 2012) and quality-filtered, chimeras were removed, and OTUs were
+clustered with UPARSE (Edgar 2013) [PENDING: clustering threshold; Lebret
+et al. 2018 used 3% dissimilarity, but the OTU table name suggests a
+1.5% radius]. OTUs were classified with CREST against the SILVAmod
+database (Lanzen et al. 2012) and with the RDP classifier [CITAR: RDP
+classifier]; OTUs classified as chloroplasts,
 mitochondria or eukaryotes were removed, leaving `r nrow(counts)`
 prokaryotic OTUs and `r format(sum(counts), big.mark = ",")` reads. Patches
 with fewer than 2,000 prokaryotic reads were excluded, leaving
@@ -553,6 +564,11 @@ leg_tab |>
   knitr::kable(digits = 2)
 ```
 
+# Acknowledgements
+
+We thank Omneya [PENDING: full name] for library preparation and sequence
+processing at Uppsala University.
+
 # References
 
 Bürkner P-C (2017) brms: An R package for Bayesian multilevel models using
@@ -561,6 +577,21 @@ Stan. *Journal of Statistical Software* 80(1). doi:10.18637/jss.v080.i01
 Clappe S, Dray S, Peres-Neto PR (2018) Beyond neutrality: disentangling the
 effects of species sorting and spurious correlations in community analysis.
 *Ecology* 99: 1737–1747. doi:10.1002/ecy.2376
+
+Edgar RC (2013) UPARSE: highly accurate OTU sequences from microbial
+amplicon reads. *Nature Methods* 10: 996–998.
+
+Herlemann DPR, Labrenz M, Jürgens K, Bertilsson S, Waniek JJ, Andersson AF
+(2011) Transitions in bacterial communities along the 2000 km salinity
+gradient of the Baltic Sea. *ISME Journal* 5: 1571–1579.
+
+Lanzen A, Jorgensen SL, Huson DH, Gorfer M et al. (2012) CREST —
+Classification Resources for Environmental Sequence Tags. *PLOS ONE* 7:
+e49334.
+
+Lebret K, Langenheder S, Colinas N, Östman Ö, Lindström ES (2018) Increased
+water colour affects freshwater plankton communities in a mesocosm study.
+*Aquatic Microbial Ecology* 81: 1–17. doi:10.3354/ame01858
 
 Li L, Qiu S, Zhang B, Feng CX (2016) Approximating cross-validatory
 predictive evaluation in Bayesian latent variable models with integrated IS
@@ -572,12 +603,20 @@ Livingston G, Fukumori K, Provete DB, Kawachi M, Takamura N, Leibold MA
 microbial landscapes. *Journal of Animal Ecology* 86: 501–510.
 doi:10.1111/1365-2656.12639
 
+Masella AP, Bartram AK, Truszkowski JM, Brown DG, Neufeld JD (2012)
+PANDAseq: PAired-eND Assembler for Illumina sequences. *BMC
+Bioinformatics* 13: 31.
+
 Merkle EC, Furr D, Rabe-Hesketh S (2019) Bayesian comparison of latent
 variable models: conditional versus marginal likelihoods. *Psychometrika*
 84: 802–829. doi:10.1007/s11336-019-09679-0
 
 Oksanen J et al. (2026) vegan: Community Ecology Package. R package version
 2.7-6. doi:10.32614/CRAN.package.vegan
+
+Sinclair L, Osman OA, Bertilsson S, Eiler A (2015) Microbial community
+composition and diversity via 16S rRNA gene amplicons: evaluating the
+Illumina platform. *PLOS ONE* 10: e0116955.
 
 Tikhonov G, Ovaskainen O, Oksanen J, de Jonge M, Opedal O, Dallas T (2025)
 Hmsc: Hierarchical Model of Species Communities. R package version 3.3-7.
