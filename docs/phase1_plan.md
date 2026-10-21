@@ -1615,3 +1615,39 @@ foi cancelada.
   - O ciliado inoculado afeta a composição em Hellinger (p = 0.001), mas não em rCLR (p = 0.78).
   - O efeito de *Paramecium* fica inalterado (p = 0.001 Hellinger; 0.011 rCLR).
 - **Não testado:** associações por OTU no Hmsc (especialmente *Colpidium*). Refit só se a resposta sobre o inóculo dos patches "none" justificar.
+
+## 48. Reprocessamento dos FASTQ brutos com DADA2 (planejado em 2026-10-21)
+
+**Por quê.** A pasta da Silke tem os FASTQ brutos da rodada completa (AHWAP, 352 amostras), mas não tem as sequências representativas das OTUs nem os logs do pipeline. Sem sequências e sem um pipeline documentado, um revisor pode questionar a tabela de OTUs. Refazer isso no meio da revisão seria caro e arriscado, então a análise passa a ser consolidada sobre uma tabela que nós mesmos geramos e documentamos. Pela regra de parada, isso muda o Methods e pode mudar números do Abstract.
+
+**Dados.**
+- 352 pares R1/R2 (MiSeq 2 × 300), primers 341F/805R (V3–V4, amplicon de ~465 pb com primers).
+- Destino: `data/raw/miseq_2015_AHWAP/` (somente leitura, fora do git), junto com `checksums.md5`, `report.html` e `Silketp.files`.
+- Conferir os md5 antes de qualquer processamento.
+- O piloto de 2014 (corrida A7Y52) fica fora.
+
+**Ferramentas a instalar.** dada2, ShortRead, Biostrings e DECIPHER (Bioconductor), cutadapt e a base SILVA 138.x formatada para o DADA2. Registrar as versões.
+
+**Pipeline** (`analysis/30_dada2.R`, com logs e checkpoints em `.rds`):
+1. Remover os primers com cutadapt, descartando os pares sem primer.
+2. Inspecionar os perfis de qualidade e escolher `truncLen` que mantenha pelo menos 20 pb de sobreposição (R1 + R2 ≥ ~445 pb após remover os primers). Rodar `filterAndTrim` com `maxEE` (2, 2).
+3. `learnErrors` por direção (uma única corrida) e `dada` com `pool = "pseudo"`.
+4. `mergePairs`, tabela de sequências, filtro de comprimento (~400–430 pb) e `removeBimeraDenovo` com `method = "consensus"`.
+5. Classificar com `assignTaxonomy` (SILVA 138.x) e `addSpecies`. Remover cloroplasto, mitocôndria, eucariotos e as ASVs sem classificação em reino.
+6. Montar a tabela de rastreio de leituras por amostra em cada etapa (input → filtrado → denoised → merged → sem quimeras → procarioto).
+
+**Validação contra a tabela de OTUs** (`analysis/31_asv_vs_otu.R`). Critérios definidos antes de olhar o resultado:
+- profundidade por amostra: correlação ASV × OTU e as mesmas amostras abaixo de 2.000 leituras;
+- composição: Procrustes (PROTEST) e Mantel entre as distâncias Hellinger das duas tabelas, dentro de cada paisagem e no conjunto. Concordância aceitável: r ≥ 0,8;
+- abundância relativa por gênero e família: correlação por táxon, em especial o grupo *Legionella*-like (cerca de 30% das leituras na tabela de OTUs);
+- correspondência ASV → OTU por classificação e, para o piloto, por identidade com as `centers.fasta` de 2014;
+- resultados rápidos: repetir o db-RDA por paisagem e o agrupado (seed, *Paramecium*, espaço). Esses resultados devem manter o sinal.
+
+**Decisão.**
+- Se a validação passar, as ASVs viram a matriz principal. Refazer só o que entra no manuscrito: curadoria e QC, db-RDA (com MSR e o inóculo), Hmsc principal (16 cadeias, grade "fine"), decomposição da cascata, as duas CVs (blocos e aleatória) e os modelos com MEMs, se continuarem no texto. Nada de diagnóstico novo: o que for só sobre o Hmsc continua no apêndice, com as configurações já decididas.
+- Se não passar, investigar a diferença antes de qualquer refit e discutir com os coautores.
+
+**Custos e cuidados.**
+- DADA2 com 352 amostras leva algumas horas multithread. O refit do Hmsc leva cerca de uma noite. Conferir os núcleos livres antes (regra do projeto) e rodar destacado.
+- Depósito: as leituras brutas devem ir para o ENA/SRA na submissão. Pedir anuência aos coautores (Silke em especial).
+- Agradecer/citar o pipeline original (Sinclair et al. 2015) apenas como histórico, se mencionado.
