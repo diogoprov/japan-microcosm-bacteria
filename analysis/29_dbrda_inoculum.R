@@ -1,3 +1,4 @@
+# Mon Oct 19 09:02:24 2026 ------------------------------
 # Phase 1: legacy of the bacterial inoculum --------------------------------------
 # The ciliates were inoculated together with bacteria from their stock cultures
 # (2013 experiment notes), so the prey-bacteria associations may reflect the

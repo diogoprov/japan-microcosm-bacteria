@@ -1642,6 +1642,7 @@ foi cancelada.
 - abundância relativa por gênero e família: correlação por táxon, em especial o grupo *Legionella*-like (cerca de 30% das leituras na tabela de OTUs);
 - correspondência ASV → OTU por classificação e, para o piloto, por identidade com as `centers.fasta` de 2014;
 - resultados rápidos: repetir o db-RDA por paisagem e o agrupado (seed, *Paramecium*, espaço). Esses resultados devem manter o sinal.
+- robustez ao método de agrupamento: agrupar as ASVs a 97% de identidade com o DECIPHER (`AlignSeqs`, `DistanceMatrix` e `TreeLine` com `cutoff = 0.03`, ou `Clusterize`). Repetir as comparações acima com três tabelas: ASVs, ASVs agrupadas a 97% e OTUs originais. O DADA2 tende a dividir uma mesma variante em várias ASVs (Nearing et al. 2018), e alguns revisores preferem OTUs. Se os padrões ecológicos se mantiverem nas três, o resultado não depende do método.
 
 **Decisão.**
 - Se a validação passar, as ASVs viram a matriz principal. Refazer só o que entra no manuscrito: curadoria e QC, db-RDA (com MSR e o inóculo), Hmsc principal (16 cadeias, grade "fine"), decomposição da cascata, as duas CVs (blocos e aleatória) e os modelos com MEMs, se continuarem no texto. Nada de diagnóstico novo: o que for só sobre o Hmsc continua no apêndice, com as configurações já decididas.
