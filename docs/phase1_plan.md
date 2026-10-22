@@ -1684,3 +1684,21 @@ foi cancelada.
   - Legionellaceae: 32 ASVs com 55% das leituras. Uma única ASV de *Legionella* (427 pb) tem 4,1 milhões de leituras, 51% do total.
 - **Modelo de erros:** ajusta bem aos dados observados nas duas direções. No R2, as transições A→C e T→G têm erro alto em qualidade baixa, o que é típico desta corrida.
 - **Próximo passo:** `analysis/31_asv_vs_otu.R`, a validação da seção 48, incluindo o agrupamento a 97% com o DECIPHER.
+
+## 51. Validação ASV × OTU: resultado (2026-10-21, `analysis/31_asv_vs_otu.R`)
+
+Todos os critérios da seção 48 passaram.
+
+- **Composição** (Hellinger, 290 manchas rarefeitas a 2.000 leituras): Procrustes r = 0,96–0,99 e Mantel r = 0,99, todos com p = 0,001. Vale para ASV × OTU, ASV a 97% × OTU e ASV × ASV a 97%, no conjunto e em cada paisagem. O valor mais baixo é 0,964 (No_2).
+- **Tamanho das tabelas:**
+  - ASVs: 1.395 após a curadoria, 897 após a rarefação, riqueza mediana de 80 por mancha.
+  - ASVs a 97%: 580, riqueza mediana de 60.
+  - OTUs: 533, riqueza mediana de 156. A tabela original tem mais táxons raros por amostra, provavelmente ruído do agrupamento sem denoising. Isso muda medidas de riqueza, mas não a composição.
+- **Legionellaceae:**
+  - 54% das leituras nas ASVs e 51% nas OTUs (classificação RDP ou SILVA), com r = 0,998 entre amostras.
+  - Uma única ASV tem 50% das leituras.
+  - A classificação CREST/SILVA antiga deixava 40% das leituras "Unclassified". Essas leituras são as *Legionella* da classificação RDP. Isso explica as diferenças no nível de classe (Gammaproteobacteria 0,61 × 0,16), sem diferença de composição.
+- **db-RDA com todas as paisagens juntas** (seed, *Didinium*, presas, borda | paisagem):
+  - Hellinger: idêntico nas três tabelas. seed tem F 4,7–5,0 e *Paramecium* F 3,7–3,9 (p = 0,001); *Didinium*, *Colpidium* e borda não são significativos.
+  - rCLR: ASV e OTU iguais (*Paramecium* p = 0,008/0,013, seed não significativo). Nas ASVs a 97%, seed (p = 0,017) e *Paramecium* (p = 0,003) ficam mais fortes.
+- **Decisão (seção 48):** as ASVs podem virar a matriz principal. A refazer: curadoria e QC, db-RDA, Hmsc principal, cascata e validações cruzadas. Aguarda a confirmação do usuário antes do refit.
