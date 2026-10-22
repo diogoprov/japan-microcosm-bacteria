@@ -1758,3 +1758,20 @@ Todos os critérios da seção 48 passaram.
 
   - Concordância com o modelo sem presas: r = 0,95.
   - **Consequência para o texto:** o "pequeno efeito positivo total de *Didinium*" sobre as bactérias não se sustenta com as ASVs. O que resta é o efeito sobre *Paramecium* e um caminho indireto via *Paramecium*, não distinguível de zero. O efeito direto nas OTUs vinha provavelmente da mesma multiplicação de OTUs ruidosas vista em seed (seção 53).
+
+## 55. BLAST das ASVs principais (2026-10-22)
+
+- **Consulta:** as 32 Legionellaceae e as 10 ASVs mais abundantes (40 sequências; `output/phase1/dada2/blast_query.fasta`).
+- **Busca 1, BLAST online na NCBI** (`core_nt`, RID DKZ54RV1016; saída em `output/phase1/dada2/blast_core_nt_DKZ54RV1016.txt`).
+  - **ASV0001** (51% das leituras): 99,8% sobre 427 pb com o clone KF945130, da água de cultivo de reprodutores de peixe (estudo não publicado).
+  - **Mesma ASV contra as linhagens associadas a amebas:** 100% sobre 388 pb com *Legionella* sp. LLAB_8 e LLAB_41 (MG591768, MG591758), de *Arcella hemisphaerica*. Fonte: Gomaa, Gersh & Cavanaugh 2018, *J. Eukaryot. Microbiol.* 65: 661–668, doi:10.1111/jeu.12511, conferido no PubMed (PMID 29443446).
+  - **Parentes seguintes:** *Legionella* não cultivadas de água potável, 97–98% (Wullings et al. 2011, *Appl. Environ. Microbiol.* 77: 634–641, PMID 21097586).
+  - **ASV0010, 0011 e 0013:** diferem de ASV0001 em 1–2 bases.
+- **Busca 2, RefSeq 16S local** (BLAST+ 2.17 e `bacteria.16SrRNA.fna` da NCBI; saída em `blast_16S_refseq_local.tsv`).
+  - A espécie descrita mais próxima da ASV0001 é *Legionella drozanskii* LLAP1, com apenas 94,6% de identidade.
+  - As demais Legionellaceae ficam entre 88% e 94,6% de identidade com espécies descritas.
+  - Interpretação: uma linhagem não descrita de bactéria parecida com *Legionella* associada a amebas, provavelmente um gênero ou espécie novos. Limiares de identidade para delimitar táxons: [CITAR: limiares de identidade de 16S para espécie e gênero].
+  - As outras ASVs abundantes têm 99–100% de identidade com espécies descritas: *Paracoccus yeei*, *Runella defluvii*, *Prosthecobacter dejongeii*, *Pseudomonas oryzihabitans*, *Reyranella aquatilis*, *Devosia insulae*, *Ancylobacter polymorphus* e *Azospirillum oryzae*.
+- **Contratempos:**
+  - A busca em linhagens-tipo no BLAST online ficou na fila por mais de uma hora, por isso foi refeita localmente.
+  - A base pré-formatada `16S_ribosomal_RNA` deu erro de LMDB no macOS. Foi refeita com `makeblastdb -blastdb_version 4`.
