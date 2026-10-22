@@ -14,9 +14,12 @@
 #   a<value>: alpha fixed at one value (e.g. a1.5); the fine grid is
 #            multimodal (chains stuck at 0.5, 1.0 or 1.5; section 40), so
 #            each mode is fitted separately and compared by WAIC
-# The last argument "noprey" drops the prey abundances (M1a, cascade test).
+# The argument "noprey" drops the prey abundances (M1a, cascade test). The
+# optional ninth argument adds a phylogenetic correlation matrix (ASVs only;
+# analysis/32): "phyloml" (IQ-TREE tree) or "phylotax" (taxonomy tree).
 # Usage: Rscript analysis/14_hmsc_two_levels.R [samples] [thin] [transient] [nChains]
 #        [grid: default|fine|defpos|logwide|a<value>] [nf_sp] [nf_ns] [prey|noprey]
+#        [none|phyloml|phylotax]
 
 suppressPackageStartupMessages({
   library(tidyverse)
@@ -34,10 +37,15 @@ grid <- if (length(args) >= 5) args[5] else "default"
 nf_sp <- if (length(args) >= 6) as.integer(args[6]) else 2L
 nf_ns <- if (length(args) >= 7) as.integer(args[7]) else 3L
 prey <- !(length(args) >= 8 && args[8] == "noprey")
+phylo <- if (length(args) >= 9) args[9] else "none"
+C <- switch(phylo, none = NULL,
+            phyloml = readRDS("data/derived/dada2/phylo_C.rds")$C_ml,
+            phylotax = readRDS("data/derived/dada2/phylo_C.rds")$C_tax,
+            stop("phylo must be none, phyloml or phylotax"))
 set.seed(20261016)
 
 d <- readRDS(phase1_inputs_file())
-m <- build_hmsc_m2_2lev(d, nf_sp = nf_sp, nf_ns = nf_ns, prey = prey)
+m <- build_hmsc_m2_2lev(d, nf_sp = nf_sp, nf_ns = nf_ns, prey = prey, C = C)
 alphapw <- if (grepl("^a[0-9.]+$", grid)) cbind(as.numeric(sub("^a", "", grid)), 1) else switch(grid,
   default = NULL,
   fine = { a <- seq(0.5, 12, by = 0.5); cbind(a, 1 / length(a)) },
@@ -45,7 +53,7 @@ alphapw <- if (grepl("^a[0-9.]+$", grid)) cbind(as.numeric(sub("^a", "", grid)),
   logwide = { a <- exp(seq(log(0.25), log(50), length.out = 30)); cbind(a, 1 / length(a)) },
   stop("grid must be default, fine, defpos, logwide or a<value>"))
 if (!is.null(alphapw))
-  m <- build_hmsc_m2_2lev(d, nf_sp = nf_sp, nf_ns = nf_ns, alphapw = alphapw, prey = prey)
+  m <- build_hmsc_m2_2lev(d, nf_sp = nf_sp, nf_ns = nf_ns, alphapw = alphapw, prey = prey, C = C)
 t0 <- Sys.time()
 m <- sampleMcmc(m, samples = n_samples, thin = thin, transient = transient,
                 nChains = n_chains, nParallel = n_chains, verbose = 0)
@@ -54,6 +62,7 @@ mins <- as.numeric(difftime(Sys.time(), t0, units = "mins"))
 suffix <- if (grid == "default" && nf_sp == 2 && nf_ns == 3) "" else
   sprintf("_%s_nf%d%d", grid, nf_sp, nf_ns)
 if (!prey) suffix <- paste0(suffix, "_noprey")
+if (phylo != "none") suffix <- paste0(suffix, "_", phylo)
 suffix <- paste0(suffix, phase1_tag())
 out_file <- sprintf("output/models/hmsc_m2_pa_2lev_s%d_t%d_tr%d_c%d%s.rds",
                     n_samples, thin, transient, n_chains, suffix)
