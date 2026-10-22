@@ -1666,3 +1666,21 @@ foi cancelada.
   - Usar só o R1 manteria 60–73%, mas daria sequências de 240–260 pb, perdendo o V4. Fica como alternativa se a união dos pares falhar.
 - **Escolha:** truncLen (260, 190), maxEE (2, 4), truncQ 2, minOverlap 12, comprimento 395–435 pb.
 - **Rodada completa:** agendada para as 21h com 16 núcleos (`output/models/run_dada2_tonight.sh`).
+
+## 50. DADA2: resultado da rodada completa (2026-10-21, 21:00–21:24)
+
+- **Leituras:**
+  - 18,5 milhões de pares na entrada.
+  - Sobra 50% após o filtro de qualidade e 48% após a união dos pares.
+  - Restam 8,1 milhões (44%) após remover as quimeras. As quimeras somam 9,8% das leituras, mas são 92% das sequências únicas (19.085 → 1.429 ASVs).
+- **Amostras:**
+  - 293 com ≥ 2.000 leituras.
+  - As 290 que passavam na tabela de OTUs também passam, mais 3.
+  - Onze amostras perderam todas as leituras no filtro. Já tinham 0–24 pares na entrada e também ficavam de fora na tabela de OTUs.
+- **Profundidade ASV × OTU por amostra:** r = 0,997. As ASVs têm em mediana 1,26× as leituras das OTUs.
+- **Comprimentos:** 402 pb (8.052 sequências únicas antes das quimeras) e 427 pb (6.556), o padrão bimodal esperado.
+- **Taxonomia (SILVA 138.2):**
+  - Todas as ASVs são Bacteria. Cloroplasto e mitocôndria somam 4% das leituras e serão removidos na curadoria.
+  - Legionellaceae: 32 ASVs com 55% das leituras. Uma única ASV de *Legionella* (427 pb) tem 4,1 milhões de leituras, 51% do total.
+- **Modelo de erros:** ajusta bem aos dados observados nas duas direções. No R2, as transições A→C e T→G têm erro alto em qualidade baixa, o que é típico desta corrida.
+- **Próximo passo:** `analysis/31_asv_vs_otu.R`, a validação da seção 48, incluindo o agrupamento a 97% com o DECIPHER.
