@@ -14,6 +14,7 @@ suppressPackageStartupMessages({
   library(Hmsc)
 })
 source("R/hmsc_model.R")
+source("R/functions.R")
 
 run <- commandArgs(trailingOnly = TRUE)[1]
 alphapw <- switch(run,
@@ -23,16 +24,16 @@ alphapw <- switch(run,
   stop("run must be S0, S1 or S2"))
 set.seed(20261016)
 
-d <- readRDS("data/derived/phase1_inputs.rds")
+d <- readRDS(phase1_inputs_file())
 m <- build_hmsc_m2(d, nf_max = 3, alphapw = alphapw)
 t0 <- Sys.time()
 m <- sampleMcmc(m, samples = 250, thin = 100, transient = 2500,
                 nChains = 4, nParallel = 4, verbose = 0)
 mins <- as.numeric(difftime(Sys.time(), t0, units = "mins"))
 
-out_file <- sprintf("output/models/hmsc_m2_pa_alpha_%s.rds", run)
+out_file <- sprintf("output/models/hmsc_m2_pa_alpha_%s%s.rds", run, phase1_tag())
 saveRDS(m, out_file)
 waic <- computeWAIC(m)
 write_csv(tibble(run = run, waic = waic, minutes = mins),
-          sprintf("output/phase1/hmsc/hmsc_m2_pa_alpha_%s_waic.csv", run))
+          sprintf("output/phase1/hmsc/hmsc_m2_pa_alpha_%s%s_waic.csv", run, phase1_tag()))
 message(sprintf("Done: %s in %.1f min; WAIC = %.4f", out_file, mins, waic))

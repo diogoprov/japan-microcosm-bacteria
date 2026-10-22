@@ -20,13 +20,14 @@ suppressPackageStartupMessages({
   library(Hmsc)
 })
 source("R/hmsc_model.R")
+source("R/functions.R")
 
 args <- commandArgs(trailingOnly = TRUE)
 model_file <- if (length(args)) args[1] else
   "output/models/hmsc_m2_pa_s250_t100_tr2500_c4_nf3.rds"
 m <- readRDS(model_file)
 if (length(args) >= 2) m$postList <- m$postList[seq_len(as.integer(args[2]))]
-d <- readRDS("data/derived/phase1_inputs.rds")
+d <- readRDS(phase1_inputs_file())
 stopifnot(identical(rownames(m$Y), d$samples$sample_id))
 folds <- if (length(args) >= 3) args[3] else "block"
 tag <- if (folds == "random") "cvr4" else "cv4"

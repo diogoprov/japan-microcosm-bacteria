@@ -18,6 +18,7 @@ suppressPackageStartupMessages({
   library(tidyverse)
   library(Hmsc)
 })
+source("R/functions.R")
 
 args <- commandArgs(trailingOnly = TRUE)
 resp <- args[1]
@@ -28,7 +29,7 @@ thin <- if (length(args) >= 5) as.integer(args[5]) else 100L
 transient <- if (length(args) >= 6) as.integer(args[6]) else 2500L
 set.seed(20261018)
 
-d <- readRDS("data/derived/phase1_inputs.rds")
+d <- readRDS(phase1_inputs_file())
 s <- d$samples
 mem_cols <- if (k > 0) grep(sprintf("_MEM(%s)$", paste(seq_len(k), collapse = "|")), colnames(d$mem), value = TRUE) else character(0)
 stopifnot(length(mem_cols) == 4 * k)
@@ -52,7 +53,7 @@ t0 <- Sys.time()
 m <- sampleMcmc(m, samples = n_samples, thin = thin, transient = transient,
                 nChains = n_chains, nParallel = n_chains, verbose = 0)
 mins <- as.numeric(difftime(Sys.time(), t0, units = "mins"))
-out_file <- sprintf("output/models/hmsc_mem%d_%s_s%d_t%d_tr%d_c%d.rds",
-                    k, resp, n_samples, thin, transient, n_chains)
+out_file <- sprintf("output/models/hmsc_mem%d_%s_s%d_t%d_tr%d_c%d%s.rds",
+                    k, resp, n_samples, thin, transient, n_chains, phase1_tag())
 saveRDS(m, out_file)
 message(sprintf("Done: %s in %.1f min; WAIC = %.4f", out_file, mins, computeWAIC(m)))

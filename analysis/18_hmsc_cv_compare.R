@@ -12,6 +12,7 @@
 # Usage: Rscript analysis/18_hmsc_cv_compare.R [--tag=<name>] [--cv=<cv4|cvr4>] <reference stub> <stub> [<stub> ...]
 
 suppressPackageStartupMessages(library(tidyverse))
+source("R/functions.R")
 
 stubs <- commandArgs(trailingOnly = TRUE)
 tag <- if (str_starts(stubs[1], "--tag=")) paste0("_", sub("--tag=", "", stubs[1])) else ""
@@ -20,7 +21,7 @@ cvt <- if (str_starts(stubs[1], "--cv=")) sub("--cv=", "", stubs[1]) else "cv4"
 if (str_starts(stubs[1], "--cv=")) stubs <- stubs[-1]
 stopifnot(length(stubs) > 1)
 out_dir <- "output/phase1/hmsc"
-d <- readRDS("data/derived/phase1_inputs.rds")
+d <- readRDS(phase1_inputs_file())
 
 log_mean_exp <- \(v) { mx <- max(v); mx + log(mean(exp(v - mx))) }
 
