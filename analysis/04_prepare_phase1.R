@@ -3,11 +3,14 @@
 # and landscape-specific MEMs for the sjSDM / db-RDA analyses.
 # Requires analysis/03_spatial.R. Run from the project root:
 # Rscript analysis/04_prepare_phase1.R
+# With PHASE1_DATA=asv the responses come from the DADA2 ASVs
+# (analysis/30-31) and the output is data/derived/phase1_inputs_asv.rds.
 
 suppressPackageStartupMessages({
   library(tidyverse)
   library(vegan)
 })
+source("R/functions.R")
 
 min_depth <- 2000
 prev_window <- c(0.10, 0.90)
@@ -15,7 +18,19 @@ n_abund <- 150
 set.seed(20261015)
 
 counts <- readRDS("data/derived/otu_counts_prokaryote.rds")
-samples <- read_csv("data/derived/samples.csv", show_col_types = FALSE) |>
+samples <- read_csv("data/derived/samples.csv", show_col_types = FALSE)
+if (phase1_source() == "asv") {
+  # Curated ASV table (no chloroplasts, mitochondria or kingdom-unclassified
+  # ASVs), taxa x samples, with the sample IDs of samples.csv.
+  asv <- readRDS("data/derived/dada2/asv_tables.rds")$asv
+  # Samples with no reads after filtering are absent from the ASV table.
+  key <- sub("\\.merged$", "", samples$sample_id)
+  counts <- matrix(0L, ncol(asv), nrow(samples), dimnames = list(colnames(asv), samples$sample_id))
+  has <- key %in% rownames(asv)
+  counts[, has] <- t(asv[key[has], ])
+  samples$depth_prok <- colSums(counts)
+}
+samples <- samples |>
   filter(depth_prok >= min_depth) |>
   mutate(land_id = factor(land_id, c("No_2", "No_3", "High_2", "High_3"))) |>
   arrange(land_id, x, y)
@@ -75,7 +90,7 @@ dir.create("output/models", recursive = TRUE, showWarnings = FALSE)
 saveRDS(list(samples = samples, Y_pa = Y_pa, Y_ab = Y_ab, env = env,
              mem = mem_block, mem_torus = mem_block_torus,
              fold = fold, rarefied_counts = rar),
-        "data/derived/phase1_inputs.rds")
+        phase1_inputs_file())
 
 message("Samples: ", nrow(samples), " | PA OTUs: ", ncol(Y_pa),
         " | abundance OTUs: ", ncol(Y_ab), " (", round(100 * sum(rar[, colnames(Y_ab)]) / sum(rar), 1),

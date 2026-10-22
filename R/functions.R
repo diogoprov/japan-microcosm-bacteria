@@ -61,3 +61,11 @@ patch_age <- function(dist_mat, weeks = 2:5, sample_week = 6) {
 }
 
 num <- function(v) suppressWarnings(as.numeric(v))
+
+# Phase 1 data source ---------------------------------------------------------
+# PHASE1_DATA=asv switches the Phase 1 scripts from the original OTU table to
+# the DADA2 ASVs (docs/phase1_plan.md sections 48-51). Inputs and model files
+# of the ASV version carry the tag "_asv", so the OTU results stay intact.
+phase1_source <- function() Sys.getenv("PHASE1_DATA", "otu")
+phase1_tag <- function() if (phase1_source() == "asv") "_asv" else ""
+phase1_inputs_file <- function() sprintf("data/derived/phase1_inputs%s.rds", phase1_tag())

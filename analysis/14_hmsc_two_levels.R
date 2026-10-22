@@ -23,6 +23,7 @@ suppressPackageStartupMessages({
   library(Hmsc)
 })
 source("R/hmsc_model.R")
+source("R/functions.R")
 
 args <- commandArgs(trailingOnly = TRUE)
 n_samples <- if (length(args) >= 1) as.integer(args[1]) else 250L
@@ -35,7 +36,7 @@ nf_ns <- if (length(args) >= 7) as.integer(args[7]) else 3L
 prey <- !(length(args) >= 8 && args[8] == "noprey")
 set.seed(20261016)
 
-d <- readRDS("data/derived/phase1_inputs.rds")
+d <- readRDS(phase1_inputs_file())
 m <- build_hmsc_m2_2lev(d, nf_sp = nf_sp, nf_ns = nf_ns, prey = prey)
 alphapw <- if (grepl("^a[0-9.]+$", grid)) cbind(as.numeric(sub("^a", "", grid)), 1) else switch(grid,
   default = NULL,
@@ -53,6 +54,7 @@ mins <- as.numeric(difftime(Sys.time(), t0, units = "mins"))
 suffix <- if (grid == "default" && nf_sp == 2 && nf_ns == 3) "" else
   sprintf("_%s_nf%d%d", grid, nf_sp, nf_ns)
 if (!prey) suffix <- paste0(suffix, "_noprey")
+suffix <- paste0(suffix, phase1_tag())
 out_file <- sprintf("output/models/hmsc_m2_pa_2lev_s%d_t%d_tr%d_c%d%s.rds",
                     n_samples, thin, transient, n_chains, suffix)
 saveRDS(m, out_file)
