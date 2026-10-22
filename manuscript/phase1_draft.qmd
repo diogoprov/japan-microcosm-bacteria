@@ -50,7 +50,10 @@ prediction in both cases, indicating local spatial autocorrelation rather
 than broad spatial gradients. A single ASV, `r round(100 * top1_share)`% of
 all reads, dominated almost every patch; it was identical to
 *Legionella*-like bacteria from testate amoebae and distant from all
-described species. [PENDING: one sentence on phylogenetic signal.] Resource
+described species. Responses to the resource and to both bacterivorous
+ciliates were phylogenetically conserved (Pagel's λ =
+`r lam_f("paramecium")`–`r lam_f("seed")`), whereas responses to the
+predator and to patch position showed little or no phylogenetic signal. Resource
 supply and prey identity structure these bacterial communities more than
 the top predator does, and disturbance erodes their spatial structure.
 
@@ -210,10 +213,23 @@ used a normal likelihood for the log counts. Variance was partitioned among
 predictors and random levels with the Hmsc variance partitioning, averaged
 over ASVs.
 
-[PENDING: phylogenetic variant. The occurrence model was refitted with the
-phylogenetic correlation matrix of the ASVs (ultrametric ML tree; and a
-taxonomy-based tree as check), which estimates the phylogenetic signal ρ
-of the responses.]
+## Phylogenetic signal in the responses
+
+A version of the occurrence model with the phylogenetic correlation matrix
+of the ASVs was not feasible (about 19 s per MCMC iteration, or six days per
+chain). Phylogenetic signal was therefore measured in the estimated
+responses: for each predictor, Pagel's λ of the posterior mean coefficients
+of the 339 ASVs (posterior mode 1), estimated by maximum likelihood with
+phytools `r packageVersion("phytools")` (Revell 2012) and tested against λ = 0 with a
+likelihood-ratio test, on the ultrametric ML tree and, as a check, on a
+tree built from the taxonomy. We used λ rather than Blomberg's K because it
+has a likelihood-based test and is more robust to an imprecise tree
+(Münkemüller et al. 2012); as an index of phylogenetic signal, λ measures how
+much closely related taxa resemble each other relative to Brownian motion,
+independently of the rate of evolution (Pearse et al. 2025). The posterior
+standard deviations were not included as measurement error: the posterior
+means are already shrunk towards the community mean, and with the error
+term λ reached its upper bound for every predictor.
 
 ## Predator effect through prey
 
@@ -342,8 +358,7 @@ associations: *Colpidium* with more occurrences
 (`r rng("paramecium", "n_neg_0.95")` ASVs). Edge patches had more occurrences
 of `r rng("edge", "n_pos_0.95")` ASVs. *Didinium* had a supported effect on
 `r rng("didinium", "n_pos_0.95")` ASVs, well below the about `r chance` per
-direction expected by chance. ASVs that responded to seed were spread across
-the phylogeny (Supplementary Information).
+direction expected by chance.
 
 ```{r}
 #| label: fig-beta
@@ -564,8 +579,19 @@ knitr::include_graphics(normalizePath("output/figures/legionellaceae_tree.png"))
 
 ## Phylogenetic signal
 
-[PENDING: ρ from the phylogenetic model, comparison of coefficients with the
-main model, and random-fold cross-validation.]
+Responses to the resource and to both prey were phylogenetically conserved:
+λ = `r lam_f("seed")` for seed (*P* `r lam_p("seed")`), `r lam_f("colpidium")`
+for *Colpidium* (*P* `r lam_p("colpidium")`) and `r lam_f("paramecium")` for
+*Paramecium* (*P* `r lam_p("paramecium")`). The response to *Didinium* had a
+weak signal (λ = `r lam_f("didinium")`, *P* `r lam_p("didinium")`) that was
+not supported on the taxonomy tree (λ = `r lam_f("didinium", "taxonomy")`,
+*P* `r lam_p("didinium", "taxonomy")`), and the response to edge position had
+none (λ = `r lam_f("edge")`, *P* `r lam_p("edge")`). The taxonomy tree gave
+the same ranking (λ = `r paste(sapply(c("seed", "colpidium", "paramecium", "didinium", "edge"), lam_f, tr = "taxonomy"), collapse = ", ")`
+in the same order). Because the modelled ASVs are the most prevalent ones
+rather than a random sample of the community, and because the test treats
+the posterior means as exact, these values describe the common taxa and are
+more uncertain than the *P* values suggest (Pearse et al. 2025).
 
 # AI disclosure
 
@@ -684,6 +710,10 @@ Merkle EC, Furr D, Rabe-Hesketh S (2019) Bayesian comparison of latent
 variable models: conditional versus marginal likelihoods. *Psychometrika*
 84: 802–829. doi:10.1007/s11336-019-09679-0
 
+Münkemüller T, Lavergne S, Bzeznik B, Dray S, Jombart T, Schiffers K,
+Thuiller W (2012) How to measure and test phylogenetic signal. *Methods in
+Ecology and Evolution* 3: 743–756. doi:10.1111/j.2041-210x.2012.00196.x
+
 Nearing JT, Douglas GM, Comeau AM, Langille MGI (2018) Denoising the
 denoisers: an independent evaluation of microbiome sequence
 error-correction approaches. *PeerJ* 6: e5364. doi:10.7717/peerj.5364
@@ -696,6 +726,10 @@ Abrego N (2017) How to make more out of community data? A conceptual
 framework and its implementation as models and software. *Ecology Letters*
 20: 561–576. doi:10.1111/ele.12757
 
+Pearse WD, Davies TJ, Wolkovich EM (2025) How to define, use, and interpret
+Pagel's λ (lambda) in ecology and evolution. *Global Ecology and
+Biogeography* 34: e70012. doi:10.1111/geb.70012
+
 Quast C, Pruesse E, Yilmaz P, Gerken J, Schweer T, Yarza P, Peplies J,
 Glöckner FO (2013) The SILVA ribosomal RNA gene database project: improved
 data processing and web-based tools. *Nucleic Acids Research* 41: D590–D596.
@@ -704,6 +738,10 @@ doi:10.1093/nar/gks1219
 R Core Team (2026) R: A Language and Environment for Statistical Computing.
 R Foundation for Statistical Computing, Vienna, Austria.
 doi:10.32614/R.manuals
+
+Revell LJ (2012) phytools: an R package for phylogenetic comparative
+biology (and other things). *Methods in Ecology and Evolution* 3: 217–223.
+doi:10.1111/j.2041-210x.2011.00169.x
 
 Sinclair L, Osman OA, Bertilsson S, Eiler A (2015) Microbial community
 composition and diversity via 16S rRNA gene amplicons: evaluating the

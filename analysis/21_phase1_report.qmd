@@ -36,6 +36,8 @@ main <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c4_fine_nf12", tag)
 c16 <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12", tag)
 rd <- \(stub, what) read_csv(file.path(hm, paste0(stub, "_", what, ".csv")), show_col_types = FALSE)
 rx <- \(what) read_csv(file.path(ex, paste0(what, ".csv")), show_col_types = FALSE)
+lam <- rx("phylo_signal_betas")
+lam_f <- \(t, tr = "ml") sprintf("%.2f", lam$lambda[lam$tree == tr & lam$term == t])
 rdd <- \(what) read_csv(file.path(dd, paste0(what, ".csv")), show_col_types = FALSE)
 # One table per latent-factor mode of the 16-chain fit (see the appendix).
 rm3 <- \(what) map_dfr(1:3, \(k) rd(sprintf("%s_mode%d", c16, k), what) |> mutate(mode = k, .before = 1))
@@ -107,8 +109,10 @@ Main results:
    identical to *Legionella*-like bacteria isolated from the testate amoeba
    *Arcella* and only 94.6% identical to the nearest described species, so
    it is most likely an undescribed amoeba-associated lineage.
-7. **Phylogenetic signal in the responses:** [PENDING: ρ from the
-   phylogenetic model, running].
+7. **Phylogenetic signal in the responses:** closely related ASVs respond
+   alike to the resource and to both prey (Pagel's λ =
+   `r lam_f("paramecium")`–`r lam_f("seed")`), but not to *Didinium* or to
+   edge position (λ ≤ `r lam_f("didinium")`).
 
 **What changed with the reprocessing.** The ASVs reproduce the composition
 of the original OTU table almost exactly (Procrustes and Mantel r ≥ 0.96;
@@ -248,7 +252,8 @@ b3 |>
   (`r rng("didinium", "n_pos_0.95")` positive), well below the
   `r chance` per direction expected by chance.
 - The responses of the abundant taxa are shown on the phylogeny in appendix
-  A9: seed effects are spread across most clades.
+  A9: seed effects occur in most clades, but within clades closely related
+  ASVs respond alike (next section).
 - **Possible batch effect (OTU table, not refitted with ASVs).** Lattice row,
   which may reflect how samples were split among sequencing runs, explained
   7.5% of the variation when added to the OTU model and reduced the number
@@ -578,9 +583,39 @@ mem_sp |>
 
 ## Phylogenetic signal in the responses
 
-[PENDING: phylogenetic Hmsc variant (ML tree of the ASVs, IQ-TREE; taxonomy
-tree as check), running. Will report ρ, its interval, the comparison of the
-coefficients with the main model and the random-fold cross-validation.]
+Fitting the occurrence model with the phylogeny built in was not feasible
+(about six days per chain), so we asked a simpler question of the fitted
+model: do closely related ASVs have similar responses? Pagel's λ measures
+this on a 0–1 scale (0: no resemblance beyond chance; 1: resemblance as
+expected if responses evolved gradually along the tree). It was computed on
+the posterior mean coefficients of the 339 ASVs, on the ML tree and, as a
+check, on a taxonomy tree (analysis/38).
+
+```{r}
+#| label: tbl-lambda
+#| tbl-cap: "Pagel's λ of the ASV responses to each predictor (posterior mode 1). P: likelihood-ratio test against λ = 0."
+lam |>
+  transmute(tree = if_else(tree == "ml", "ML tree", "Taxonomy tree"), term,
+            cell = sprintf("%.2f (P %s)", lambda,
+                           if_else(lambda_p < 0.001, "< 0.001", sprintf("= %.3f", lambda_p)))) |>
+  pivot_wider(names_from = tree, values_from = cell) |>
+  knitr::kable()
+```
+
+- **Resource and prey:** strong signal (λ `r lam_f("paramecium")`–`r lam_f("seed")`
+  on the ML tree, similar on the taxonomy tree). How a taxon responds to
+  extra resource or to grazing by *Paramecium* and *Colpidium* is a
+  property shared by related lineages.
+- ***Didinium***: weak signal on the ML tree (λ = `r lam_f("didinium")`),
+  not supported on the taxonomy tree. Consistent with the predator acting
+  only through its prey.
+- **Edge:** no signal.
+- Caveats: only the prevalent ASVs are included (not a random sample), and
+  the test ignores the uncertainty of the coefficients, so the P values are
+  optimistic. A version including that uncertainty as measurement error was
+  degenerate (λ = 1 for every predictor, because the coefficients are
+  already shrunk by the model) and was discarded. We kept λ rather than
+  Blomberg's K (one index only; Münkemüller et al. 2012).
 
 # Limitations
 

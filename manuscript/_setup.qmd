@@ -91,4 +91,10 @@ blast16 <- read_tsv(file.path(dd, "blast_16S_refseq_local.tsv"), col_names = c("
                     show_col_types = FALSE) |>
   group_by(asv) |> slice_max(bitscore, n = 1, with_ties = FALSE) |> ungroup()
 leg_best <- blast16 |> filter(asv %in% leg)
+
+# Pagel's lambda of the mode-1 coefficients (analysis/38)
+lam <- rx("phylo_signal_betas")
+lam_ml <- \(t) lam |> filter(tree == "ml", term == t)
+lam_f <- \(t, tr = "ml") sprintf("%.2f", lam$lambda[lam$tree == tr & lam$term == t])
+lam_p <- \(t, tr = "ml") { p <- lam$lambda_p[lam$tree == tr & lam$term == t]; if (p < 0.001) "< 0.001" else if (p < 0.1) sprintf("= %.3f", p) else sprintf("= %.2f", p) }
 ```

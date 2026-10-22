@@ -1781,3 +1781,19 @@ Todos os critérios da seção 48 passaram.
 - **ENA:** o fluxo está em `docs/ena_submission.md`, com `analysis/34_ena_prepare.R` (planilha de amostras ERC000025, manifestos e MD5) e `analysis/35_ena_submit.sh` (Webin-CLI). O usuário faz o depósito depois da autorização dos coautores.
 - **Reprodução a partir do ENA:** `analysis/30_dada2.R fetch <PRJEB>` baixa os arquivos submetidos e confere o MD5. `DADA2_RAW` aponta o pipeline para essa pasta.
 - **Zenodo:** antes da submissão, formatar o `.qmd` (relatório e compêndio) para depósito, mostrando o fluxo completo das análises, dos FASTQ às figuras: ordem dos scripts, versões e o caminho a partir do ENA. Decidir com os coautores o que entra, já que os dados de protistas e o desenho são de outros autores.
+
+## 57. Sinal filogenético nas respostas (2026-10-22)
+
+- O Hmsc com matriz de correlação filogenética (C) foi cancelado: ~19 s por
+  iteração, ~6 dias por cadeia (145 h para 27.500 iterações).
+- Substituto post hoc (`analysis/38_phylo_signal_betas.R`): Pagel's λ (phytools,
+  LRT contra λ = 0) das médias posteriores dos betas do modo 1 (339 ASVs),
+  árvore ML ultramétrica e árvore taxonômica. Só λ, sem Blomberg's K
+  (decisão do Diogo: um índice só; Münkemüller et al. 2012).
+- Versão com SD posterior como erro de medida descartada: λ = 1 com p = 1 em
+  todos os termos (var das médias ≈ SD² médio; médias já encolhidas).
+- Resultado (ML / taxonomia): seed 0.71 / 0.80; Colpidium 0.48 / 0.60;
+  Paramecium 0.45 / 0.35 (todos p < 0.001); Didinium 0.19 (p = 0.045) /
+  0.10 (p = 0.09); edge 0.03 / 0.00 (n.s.).
+- Entrou no Abstract, Methods e Results do manuscrito (com Pearse et al. 2025
+  GEB e Revell 2012) e no relatório (item 7 do sumário e seção própria).
