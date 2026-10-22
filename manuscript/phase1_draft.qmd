@@ -106,15 +106,15 @@ deposited in the European Nucleotide Archive [PENDING: accession].
 
 Reads were processed into amplicon sequence variants (ASVs) with DADA2
 `r dsum$dada2` (Callahan et al. 2016) in R. Primers were removed with
-cutadapt [CITAR: cutadapt], discarding read pairs without both primers.
+cutadapt (Martin 2011), discarding read pairs without both primers.
 Forward and reverse reads were truncated at 260 and 190 bp, where the
 quality of the reverse reads dropped sharply, and filtered with a maximum of
 2 (forward) and 4 (reverse) expected errors. Error models were learned from
 the run, sequence variants were inferred with pseudo-pooling across samples,
 read pairs were merged with at least 12 bp of overlap, sequences outside
 395–435 bp were discarded, and chimeras were removed with the consensus
-method. ASVs were classified against SILVA 138.2 [CITAR: SILVA; SILVA
-138.2 DADA2 training set], and chloroplasts, mitochondria and sequences
+method. ASVs were classified against SILVA 138.2 (Quast et al. 2013; Callahan
+2024), and chloroplasts, mitochondria and sequences
 unclassified at kingdom level were removed. Of
 `r big(sum(trk$input))` read pairs, `r big(sum(trk$nonchim, na.rm = TRUE))`
 (`r round(100 * sum(trk$nonchim, na.rm = TRUE) / sum(trk$input))`%) remained
@@ -131,7 +131,7 @@ depth per patch, Procrustes and Mantel correlations between Hellinger
 distances (threshold r ≥ 0.8), the relative abundance of the dominant
 family, and the pooled db-RDA (see below). To check that the results did not
 depend on the clustering method, ASVs were also clustered at 97% identity
-with DECIPHER [CITAR: DECIPHER] and compared in the same way (Supplementary
+with DECIPHER (Wright 2016) and compared in the same way (Supplementary
 Information).
 
 Two response matrices were derived. For occurrence, an ASV was present in a
@@ -145,13 +145,14 @@ conditional on presence.
 
 ## Phylogeny and identification of the dominant taxa
 
-The modelled ASVs were aligned with DECIPHER, and a maximum-likelihood tree
+The modelled ASVs were aligned with DECIPHER (Wright 2016), and a maximum-likelihood tree
 was inferred with IQ-TREE `r sub(".*version ([0-9.]+).*", "\\1", system("iqtree3 --version", intern = TRUE)[1])`
-[CITAR: IQ-TREE; ModelFinder; UFBoot] with automatic model selection and
-1,000 ultrafast bootstrap replicates. The most abundant ASVs and all
+(Wong et al. 2026), with the substitution model selected by ModelFinder
+(Kalyaanamoorthy et al. 2017) and 1,000 ultrafast bootstrap replicates
+(UFBoot2; Hoang et al. 2018). The most abundant ASVs and all
 Legionellaceae ASVs were compared with the NCBI nucleotide collection
 (BLASTN) and with the NCBI RefSeq 16S rRNA database of type material
-(local BLAST+) [CITAR: BLAST+]. The Legionellaceae ASVs were placed in a
+(local BLAST+; Camacho et al. 2009). The Legionellaceae ASVs were placed in a
 second tree with their closest database sequences, described *Legionella*
 species and *Coxiella burnetii* as outgroup, trimmed to the amplicon
 region.
@@ -177,8 +178,8 @@ included in the occurrence models; instead, we repeated the pooled db-RDA
 
 ## Joint species distribution models
 
-We fitted hierarchical models of species communities (Hmsc; Tikhonov et al.
-2025) [CITAR: Ovaskainen et al. 2017 Hmsc framework]. The occurrence model
+We fitted hierarchical models of species communities (Hmsc; Ovaskainen et al. 2017;
+Tikhonov et al. 2025). The occurrence model
 was a probit model with the predictors above as fixed effects and two
 random levels on the patches: a spatial level with one latent factor and an
 exponential spatial kernel (landscapes placed 100 units apart, so that
@@ -201,8 +202,8 @@ and the total residual fraction (Supplementary Information).
 To obtain an identified spatial component, we refitted the occurrence and
 abundance models with explicit spatial predictors: the five Moran's
 eigenvector maps (MEMs) with the largest positive Moran's I of the 10 × 10
-rook lattice [CITAR: Dray et al. 2006 MEM], computed with adespatial
-[CITAR: adespatial], entered for each landscape separately (zero outside the
+rook lattice (Dray et al. 2006), computed with adespatial
+(Dray et al. 2026), entered for each landscape separately (zero outside the
 landscape; 20 columns), together with the same fixed effects and one
 non-spatial level with two latent factors (8 chains). The abundance model
 used a normal likelihood for the log counts. Variance was partitioned among
@@ -270,11 +271,11 @@ was also fitted without the prey, to test the total effect of *Didinium* on
 composition, and with the inoculated ciliate as an additional factor.
 
 All analyses were run in R `r paste(R.version$major, R.version$minor, sep = ".")`
-[CITAR: R Core Team] with dada2 `r packageVersion("dada2")`, DECIPHER
+(R Core Team 2026) with dada2 `r packageVersion("dada2")`, DECIPHER
 `r packageVersion("DECIPHER")`, Hmsc `r packageVersion("Hmsc")`, brms
 `r packageVersion("brms")`, vegan `r packageVersion("vegan")`, adespatial
 `r packageVersion("adespatial")` and ggtree `r packageVersion("ggtree")`
-[CITAR: ggtree]. Code is available at [PENDING: Zenodo DOI].
+(Yu et al. 2017). Code is available at [PENDING: Zenodo DOI].
 
 # Results
 
@@ -577,13 +578,28 @@ processing at Uppsala University, and Helen Wang for the DNA extractions
 Bürkner P-C (2017) brms: An R package for Bayesian multilevel models using
 Stan. *Journal of Statistical Software* 80(1). doi:10.18637/jss.v080.i01
 
+Callahan B (2024) Silva taxonomic training data formatted for DADA2 (Silva
+version 138.2). Zenodo. doi:10.5281/zenodo.14169026
+
 Callahan BJ, McMurdie PJ, Rosen MJ, Han AW, Johnson AJA, Holmes SP (2016)
 DADA2: high-resolution sample inference from Illumina amplicon data.
 *Nature Methods* 13: 581–583. doi:10.1038/nmeth.3869
 
+Camacho C, Coulouris G, Avagyan V, Ma N, Papadopoulos J, Bealer K, Madden TL
+(2009) BLAST+: architecture and applications. *BMC Bioinformatics* 10: 421.
+doi:10.1186/1471-2105-10-421
+
 Clappe S, Dray S, Peres-Neto PR (2018) Beyond neutrality: disentangling the
 effects of species sorting and spurious correlations in community analysis.
 *Ecology* 99: 1737–1747. doi:10.1002/ecy.2376
+
+Dray S, Bauman D, Blanchet G, Borcard D, Clappe S, Guénard G, Jombart T,
+Larocque G, Legendre P, Madi N, Wagner HH (2026) adespatial: Multivariate
+Multiscale Spatial Analysis. R package version 0.3-29.
+
+Dray S, Legendre P, Peres-Neto PR (2006) Spatial modelling: a comprehensive
+framework for principal coordinate analysis of neighbour matrices (PCNM).
+*Ecological Modelling* 196: 483–493. doi:10.1016/j.ecolmodel.2006.02.015
 
 Gomaa F, Gersh M, Cavanaugh CM (2018) Diverse *Legionella*-like bacteria
 associated with testate amoebae of the genus *Arcella* (Arcellinida:
@@ -593,6 +609,14 @@ doi:10.1111/jeu.12511
 Herlemann DPR, Labrenz M, Jürgens K, Bertilsson S, Waniek JJ, Andersson AF
 (2011) Transitions in bacterial communities along the 2000 km salinity
 gradient of the Baltic Sea. *ISME Journal* 5: 1571–1579.
+
+Hoang DT, Chernomor O, von Haeseler A, Minh BQ, Vinh LS (2018) UFBoot2:
+improving the ultrafast bootstrap approximation. *Molecular Biology and
+Evolution* 35: 518–522. doi:10.1093/molbev/msx281
+
+Kalyaanamoorthy S, Minh BQ, Wong TKF, von Haeseler A, Jermiin LS (2017)
+ModelFinder: fast model selection for accurate phylogenetic estimates.
+*Nature Methods* 14: 587–589. doi:10.1038/nmeth.4285
 
 Lebret K, Langenheder S, Colinas N, Östman Ö, Lindström ES (2018) Increased
 water colour affects freshwater plankton communities in a mesocosm study.
@@ -608,6 +632,9 @@ Livingston G, Fukumori K, Provete DB, Kawachi M, Takamura N, Leibold MA
 microbial landscapes. *Journal of Animal Ecology* 86: 501–510.
 doi:10.1111/1365-2656.12639
 
+Martin M (2011) Cutadapt removes adapter sequences from high-throughput
+sequencing reads. *EMBnet.journal* 17(1): 10. doi:10.14806/ej.17.1.200
+
 Merkle EC, Furr D, Rabe-Hesketh S (2019) Bayesian comparison of latent
 variable models: conditional versus marginal likelihoods. *Psychometrika*
 84: 802–829. doi:10.1007/s11336-019-09679-0
@@ -618,6 +645,20 @@ error-correction approaches. *PeerJ* 6: e5364. doi:10.7717/peerj.5364
 
 Oksanen J et al. (2026) vegan: Community Ecology Package. R package version
 2.7-6. doi:10.32614/CRAN.package.vegan
+
+Ovaskainen O, Tikhonov G, Norberg A, Blanchet FG, Duan L, Dunson D, Roslin T,
+Abrego N (2017) How to make more out of community data? A conceptual
+framework and its implementation as models and software. *Ecology Letters*
+20: 561–576. doi:10.1111/ele.12757
+
+Quast C, Pruesse E, Yilmaz P, Gerken J, Schweer T, Yarza P, Peplies J,
+Glöckner FO (2013) The SILVA ribosomal RNA gene database project: improved
+data processing and web-based tools. *Nucleic Acids Research* 41: D590–D596.
+doi:10.1093/nar/gks1219
+
+R Core Team (2026) R: A Language and Environment for Statistical Computing.
+R Foundation for Statistical Computing, Vienna, Austria.
+doi:10.32614/R.manuals
 
 Sinclair L, Osman OA, Bertilsson S, Eiler A (2015) Microbial community
 composition and diversity via 16S rRNA gene amplicons: evaluating the
@@ -631,3 +672,15 @@ Vehtari A, Gelman A, Gabry J (2017) Practical Bayesian model evaluation
 using leave-one-out cross-validation and WAIC. *Statistics and Computing*
 27: 1413–1432. doi:10.1007/s11222-016-9696-4
 
+Wong TKF, Ly-Trong N, Ren H, Demotte P, Baños H, Roger AJ et al. (2026)
+IQ-TREE 3: phylogenomic inference software using complex evolutionary
+models. *Molecular Biology and Evolution* 43: msag117.
+doi:10.1093/molbev/msag117
+
+Wright ES (2016) Using DECIPHER v2.0 to analyze big biological sequence data
+in R. *The R Journal* 8(1): 352. doi:10.32614/RJ-2016-025
+
+Yu G, Smith DK, Zhu H, Guan Y, Lam TT-Y (2017) ggtree: an R package for
+visualization and annotation of phylogenetic trees with their covariates and
+other associated data. *Methods in Ecology and Evolution* 8: 28–36.
+doi:10.1111/2041-210X.12628
