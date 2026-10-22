@@ -1775,3 +1775,9 @@ Todos os critérios da seção 48 passaram.
 - **Contratempos:**
   - A busca em linhagens-tipo no BLAST online ficou na fila por mais de uma hora, por isso foi refeita localmente.
   - A base pré-formatada `16S_ribosomal_RNA` deu erro de LMDB no macOS. Foi refeita com `makeblastdb -blastdb_version 4`.
+
+## 56. Depósitos: ENA e Zenodo (planejado em 2026-10-22)
+
+- **ENA:** o fluxo está em `docs/ena_submission.md`, com `analysis/34_ena_prepare.R` (planilha de amostras ERC000025, manifestos e MD5) e `analysis/35_ena_submit.sh` (Webin-CLI). O usuário faz o depósito depois da autorização dos coautores.
+- **Reprodução a partir do ENA:** `analysis/30_dada2.R fetch <PRJEB>` baixa os arquivos submetidos e confere o MD5. `DADA2_RAW` aponta o pipeline para essa pasta.
+- **Zenodo:** antes da submissão, formatar o `.qmd` (relatório e compêndio) para depósito, mostrando o fluxo completo das análises, dos FASTQ às figuras: ordem dos scripts, versões e o caminho a partir do ENA. Decidir com os coautores o que entra, já que os dados de protistas e o desenho são de outros autores.

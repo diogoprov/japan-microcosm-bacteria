@@ -7,7 +7,12 @@
 # Usage:
 #   Rscript analysis/30_dada2.R prep [cores]            primer removal + quality profiles
 #   Rscript analysis/30_dada2.R run <truncF> <truncR> [cores]
-# Inputs: data/raw/miseq_2015_AHWAP/**/*_R[12]_001.fastq.gz (read-only);
+#   Rscript analysis/30_dada2.R fetch <ENA study accession>
+#     downloads the deposited reads from ENA (as submitted, MD5-checked) into
+#     data/raw/ena_<accession>/; then run prep and run with
+#     DADA2_RAW=data/raw/ena_<accession> to reprocess from the archive.
+# Inputs: data/raw/miseq_2015_AHWAP/**/*_R[12]_001.fastq.gz (read-only), or
+#         the folder in DADA2_RAW;
 #         data/reference/silva_138.2/ (Zenodo record 14169026).
 # Outputs: data/derived/dada2/ (trimmed and filtered reads, checkpoints,
 #          seqtab, taxonomy, read tracking) and output/phase1/dada2/.
@@ -20,7 +25,33 @@ args <- commandArgs(trailingOnly = TRUE)
 mode <- args[1]
 arg <- \(i, default) if (length(args) >= i) args[i] else default
 set.seed(20261021)
-raw_dir <- "data/raw/miseq_2015_AHWAP"
+raw_dir <- Sys.getenv("DADA2_RAW", "data/raw/miseq_2015_AHWAP")
+
+if (mode == "fetch") {
+  # Files as submitted (submitted_ftp; read 1 then read 2, as in the Webin-CLI
+  # manifests of analysis/34), renamed to the Illumina pattern used below.
+  acc <- arg(2, NA); stopifnot(!is.na(acc))
+  dest <- file.path("data/raw", paste0("ena_", acc))
+  dir.create(dest, recursive = TRUE, showWarnings = FALSE)
+  report <- read_tsv(sprintf("https://www.ebi.ac.uk/ena/portal/api/filereport?accession=%s&result=read_run&fields=run_accession,sample_alias,submitted_ftp,submitted_md5&format=tsv&limit=0", acc),
+                  show_col_types = FALSE) |>
+    separate_wider_delim(c(submitted_ftp, submitted_md5), ";", names = c("r1", "r2"))
+  stopifnot(nrow(report) > 0)
+  files <- report |>
+    pivot_longer(c(submitted_ftp_r1, submitted_ftp_r2), names_to = "read", values_to = "url") |>
+    mutate(read = sub("submitted_ftp_", "", read),
+           md5 = if_else(read == "r1", submitted_md5_r1, submitted_md5_r2),
+           path = file.path(dest, sprintf("Sample_%s_%s_L001_%s_001.fastq.gz", sample_alias, run_accession, toupper(read))))
+  for (i in seq_len(nrow(files))) {
+    if (!file.exists(files$path[i]) || unname(tools::md5sum(files$path[i])) != files$md5[i])
+      download.file(paste0("https://", files$url[i]), files$path[i], mode = "wb", quiet = TRUE)
+  }
+  ok <- unname(tools::md5sum(files$path)) == files$md5
+  write_tsv(select(files, run_accession, sample_alias, read, path, md5), file.path(dest, "ena_files.tsv"))
+  message(sum(ok), " of ", nrow(files), " files downloaded with matching MD5")
+  stopifnot(all(ok))
+  quit(save = "no")
+}
 work <- "data/derived/dada2"
 out_dir <- "output/phase1/dada2"
 dir.create(file.path(work, "cutadapt"), recursive = TRUE, showWarnings = FALSE)

@@ -15,3 +15,6 @@ data/raw/
 
 # Public reference databases (downloaded; see analysis/30_dada2.R)
 data/reference/
+
+# Local tools (e.g. Webin-CLI jar)
+tools/
