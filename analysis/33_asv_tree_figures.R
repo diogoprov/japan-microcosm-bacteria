@@ -7,7 +7,9 @@
 # Outputs: output/figures/asv_tree_ml.png, output/figures/asv_tree_msa.png
 
 suppressMessages({library(tidyverse); library(ggtree); library(ape)})
-p <- readRDS("data/derived/dada2/phylo_C.rds"); tr <- p$ml
+# Drawn: the ML tree with branch lengths in substitutions per site, rooted at
+# the midpoint (the ultrametric version used by Hmsc has relative units only).
+p <- readRDS("data/derived/dada2/phylo_C.rds"); tr <- phangorn::midpoint(p$ml_raw)
 a <- readRDS("data/derived/dada2/asv_tables.rds")
 tx <- a$asv_tax |> mutate(reads = colSums(a$asv)[asv]) |> filter(asv %in% tr$tip.label) |>
   mutate(share = reads / sum(colSums(a$asv)),
@@ -34,6 +36,8 @@ pal <- pal[intersect(names(pal), unique(clades$group))]
 g <- ggtree(tr, layout = "circular", linewidth = 0.25, colour = "grey35") %<+% tx +
   geom_hilight(data = clades, aes(node = node, fill = group), alpha = 0.25, extend = 0.12) +
   geom_tippoint(aes(size = share), colour = "grey15", alpha = 0.7) +
+  # Scale bar drawn radially in the empty sector between Legionellaceae and Alphaproteobacteria.
+  geom_treescale(x = 0.55, y = round(0.70 * Ntip(tr)), width = 0.1, fontsize = 2.8, linesize = 0.5, offset = 4) +
   geom_tiplab2(aes(subset = isTip & share > 0.02, label = lab), size = 2.4, offset = 0.03) +
   scale_fill_manual(values = pal, name = NULL) +
   scale_size_area(max_size = 6, breaks = c(0.001, 0.01, 0.1, 0.5), labels = c("0.1%", "1%", "10%", "50%"),
@@ -49,6 +53,7 @@ w <- stats::filter(ent, rep(1 / 150, 150), sides = 1)
 end <- which.max(w); win <- c(end - 149, end)
 r <- ggtree(tr, linewidth = 0.2) %<+% tx +
   geom_tippoint(aes(colour = group), size = 0.8) +
+  geom_treescale(x = 0, y = -6, width = 0.05, fontsize = 2.8, linesize = 0.4, offset = 2) +
   scale_colour_manual(values = pal, na.value = "grey70", name = "Clade") +
   guides(colour = guide_legend(override.aes = list(size = 3)))
 m <- msaplot(r, aln, offset = 0.06, width = 2.5, window = win) +
