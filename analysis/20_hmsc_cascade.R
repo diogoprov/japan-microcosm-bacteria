@@ -14,7 +14,9 @@ suppressPackageStartupMessages({
 })
 
 stubs <- set_names(commandArgs(trailingOnly = TRUE)[1:2], c("total", "direct"))
+source("R/functions.R")
 out_dir <- "output/phase1/hmsc"
+sfx <- phase1_tag()
 ms <- map(stubs, \(s) readRDS(file.path("output/models", paste0(s, ".rds"))))
 stopifnot(identical(ms$total$spNames, ms$direct$spNames))
 
@@ -51,8 +53,8 @@ otu_summary <- by_otu |>
             n_total_supported = sum(abs(total / sd_total) > 1.96),
             n_direct_supported_among_them = sum(abs(total / sd_total) > 1.96 & abs(direct / sd_direct) > 1.96))
 
-write_csv(per_model, file.path(out_dir, "hmsc_cascade_by_model.csv"))
-write_csv(by_otu, file.path(out_dir, "hmsc_cascade_by_otu.csv"))
-write_csv(otu_summary, file.path(out_dir, "hmsc_cascade_summary.csv"))
+write_csv(per_model, file.path(out_dir, paste0("hmsc_cascade_by_model", sfx, ".csv")))
+write_csv(by_otu, file.path(out_dir, paste0("hmsc_cascade_by_otu", sfx, ".csv")))
+write_csv(otu_summary, file.path(out_dir, paste0("hmsc_cascade_summary", sfx, ".csv")))
 print(per_model, width = Inf)
 print(otu_summary, width = Inf)

@@ -19,8 +19,10 @@ n_rand <- if (length(args) >= 2) as.integer(args[2]) else 799
 out_dir <- "output/phase1"
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
-counts <- readRDS("data/derived/otu_counts_prokaryote.rds")
+source("R/functions.R")
 samples <- read_csv("data/derived/samples.csv", show_col_types = FALSE)
+counts <- phase1_counts(samples$sample_id)
+samples$depth_prok <- colSums(counts)
 patches <- read_csv("data/derived/patches_all400.csv", show_col_types = FALSE) |>
   mutate(land_id = paste(disturbance, landscape, sep = "_"))
 spatial <- readRDS("data/derived/spatial_lattice.rds")
@@ -158,7 +160,7 @@ res <- expand_grid(L = lands, tr = c("hellinger", "rclr")) |>
 summ <- map_dfr(res, "summary")
 uniq <- map_dfr(res, "unique")
 frac <- map_dfr(res, "fractions")
-tag <- paste0("_d", min_depth)
+tag <- paste0("_d", min_depth, phase1_tag())
 write_csv(summ, file.path(out_dir, paste0("dbrda_summary", tag, ".csv")))
 write_csv(uniq, file.path(out_dir, paste0("dbrda_unique", tag, ".csv")))
 write_csv(frac, file.path(out_dir, paste0("dbrda_fractions", tag, ".csv")))

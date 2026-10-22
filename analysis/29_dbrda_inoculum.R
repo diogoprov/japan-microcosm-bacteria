@@ -13,8 +13,9 @@ suppressPackageStartupMessages({
   library(vegan)
 })
 set.seed(20261019)
-out_dir <- "output/phase1/extras"
-d <- readRDS("data/derived/phase1_inputs.rds")
+source("R/functions.R")
+out_dir <- paste0("output/phase1/extras", phase1_tag())
+d <- readRDS(phase1_inputs_file())
 s <- d$samples
 rar <- d$rarefied_counts[s$sample_id, ]
 X <- d$env |> mutate(land_id = s$land_id, inoc = factor(s$inoc_sp_code, 1:3, c("paramecium", "colpidium", "none")))

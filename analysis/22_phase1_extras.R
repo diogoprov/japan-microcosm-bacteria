@@ -29,11 +29,12 @@ suppressPackageStartupMessages({
   library(spdep)
 })
 set.seed(20261018)
-out_dir <- "output/phase1/extras"
+source("R/functions.R")
+out_dir <- paste0("output/phase1/extras", phase1_tag())
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-main <- "hmsc_m2_pa_2lev_s250_t100_tr2500_c4_fine_nf12"
+main <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c4_fine_nf12", phase1_tag())
 m <- readRDS(file.path("output/models", paste0(main, ".rds")))
-d <- readRDS("data/derived/phase1_inputs.rds")
+d <- readRDS(phase1_inputs_file())
 s <- d$samples
 stopifnot(identical(rownames(m$Y), s$sample_id))
 lands <- levels(s$land_id)
@@ -103,13 +104,13 @@ site_cor <- expand_grid(share = c("fixed", "spatial", "nonspatial"),
   }))
 
 # 3. OTU partition vs. abundance and phylum -------------------------------------
-tax <- read_csv("data/derived/taxonomy.csv", show_col_types = FALSE)
-counts <- readRDS("data/derived/otu_counts_prokaryote.rds")[, s$sample_id]
+tax <- phase1_taxonomy()
+counts <- phase1_counts(s$sample_id)
 rel <- rowMeans(sweep(counts, 2, colSums(counts), "/"))
 sp <- read_csv(file.path("output/phase1/hmsc", paste0(main, "_vp_split_species.csv")),
                show_col_types = FALSE) |>
   mutate(fixed = landscape + seed + didinium + prey + edge, rel_abund = rel[otu]) |>
-  left_join(select(tax, otu, phylum = rdp_phylum), by = "otu")
+  left_join(select(tax, otu, phylum), by = "otu")
 otu_abund_cor <- tibble(component = c("fixed", "spatial", "nonspatial"),
                         spearman_rel_abund = map_dbl(component, \(k) cor(sp[[k]], sp$rel_abund, method = "spearman")))
 otu_phylum <- sp |>
@@ -119,7 +120,7 @@ otu_phylum <- sp |>
   arrange(desc(n))
 
 # 4. Fixed effects with and without space -----------------------------------------
-m0 <- readRDS("output/models/hmsc_m2_pa_alpha_S0.rds")
+m0 <- readRDS(sprintf("output/models/hmsc_m2_pa_alpha_S0%s.rds", phase1_tag()))
 b1 <- getPostEstimate(m, "Beta"); b0 <- getPostEstimate(m0, "Beta")
 stopifnot(identical(m$covNames, m0$covNames))
 beta_space <- map_dfr(setdiff(m$covNames, "(Intercept)"), \(k) {

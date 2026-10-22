@@ -69,3 +69,23 @@ num <- function(v) suppressWarnings(as.numeric(v))
 phase1_source <- function() Sys.getenv("PHASE1_DATA", "otu")
 phase1_tag <- function() if (phase1_source() == "asv") "_asv" else ""
 phase1_inputs_file <- function() sprintf("data/derived/phase1_inputs%s.rds", phase1_tag())
+
+# Counts (taxa x samples, columns in the order of sample_ids) and taxonomy of
+# the current Phase 1 data source.
+phase1_counts <- function(sample_ids) {
+  if (phase1_source() == "asv") {
+    asv <- readRDS("data/derived/dada2/asv_tables.rds")$asv
+    key <- sub("\\.merged$", "", sample_ids)
+    out <- matrix(0L, ncol(asv), length(sample_ids), dimnames = list(colnames(asv), sample_ids))
+    has <- key %in% rownames(asv)
+    out[, has] <- t(asv[key[has], ])
+    out
+  } else readRDS("data/derived/otu_counts_prokaryote.rds")[, sample_ids]
+}
+phase1_taxonomy <- function() {
+  if (phase1_source() == "asv") {
+    readRDS("data/derived/dada2/asv_tables.rds")$asv_tax |>
+      dplyr::transmute(otu = asv, phylum = Phylum, family = Family, genus = Genus)
+  } else readr::read_csv("data/derived/taxonomy.csv", show_col_types = FALSE) |>
+    dplyr::transmute(otu, phylum = rdp_phylum, family = rdp_family, genus = rdp_genus)
+}

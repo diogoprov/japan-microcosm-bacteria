@@ -1738,3 +1738,23 @@ Todos os critérios da seção 48 passaram.
   - **Fator espacial suave contra S0:** Δelpd −73 (EP 55) por quadrante; +142 (EP 52) com dobras aleatórias, com AUC 0,64 contra 0,60 e 91% das ASVs melhorando.
   - **Abundância:** R² da validação aleatória 0,018 sem espaço e 0,012 com MEMs.
   - A conclusão "estrutura espacial local" se mantém e fica mais nítida.
+
+## 54. ASVs, passo 1: composição, inóculo e cascata (2026-10-22)
+
+- **db-RDA por paisagem** (`dbrda_*_d2000_asv`): mesmo padrão das OTUs.
+  - Espaço sem distúrbio: Hellinger 0,10–0,11; rCLR 0,32 em No_2.
+  - Recurso: pequeno e significativo.
+  - High_3: recurso 0,10/0,21 e presas 0,05/0,14.
+  - Nenhum fragmento muda de significância de forma relevante.
+- **MSR:** a fração única do ambiente após a correção é um pouco maior que nas OTUs (0,007–0,059). High_2 passa a significativo (p = 0,025; era 0,07).
+- **Inóculo:** idêntico. O ciliado inoculado afeta a composição em Hellinger (p = 0,001), mas não em rCLR. *Paramecium* continua significativo com o inóculo no modelo.
+- **Cascata** (produto de caminhos; modelos de presas sem mudança: *Didinium* → *Paramecium* a = −1,00, IC −1,28 a −0,70; R-hat ≤ 1,004, sem divergências).
+
+  | Efeito | ASVs (média sobre os táxons, IC 95%) | OTUs |
+  |---|---|---|
+  | Direto | 0,013 (−0,065 a 0,096); 2 ASVs com suporte | 0,097 (0,011 a 0,185); 29 OTUs |
+  | Indireto | 0,028 (−0,014 a 0,071); 69% do total | 0,032 (−0,013 a 0,081); 25% |
+  | Total | 0,041 (−0,032 a 0,118) | 0,130 (0,041 a 0,216) |
+
+  - Concordância com o modelo sem presas: r = 0,95.
+  - **Consequência para o texto:** o "pequeno efeito positivo total de *Didinium*" sobre as bactérias não se sustenta com as ASVs. O que resta é o efeito sobre *Paramecium* e um caminho indireto via *Paramecium*, não distinguível de zero. O efeito direto nas OTUs vinha provavelmente da mesma multiplicação de OTUs ruidosas vista em seed (seção 53).

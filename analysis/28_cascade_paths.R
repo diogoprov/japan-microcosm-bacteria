@@ -33,12 +33,13 @@ suppressPackageStartupMessages({
 })
 args <- commandArgs(trailingOnly = TRUE)
 n_cores <- if (length(args)) as.integer(args[1]) else 4L
-out_dir <- "output/phase1/extras"
+source("R/functions.R")
+out_dir <- paste0("output/phase1/extras", phase1_tag())
 fig_dir <- "output/figures"
-hmsc_stub <- "hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12"
+hmsc_stub <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12", phase1_tag())
 set.seed(20261018)
 
-d <- readRDS("data/derived/phase1_inputs.rds")
+d <- readRDS(phase1_inputs_file())
 dat <- d$samples |>
   transmute(sample_id, land_id, paramecium, colpidium) |>
   bind_cols(select(d$env, seed, didinium, edge))
@@ -87,7 +88,7 @@ ppc <- imap_dfr(fits, \(f, p) {
 dir.create(fig_dir, recursive = TRUE, showWarnings = FALSE)
 g <- imap(fits, \(f, p) pp_check(f, type = "dens_overlay", ndraws = 50) +
             scale_x_continuous(trans = "log1p") + ggtitle(p))
-ggsave(file.path(fig_dir, "cascade_prey_ppc.png"), patchwork::wrap_plots(g), width = 8, height = 3.5)
+ggsave(file.path(fig_dir, paste0("cascade_prey_ppc", phase1_tag(), ".png")), patchwork::wrap_plots(g), width = 8, height = 3.5)
 
 # Path a: Didinium -> prey, on the Hmsc covariate scale --------------------
 # For every draw, predictive counts of all patches with Didinium set to 0 and
@@ -131,7 +132,7 @@ summary_tbl <- tibble(
   prop_of_total = mean_over_otus / mean_over_otus[effect == "total"])
 
 # Check against the total effect of the model without prey (analysis/20).
-m1a <- read_csv("output/phase1/hmsc/hmsc_cascade_by_otu.csv", show_col_types = FALSE)
+m1a <- read_csv(sprintf("output/phase1/hmsc/hmsc_cascade_by_otu%s.csv", phase1_tag()), show_col_types = FALSE)
 check <- tibble(cor_total_vs_noprey = cor(by_otu$total, m1a$total[match(by_otu$otu, m1a$otu)]),
                 median_total = median(by_otu$total),
                 median_noprey_total = median(m1a$total))
