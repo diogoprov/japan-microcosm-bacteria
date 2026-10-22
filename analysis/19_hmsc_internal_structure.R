@@ -20,7 +20,8 @@ suppressPackageStartupMessages({
 stub <- commandArgs(trailingOnly = TRUE)[1]
 out_dir <- "output/phase1/hmsc"
 m <- readRDS(file.path("output/models", paste0(stub, ".rds")))
-d <- readRDS("data/derived/phase1_inputs.rds")
+source("R/functions.R")
+d <- readRDS(phase1_inputs_file())
 stopifnot(identical(rownames(m$Y), d$samples$sample_id))
 
 # Fixed effects ---------------------------------------------------------------

@@ -1716,3 +1716,25 @@ Todos os critérios da seção 48 passaram.
     - a validação cruzada melhora para as ASVs raras: a filogenia passa para o modelo principal;
     - nenhum dos dois: apêndice.
   - A árvore de ~400 pb resolve mal as relações profundas; isso entra como limitação.
+
+## 53. Refit com as ASVs: resultados da noite de 21–22/10
+
+- **Modelo principal** (2 níveis, grade "fine", 16 cadeias; 292 manchas, 339 ASVs).
+  - Os modos se repetem quase exatamente:
+    - modo 1: 8 cadeias, α ≈ 1,28, parcela espacial do resíduo 0,42;
+    - modo 2: 5 cadeias, α ≈ 0,51, parcela 0,29;
+    - modo 3: 3 cadeias, α = 0,5, parcela 0,19.
+    - Com as OTUs eram 0,41/0,28/0,19.
+  - O modo 1 converge por completo: R-hat máximo 1,015 (Beta) e 1,022 (Omega). Os modos 2 e 3 têm sub-modos, como antes.
+  - **Partição da variância:** igual nos três modos. Paisagem 0,17–0,18, seed 0,03, presas 0,05, *Didinium* 0,009, borda 0,012; total explicado ~0,27.
+- **Mudança importante: o número de táxons com resposta clara a seed** (suporte > 0,95; contagens de cada modo):
+  - **seed:** 44–51 das 339 ASVs positivas (13–15%), contra 196–233 das 466 OTUs (~45%).
+  - ***Didinium*:** 1–2 ASVs, contra 16–42 OTUs (perto do acaso). Agora o efeito é claramente nulo.
+  - ***Colpidium*:** + 34–53. ***Paramecium*:** − 24–32. Borda: + 13–32. A direção e a ordem de grandeza são as mesmas das OTUs.
+  - **A profundidade não explica a diferença:** ela não difere entre seed e sem seed (log, p = 0,14 nas OTUs e 0,27 nas ASVs). A riqueza acompanha a profundidade nas duas tabelas (r = 0,61 e 0,71).
+  - **Interpretação provável:** a tabela de OTUs tinha muitas OTUs de prevalência intermediária (prevalência média 0,47 contra 0,30) que são variantes ou ruído de poucos táxons reais. Elas compartilham a resposta desses táxons e multiplicam a contagem. O efeito de seed sobre a composição continua forte (db-RDA, seção 51) e a fração explicada é parecida. Muda a frase "metade das OTUs".
+- **Validação cruzada** (ASVs; seção 46 para as OTUs):
+  - **MEMs pioram a previsão:** Δelpd −8.710 (EP 418) por quadrante e −2.493 (EP 207) com dobras aleatórias.
+  - **Fator espacial suave contra S0:** Δelpd −73 (EP 55) por quadrante; +142 (EP 52) com dobras aleatórias, com AUC 0,64 contra 0,60 e 91% das ASVs melhorando.
+  - **Abundância:** R² da validação aleatória 0,018 sem espaço e 0,012 com MEMs.
+  - A conclusão "estrutura espacial local" se mantém e fica mais nítida.
