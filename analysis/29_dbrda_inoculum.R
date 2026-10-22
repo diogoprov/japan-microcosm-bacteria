@@ -5,7 +5,8 @@
 # inoculum rather than grazing. Pooled db-RDA as in analysis/22 (landscape as
 # condition, permutations within landscapes), adding the inoculated species
 # (1 = Paramecium, 2 = Colpidium, 3 = none) as a factor: its marginal effect,
-# and the marginal prey effects with and without it.
+# and the marginal prey effects with and without it. Also the total effect
+# of Didinium on composition (model without prey).
 # Usage: Rscript analysis/29_dbrda_inoculum.R
 
 suppressPackageStartupMessages({
@@ -29,7 +30,10 @@ inoc_prey <- s |>
 fits <- list(
   base = ~ seed + didinium + paramecium + colpidium + edge + Condition(land_id),
   inoc = ~ seed + didinium + paramecium + colpidium + edge + inoc + Condition(land_id),
-  inoc_only = ~ inoc + Condition(land_id)
+  inoc_only = ~ inoc + Condition(land_id),
+  # Total effect of Didinium on composition (prey left out, so the effect
+  # running through the prey is included), for the cascade (plan section 54).
+  no_prey = ~ didinium + seed + edge + Condition(land_id)
 )
 res <- map_dfr(c(hellinger = "hellinger", rclr = "rclr"), \(tr) {
   Y <- decostand(rar, tr)

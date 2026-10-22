@@ -1,0 +1,148 @@
+---
+title: "Supplementary Information"
+subtitle: "Resource, prey and disturbance structure bacterial metacommunities in protist microcosm landscapes"
+date: today
+format:
+  docx:
+    toc: false
+    number-sections: false
+    fig-dpi: 300
+crossref:
+  fig-title: "Figure S"
+  tbl-title: "Table S"
+  fig-prefix: "Figure S"
+  tbl-prefix: "Table S"
+execute:
+  echo: false
+  warning: false
+  message: false
+knitr:
+  opts_knit:
+    root.dir: ".."
+---
+
+{{< include _setup.qmd >}}
+
+## S1. Sequence processing
+
+```{r}
+#| label: tbl-s1
+#| tbl-cap: "Read pairs kept at each DADA2 step (all sequenced patches)."
+tibble(Step = c("Input", "Both primers found", "Quality filter", "Denoised (forward)", "Merged", "Length 395–435 bp", "Without chimeras"),
+       `Read pairs` = colSums(select(trk, -sample), na.rm = TRUE)) |>
+  mutate(`Share of input` = `Read pairs` / `Read pairs`[1]) |>
+  knitr::kable(digits = 3, format.args = list(big.mark = ","))
+```
+
+```{r}
+#| label: fig-s1
+#| fig-cap: "Maximum-likelihood tree of the modelled ASVs (midpoint-rooted) next to the 150 most variable alignment columns. Base composition and gaps follow the clades; the gap in the Alphaproteobacteria makes their ASVs 402 bp long, against 427 bp in the Gammaproteobacteria."
+knitr::include_graphics(normalizePath("output/figures/asv_tree_msa.png"))
+```
+
+## S2. Validation against the original OTU table
+
+```{r}
+#| label: tbl-s2
+#| tbl-cap: "Size of the ASV table, the ASVs clustered at 97% identity and the original OTU table (290 patches; richness after rarefaction to 2,000 reads)."
+val_size |>
+  mutate(table = recode(table, asv = "ASVs", asv97 = "ASVs clustered at 97%", otu = "Original OTUs")) |>
+  rename(Table = table, Taxa = taxa, `Taxa after rarefaction` = taxa_rarefied, `Median richness` = median_richness) |>
+  knitr::kable()
+```
+
+```{r}
+#| label: tbl-s3
+#| tbl-cap: "Agreement in composition between tables: Procrustes and Mantel correlations between Hellinger distances (999 permutations; p = 0.001 in all cases)."
+val_comp |>
+  mutate(across(c(x, y), \(v) recode(v, asv = "ASVs", asv97 = "ASVs 97%", otu = "OTUs")),
+         Comparison = paste(x, "vs.", y)) |>
+  select(Comparison, Group = group, n, `Procrustes r` = procrustes_r, `Mantel r` = mantel_r) |>
+  knitr::kable(digits = 3)
+```
+
+```{r}
+#| label: tbl-s4
+#| tbl-cap: "Pooled db-RDA (landscape as condition) with each table: pseudo-F and p for each predictor."
+val_db |>
+  mutate(table = recode(table, asv = "ASVs", asv97 = "ASVs 97%", otu = "OTUs"),
+         transform = recode(transform, hellinger = "Hellinger", rclr = "Robust CLR")) |>
+  select(Table = table, Transformation = transform, Predictor = term, F, p) |>
+  knitr::kable(digits = 3)
+```
+
+## S3. Posterior modes and convergence of the occurrence model
+
+```{r}
+#| label: tbl-s5
+#| tbl-cap: "Posterior modes of the 16-chain occurrence model: number of chains, mean spatial scale α (patch spacings), spatial share of the residual variance, and convergence within each mode (maximum R-hat and proportion of parameters with R-hat > 1.1)."
+conv <- rm3("convergence") |> filter(parameter %in% c("Beta", "Omega sample (1000 random pairs)"))
+modes |>
+  transmute(mode, n_chains, alpha = alpha_mean, spatial_share = space_share) |>
+  left_join(conv |> filter(parameter == "Beta") |> transmute(mode, `R-hat max (Beta)` = rhat_max), by = "mode") |>
+  left_join(conv |> filter(parameter != "Beta") |> transmute(mode, `Prop. R-hat > 1.1 (Omega)` = prop_rhat_gt_1.1), by = "mode") |>
+  knitr::kable(digits = 3)
+```
+
+## S4. ASVs on the phylogeny
+
+```{r}
+#| label: fig-s2
+#| fig-cap: "Maximum-likelihood tree of the modelled ASVs with the main clades highlighted; point size: share of reads; scale: substitutions per site."
+knitr::include_graphics(normalizePath("output/figures/asv_tree_ml.png"))
+```
+
+```{r}
+#| label: fig-s3
+#| fig-cap: "Responses of each ASV in the occurrence model (posterior mean in mode 1; blank where posterior support < 0.95), on the ML tree."
+knitr::include_graphics(normalizePath("output/figures/asv_tree_responses.png"))
+```
+
+```{r}
+#| label: fig-s4
+#| fig-cap: "Variance partition of each ASV in the occurrence model (mode 1), on the ML tree."
+knitr::include_graphics(normalizePath("output/figures/asv_tree_vp.png"))
+```
+
+```{r}
+#| label: fig-s5
+#| fig-cap: "Prevalence of each ASV in each landscape, on the ML tree."
+knitr::include_graphics(normalizePath("output/figures/asv_tree_prevalence.png"))
+```
+
+## S5. Closest described species of the dominant ASVs
+
+```{r}
+#| label: tbl-s6
+#| tbl-cap: "Closest sequence in the NCBI RefSeq 16S rRNA database (type material) for the ten most abundant ASVs and the Legionellaceae ASVs with at least 0.1% of the reads (BLAST+; identity over the aligned length)."
+share <- colSums(asv_all$asv) / total_reads
+blast16 |>
+  mutate(share = share[asv], family = asv_all$asv_tax$Family[match(asv, asv_all$asv_tax$asv)]) |>
+  filter(asv %in% asv_all$asv_tax$asv[1:10] | (family %in% "Legionellaceae" & share >= 0.001)) |>
+  arrange(desc(share)) |>
+  transmute(ASV = asv, Family = family, `Share of reads` = share, `Closest type sequence` = sub(" 16S.*", "", title),
+            Accession = acc, `Identity (%)` = pident, `Aligned (bp)` = length) |>
+  knitr::kable(digits = 3)
+```
+
+## S6. Cascade and composition details
+
+```{r}
+#| label: tbl-s7
+#| tbl-cap: "Prey models: convergence, divergent transitions and posterior predictive check of the proportion of zero counts (observed and 95% interval of replicated data)."
+rx("cascade_prey_diagnostics") |>
+  left_join(rx("cascade_prey_ppc") |>
+              filter(statistic == "prop_zero") |>
+              transmute(prey, zeros_obs = observed, zeros_rep_lower = rep_lower, zeros_rep_upper = rep_upper),
+            by = "prey") |>
+  knitr::kable(digits = 3)
+```
+
+```{r}
+#| label: tbl-s8
+#| tbl-cap: "Environmental fraction of community composition per landscape (adjusted R², Hellinger, all positive MEMs as space) before and after the MSR correction, with the MSR test of the corrected fraction."
+rx("msr_env_fraction") |>
+  select(Landscape = land_id, MEMs = n_mem, `Unique` = env_unique, `Unique (MSR)` = env_unique_msr,
+         `Total` = env_total, `Total (MSR)` = env_total_msr, p = p_msr) |>
+  knitr::kable(digits = 3)
+```

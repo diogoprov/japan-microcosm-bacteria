@@ -1,0 +1,94 @@
+```{r setup}
+# Shared by manuscript/phase1_draft.qmd (main text) and phase1_supplement.qmd.
+# Render: quarto render manuscript/phase1_draft.qmd; quarto render manuscript/phase1_supplement.qmd;
+#         mv manuscript/*.docx output/manuscript/; python3 manuscript/docx_line_page_numbers.py <docx>
+# All results come from the DADA2 ASVs (PHASE1_DATA=asv); the original OTU
+# table appears only in the validation.
+suppressPackageStartupMessages({
+  library(tidyverse)
+  library(patchwork)
+})
+Sys.setenv(PHASE1_DATA = "asv")
+source("R/functions.R")
+tag <- phase1_tag()
+theme_set(theme_bw(base_size = 10))
+hm <- "output/phase1/hmsc"
+ex <- paste0("output/phase1/extras", tag)
+dd <- "output/phase1/dada2"
+main <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c4_fine_nf12", tag)
+c16 <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12", tag)
+rd <- \(stub, what) read_csv(file.path(hm, paste0(stub, "_", what, ".csv")), show_col_types = FALSE)
+rx <- \(what) read_csv(file.path(ex, paste0(what, ".csv")), show_col_types = FALSE)
+rdd <- \(what) read_csv(file.path(dd, paste0(what, ".csv")), show_col_types = FALSE)
+rm3 <- \(what) map_dfr(1:3, \(k) rd(sprintf("%s_mode%d", c16, k), what) |> mutate(mode = k, .before = 1))
+memstub <- \(r) paste0("hmsc_mem5_", r, "_s250_t100_tr2500_c8", tag)
+d <- readRDS(phase1_inputs_file())
+tax <- phase1_taxonomy()
+counts <- phase1_counts(d$samples$sample_id)
+samples_all <- read_csv("data/derived/samples.csv", show_col_types = FALSE)
+leg <- tax |> filter(family %in% "Legionellaceae") |> pull(otu)
+n_pa <- ncol(d$Y_pa); n_ab <- ncol(d$Y_ab); chance <- round(0.05 * n_pa)
+lands <- c("No_2", "No_3", "High_2", "High_3")
+comp_levels <- c("landscape", "seed", "didinium", "prey", "edge", "spatial", "nonspatial")
+comp_cols <- c(landscape = "#999999", seed = "#E69F00", didinium = "#D55E00", prey = "#CC79A7",
+               edge = "#F0E442", spatial = "#0072B2", nonspatial = "#009E73")
+f2 <- \(x) sprintf("%.2f", x)
+f3 <- \(x) sprintf("%.3f", x)
+rng2 <- \(x) { r <- unique(f2(range(x))); paste(r, collapse = "–") }
+big <- \(x) format(round(x), big.mark = ",")
+
+# Numbers used in the text.
+trk <- rdd("read_tracking")
+dsum <- rdd("dada2_summary")
+asv_all <- readRDS("data/derived/dada2/asv_tables.rds")
+total_reads <- sum(asv_all$asv)
+top1 <- asv_all$asv_tax$asv[1]
+top1_share <- sum(asv_all$asv[, top1]) / total_reads
+leg_share <- sum(asv_all$asv[, asv_all$asv_tax$Family %in% "Legionellaceae"]) / total_reads
+val_comp <- rdd("validation_composition")
+val_size <- rdd("validation_table_sizes")
+val_db <- rdd("validation_dbrda_pooled")
+vp <- rm3("vp_split_species") |> summarise(across(all_of(comp_levels), mean))
+modes <- rd(c16, "modes")
+beta3 <- rm3("beta_summary")
+rng <- \(t, col) paste(range(beta3[[col]][beta3$term == t]), collapse = "–")
+paths <- rx("cascade_paths_summary")
+pa_a <- rx("cascade_path_a")
+pth <- \(e, col) paths[[col]][paths$effect == e]
+inoc <- rx("dbrda_pooled_inoculum")
+ip <- \(tr, mod, t) inoc$p[inoc$transform == tr & inoc$model == mod & inoc$term == t]
+dnp <- \(tr) ip(tr, "no_prey", "didinium")
+inoc_prey <- rx("inoculum_prey")
+pooled <- rx("dbrda_pooled")
+pp <- \(tr, t) pooled$p[pooled$transform == tr & pooled$term == t]
+uniq <- read_csv(sprintf("output/phase1/dbrda_unique_d2000%s.csv", tag), show_col_types = FALSE)
+mem_sp <- bind_rows(rd(memstub("pa"), "vp_split_species") |> mutate(response = "Occurrence"),
+                    rd(memstub("ab"), "vp_split_species") |> mutate(response = "Abundance"))
+mem_mean <- mem_sp |> group_by(response) |> summarise(space = mean(space_mem), nonspatial = mean(nonspatial),
+                                                     fixed = mean(landscape + seed + didinium + prey + edge))
+cv_scheme <- c(cv4 = "Quadrant left out", cvr4 = "Random patches left out")
+cv_cmp <- imap_dfr(cv_scheme, \(lab, s)
+  read_csv(file.path(hm, sprintf("hmsc_%s_compare_mem%s.csv", s, tag)), show_col_types = FALSE) |> mutate(scheme = s))
+s0 <- imap_dfr(cv_scheme, \(lab, s)
+  read_csv(file.path(hm, sprintf("hmsc_%s_compare_s0ref%s.csv", s, tag)), show_col_types = FALSE) |> mutate(scheme = s))
+cvv <- \(sc, m, col) cv_cmp[[col]][cv_cmp$scheme == sc & cv_cmp$model == m]
+s0v <- \(sc, col) s0[[col]][s0$scheme == sc & s0$model == main]
+mem5 <- paste0("hmsc_mem5_pa_s250_t100_tr2500_c8", tag); S0 <- paste0("hmsc_m2_pa_alpha_S0", tag)
+cvstub <- \(r, k) sprintf("hmsc_mem%d_%s_s250_t100_tr2500_c%d%s", k, r, if (k == 0) 4 else 8, tag)
+ab_cv <- expand_grid(scheme = names(cv_scheme), k = c(0L, 5L)) |>
+  pmap_dfr(\(scheme, k) rd(cvstub("ab", k), paste0(scheme, "_summary")) |> mutate(scheme = scheme, k = k))
+abv <- \(sc, k) ab_cv$R2_cv_median[ab_cv$scheme == sc & ab_cv$k == k]
+fit_in <- rd(main, "cv4_summary")
+leg_tab <- mem_sp |>
+  filter(response == "Abundance") |>
+  mutate(group = if_else(otu %in% leg, "Legionellaceae", "Other ASVs"),
+         fixed = landscape + seed + didinium + prey + edge) |>
+  group_by(group) |>
+  summarise(n = n(), prevalence = mean(prevalence), fixed = mean(fixed),
+            space = mean(space_mem), cooccurrence = mean(nonspatial))
+lg <- \(g, col) leg_tab[[col]][leg_tab$group == g]
+blast16 <- read_tsv(file.path(dd, "blast_16S_refseq_local.tsv"), col_names = c("asv", "acc", "pident", "length", "qlen", "evalue", "bitscore", "title"),
+                    show_col_types = FALSE) |>
+  group_by(asv) |> slice_max(bitscore, n = 1, with_ties = FALSE) |> ungroup()
+leg_best <- blast16 |> filter(asv %in% leg)
+```
