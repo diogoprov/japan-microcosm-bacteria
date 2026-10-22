@@ -1702,3 +1702,17 @@ Todos os critérios da seção 48 passaram.
   - Hellinger: idêntico nas três tabelas. seed tem F 4,7–5,0 e *Paramecium* F 3,7–3,9 (p = 0,001); *Didinium*, *Colpidium* e borda não são significativos.
   - rCLR: ASV e OTU iguais (*Paramecium* p = 0,008/0,013, seed não significativo). Nas ASVs a 97%, seed (p = 0,017) e *Paramecium* (p = 0,003) ficam mais fortes.
 - **Decisão (seção 48):** as ASVs podem virar a matriz principal. A refazer: curadoria e QC, db-RDA, Hmsc principal, cascata e validações cruzadas. Aguarda a confirmação do usuário antes do refit.
+
+## 52. Refit com as ASVs e a variante filogenética (planejado em 2026-10-21)
+
+- **Chave `PHASE1_DATA=asv`:** gera `data/derived/phase1_inputs_asv.rds` (292 manchas, 339 ASVs em presença/ausência, 150 em abundância). Os modelos ganham o sufixo `_asv`, e os resultados das OTUs ficam intactos.
+- **Modelo principal:** Hmsc de dois níveis, grade "fine", nf 1 + 2, 16 cadeias, agendado para 00:00 de 22/10 (`output/models/run_c16_asv.sh`).
+- **Em 22/10:** refazer com as ASVs o db-RDA (06, 22, 29), os modos (26, 11, 19), a cascata (28), as validações cruzadas (12, 18) e os MEMs (27).
+- **Variante filogenética (22/10):**
+  - Árvore das ASVs do modelo: alinhamento com o DECIPHER e máxima verossimilhança com o `phangorn`. Correlação filogenética como matriz C no Hmsc.
+  - Configuração igual à do modelo principal.
+  - Critério:
+    - ρ claramente > 0: uma frase sobre sinal filogenético no Abstract;
+    - a validação cruzada melhora para as ASVs raras: a filogenia passa para o modelo principal;
+    - nenhum dos dois: apêndice.
+  - A árvore de ~400 pb resolve mal as relações profundas; isso entra como limitação.
