@@ -25,6 +25,18 @@ knitr:
 
 ## S1. Sequence processing
 
+Primers were removed with cutadapt, discarding read pairs without both
+primers. Forward and reverse reads were truncated at 260 and 190 bp, where
+the quality of the reverse reads dropped sharply, and filtered with a
+maximum of 2 (forward) and 4 (reverse) expected errors. Error models were
+learned from the run, sequence variants were inferred with pseudo-pooling
+across samples, read pairs were merged with at least 12 bp of overlap,
+sequences outside 395–435 bp were discarded, and chimeras were removed with
+the consensus method. Of `r big(sum(trk$input))` read pairs,
+`r big(sum(trk$nonchim, na.rm = TRUE))`
+(`r round(100 * sum(trk$nonchim, na.rm = TRUE) / sum(trk$input))`%) remained
+after chimera removal (@tbl-s1).
+
 ```{r}
 #| label: tbl-s1
 #| tbl-cap: "Read pairs kept at each DADA2 step (all sequenced patches)."
@@ -41,6 +53,31 @@ knitr::include_graphics(normalizePath("output/figures/asv_tree_msa.png"))
 ```
 
 ## S2. Validation against the original OTU table
+
+The run had first been processed at Uppsala into an OTU table (UPARSE
+clustering, CREST classification; Sinclair et al. 2015), whose
+representative sequences were not available. Before analysis, the ASVs were
+compared with that OTU table on the same patches, with criteria fixed
+beforehand: sequence depth per patch, Procrustes and Mantel correlations
+between Hellinger distances (threshold r ≥ 0.8), the relative abundance of
+the dominant family, and the pooled db-RDA. To check that the results did not
+depend on the clustering method, ASVs were also clustered at 97% identity
+with DECIPHER (Wright 2016) and compared in the same way.
+
+The ASVs reproduced the OTU table. Sequence depth per patch was highly
+correlated between the two (r = 0.997), and the same patches passed the
+2,000-read threshold, plus `r nrow(d$samples) - 290` more with the ASVs.
+Composition agreed almost exactly: the Procrustes correlation between the
+Hellinger distances of the ASV and OTU tables was
+`r f2(min(val_comp$procrustes_r[val_comp$x == "asv" & val_comp$y == "otu"]))`–`r f2(max(val_comp$procrustes_r[val_comp$x == "asv" & val_comp$y == "otu"]))`
+across landscapes, and Mantel r was
+`r rng2(val_comp$mantel_r[val_comp$x == "asv" & val_comp$y == "otu"])`, with
+the same values for ASVs clustered at 97% (@tbl-s3). The pooled db-RDA gave
+the same results with the three tables (@tbl-s4). The OTU table, however, had
+about twice as many taxa per patch after rarefaction (median richness
+`r val_size$median_richness[val_size$table == "otu"]` vs.
+`r val_size$median_richness[val_size$table == "asv"]`; @tbl-s2), mostly rare
+variants removed by denoising.
 
 ```{r}
 #| label: tbl-s2
