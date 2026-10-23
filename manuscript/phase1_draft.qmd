@@ -118,8 +118,9 @@ kingdom level were removed (parameters in Supplementary Information). The
 `r big(sum(trk$input))` read pairs yielded `r big(nrow(asv_all$asv_tax))` ASVs.
 Patches with fewer than 2,000 reads were excluded, leaving
 `r nrow(d$samples)` patches (`r paste(table(d$samples$land_id)[lands], collapse = ", ")`
-in the four landscapes). An OTU table produced earlier from the same run
-gave the same community patterns (Supplementary Information).
+in the four landscapes). Clustering the ASVs at 97% identity with DECIPHER
+(Wright 2016) gave nearly identical community composition and the same
+main predictors of composition (Supplementary Information).
 
 Two response matrices were derived. For occurrence, an ASV was present in a
 patch if it had at least one read; ASVs present in 10–90% of patches were

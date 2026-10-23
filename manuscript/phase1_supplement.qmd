@@ -52,57 +52,39 @@ tibble(Step = c("Input", "Both primers found", "Quality filter", "Denoised (forw
 knitr::include_graphics(normalizePath("output/figures/asv_tree_msa.png"))
 ```
 
-## S2. Validation against the original OTU table
+## S2. Robustness to sequence clustering
 
-The run had first been processed at Uppsala into an OTU table (UPARSE
-clustering, CREST classification; Sinclair et al. 2015), whose
-representative sequences were not available. Before analysis, the ASVs were
-compared with that OTU table on the same patches, with criteria fixed
-beforehand: sequence depth per patch, Procrustes and Mantel correlations
-between Hellinger distances (threshold r ≥ 0.8), the relative abundance of
-the dominant family, and the pooled db-RDA. To check that the results did not
-depend on the clustering method, ASVs were also clustered at 97% identity
-with DECIPHER (Wright 2016) and compared in the same way.
-
-The ASVs reproduced the OTU table. Sequence depth per patch was highly
-correlated between the two (r = 0.997), and the same patches passed the
-2,000-read threshold, plus `r nrow(d$samples) - 290` more with the ASVs.
-Composition agreed almost exactly: the Procrustes correlation between the
-Hellinger distances of the ASV and OTU tables was
-`r f2(min(val_comp$procrustes_r[val_comp$x == "asv" & val_comp$y == "otu"]))`–`r f2(max(val_comp$procrustes_r[val_comp$x == "asv" & val_comp$y == "otu"]))`
-across landscapes, and Mantel r was
-`r rng2(val_comp$mantel_r[val_comp$x == "asv" & val_comp$y == "otu"])`, with
-the same values for ASVs clustered at 97% (@tbl-s3). The pooled db-RDA gave
-the same results with the three tables (@tbl-s4). The OTU table, however, had
-about twice as many taxa per patch after rarefaction (median richness
-`r val_size$median_richness[val_size$table == "otu"]` vs.
-`r val_size$median_richness[val_size$table == "asv"]`; @tbl-s2), mostly rare
-variants removed by denoising.
+To check that the results did not depend on resolving exact sequence
+variants, the ASVs were clustered at 97% identity with DECIPHER (Wright
+2016), giving `r val_size$taxa[val_size$table == "asv97"]` clusters from
+`r big(val_size$taxa[val_size$table == "asv"])` ASVs, and the composition
+analyses were repeated. Composition was nearly identical between the two
+tables (Procrustes r
+`r rng2(val_comp$procrustes_r[val_comp$x == "asv" & val_comp$y == "asv97"])` and
+Mantel r `r rng2(val_comp$mantel_r[val_comp$x == "asv" & val_comp$y == "asv97"])`
+between Hellinger distances, pooled and per landscape; @tbl-s2). In the
+pooled db-RDA (@tbl-s3), *Paramecium* affected composition with both tables
+and both transformations, and seed with the Hellinger transformation in both
+tables; with the robust centred log-ratio, seed was significant only for the
+clustered ASVs.
 
 ```{r}
 #| label: tbl-s2
-#| tbl-cap: "Size of the ASV table, the ASVs clustered at 97% identity and the original OTU table (290 patches; richness after rarefaction to 2,000 reads)."
-val_size |>
-  mutate(table = recode(table, asv = "ASVs", asv97 = "ASVs clustered at 97%", otu = "Original OTUs")) |>
-  rename(Table = table, Taxa = taxa, `Taxa after rarefaction` = taxa_rarefied, `Median richness` = median_richness) |>
-  knitr::kable()
-```
-
-```{r}
-#| label: tbl-s3
-#| tbl-cap: "Agreement in composition between tables: Procrustes and Mantel correlations between Hellinger distances (999 permutations; p = 0.001 in all cases)."
+#| tbl-cap: "Agreement in composition between the ASVs and the ASVs clustered at 97% identity: Procrustes and Mantel correlations between Hellinger distances, pooled and per landscape (n: patches compared; the check used 290 of the 292 patches; 999 permutations, p = 0.001 in all cases)."
 val_comp |>
-  mutate(across(c(x, y), \(v) recode(v, asv = "ASVs", asv97 = "ASVs 97%", otu = "OTUs")),
-         Comparison = paste(x, "vs.", y)) |>
-  select(Comparison, Group = group, n, `Procrustes r` = procrustes_r, `Mantel r` = mantel_r) |>
+  filter(x == "asv", y == "asv97") |>
+  mutate(group = factor(group, c("pooled", lands))) |>
+  arrange(group) |>
+  select(Group = group, n, `Procrustes r` = procrustes_r, `Mantel r` = mantel_r) |>
   knitr::kable(digits = 3)
 ```
 
 ```{r}
-#| label: tbl-s4
-#| tbl-cap: "Pooled db-RDA (landscape as condition) with each table: pseudo-F and p for each predictor."
+#| label: tbl-s3
+#| tbl-cap: "Pooled db-RDA (landscape as condition) with the ASVs and with the ASVs clustered at 97% identity: pseudo-F and p for each predictor."
 val_db |>
-  mutate(table = recode(table, asv = "ASVs", asv97 = "ASVs 97%", otu = "OTUs"),
+  filter(table %in% c("asv", "asv97")) |>
+  mutate(table = recode(table, asv = "ASVs", asv97 = "ASVs 97%"),
          transform = recode(transform, hellinger = "Hellinger", rclr = "Robust CLR")) |>
   select(Table = table, Transformation = transform, Predictor = term, F, p) |>
   knitr::kable(digits = 3)

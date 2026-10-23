@@ -1881,3 +1881,15 @@ convergido, R-hat máx. dos betas 1.02). Cascata: total 0.003 (−0.050 a
 filogenia e profundidade é o principal**; os sem profundidade (_nodepth) e
 sem filogenia nem profundidade (_nophylo) vão para o suplemento (S7, Tabelas
 S9–S10). Manuscrito, suplemento e relatório recompilados.
+
+## 62. Fora do manuscrito: a comparação com a tabela de OTUs (2026-10-23)
+
+- Decisão do Diogo: a validação ASV × tabela de OTUs da Uppsala sai do
+  manuscrito e do suplemento (só faz sentido para quem acompanhou a obtenção
+  dos dados). Fica no relatório (apêndice A7), neste plano (seções 50–51) e no
+  compêndio do Zenodo.
+- No lugar: S2 "Robustness to sequence clustering" (ASV × ASV a 97% com
+  DECIPHER; Procrustes 0.96–0.99, Mantel 0.99; db-RDA conjunta: Paramecium
+  significativo nas duas tabelas e transformações, seed com Hellinger nas
+  duas e com CLR robusto só nas ASVs agrupadas). Os Methods ficaram com uma
+  frase; os parâmetros do DADA2 estão no S1.
