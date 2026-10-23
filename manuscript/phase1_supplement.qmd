@@ -208,3 +208,26 @@ lam |>
   knitr::kable()
 ```
 
+## S9. Local contributions to beta diversity
+
+```{r}
+#| label: fig-s6
+#| fig-cap: "Local contribution of each patch to beta diversity (LCBD; Hellinger distances within each landscape), relative to the landscape mean on a log2 scale (orange: more unique, blue: more typical). Black outline: p < 0.05 before correction for multiple tests (no patch remained significant after Holm correction); dots: patches with Didinium; blank cells: patches not sampled."
+#| fig-width: 7
+#| fig-height: 2.6
+lcbd_map <- rx("lcbd_sites") |>
+  mutate(landscape = factor(land_id, lands), log2_rel = log2(LCBD_rel))
+lim <- max(abs(lcbd_map$log2_rel))
+ggplot(lcbd_map, aes(x, y)) +
+  geom_tile(aes(fill = log2_rel), colour = "white") +
+  geom_tile(data = filter(lcbd_map, LCBD_p < 0.05), fill = NA, colour = "black", linewidth = 0.5,
+            width = 0.85, height = 0.85) +
+  geom_point(data = filter(lcbd_map, didinium == 1), size = 0.7) +
+  scale_fill_gradient2(low = "#0072B2", mid = "grey95", high = "#D55E00", limits = c(-lim, lim),
+                       name = "Relative LCBD\n(log2)") +
+  facet_wrap(~ landscape, nrow = 1) +
+  coord_equal() +
+  scale_x_continuous(breaks = c(1, 5, 10)) + scale_y_continuous(breaks = c(1, 5, 10)) +
+  labs(x = NULL, y = NULL)
+```
+
