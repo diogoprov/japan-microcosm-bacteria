@@ -33,7 +33,7 @@ species distribution models, decomposed the predator effect into direct and
 prey-mediated paths, assessed spatial structure with explicit and latent
 spatial terms evaluated by cross-validation, and partitioned community
 composition with distance-based redundancy analysis. The measured patch
-variables explained about a quarter of the variation in ASV occurrence,
+variables explained about `r round(100 * sum(vp[1:5]))`% of the variation in ASV occurrence,
 mostly landscape identity, prey and resource. Resource addition increased
 the occurrence of `r round(100 * min(beta3$n_pos_0.95[beta3$term == "seed"]) / n_pa)`–`r round(100 * max(beta3$n_pos_0.95[beta3$term == "seed"]) / n_pa)`%
 of the ASVs, and resource and *Paramecium* were the only variables that
@@ -50,10 +50,11 @@ prediction in both cases, indicating local spatial autocorrelation rather
 than broad spatial gradients. A single ASV, `r round(100 * top1_share)`% of
 all reads, dominated almost every patch; it was identical to
 *Legionella*-like bacteria from testate amoebae and distant from all
-described species. Responses to the resource and to both bacterivorous
-ciliates were phylogenetically conserved (Pagel's λ =
-`r lam_f("paramecium")`–`r lam_f("seed")`), whereas responses to the
-predator and to patch position showed little or no phylogenetic signal. Resource
+described species. Bacterial responses were strongly structured by
+phylogeny (ρ = `r f2(rho$mean[rho$set == "all"])`), mostly through the
+responses to the resource and to both bacterivorous ciliates, whereas
+responses to the predator and to patch position showed little or no
+phylogenetic signal. Resource
 supply and prey identity structure these bacterial communities more than
 the top predator does, and disturbance erodes their spatial structure.
 
@@ -190,12 +191,25 @@ spatial dependence acts only within a landscape), and a non-spatial level
 with two latent factors representing residual co-occurrence among ASVs. The
 prior for the spatial scale was a uniform grid of 0.5–12 patch spacings,
 because with the default grid, which includes zero, the spatial level
-collapsed into a second non-spatial level. Other priors were the Hmsc
-defaults. Sixteen chains were run with 2,500 transient iterations and 250
-samples thinned by 100. Convergence was assessed with the potential scale
-reduction factor (R-hat) and effective sample sizes.
+collapsed into a second non-spatial level. The model also included the
+phylogeny of the ASVs: the responses of related ASVs to each predictor were
+allowed to covary according to the ultrametric maximum-likelihood tree (see
+above), with the strength of this phylogenetic structure, ρ, estimated from
+the data (prior: probability 0.5 at ρ = 0 and the remainder spread evenly
+over 0.01–1, the Hmsc default). Other priors were the Hmsc defaults. Sixteen
+chains were run with 2,500 transient iterations and 250 samples thinned by
+100. Because the phylogenetic model was too slow in the R implementation
+(about 19 s per iteration), it was fitted with Hmsc-HPC (Rahman et al.
+2024), the TensorFlow implementation of the Hmsc Gibbs sampler, with the
+development version of Hmsc (3.4-1) and its linear-time tree algorithm,
+which targets the same posterior as the phylogenetic correlation matrix
+(1 h 51 min for the 16 chains on a laptop CPU); the samples were imported
+into Hmsc `r packageVersion("Hmsc")` for post-processing. The same model
+without phylogeny is reported in the Supplementary Information.
+Convergence was assessed with the potential scale reduction factor (R-hat)
+and effective sample sizes.
 
-The chains settled in `r nrow(modes)` distinct posterior modes in which the
+The chains settled in `r nrow(modes)` distinct posterior modes, as they did without phylogeny, in which the
 spatial factor took `r paste(f2(sort(modes$space_share)), collapse = ", ")`
 of the residual variance. We therefore summarised each mode separately
 (chains grouped by their spatial share) and report quantities that agreed
@@ -215,21 +229,19 @@ over ASVs.
 
 ## Phylogenetic signal in the responses
 
-A version of the occurrence model with the phylogenetic correlation matrix
-of the ASVs was not feasible (about 19 s per MCMC iteration, or six days per
-chain). Phylogenetic signal was therefore measured in the estimated
-responses: for each predictor, Pagel's λ of the posterior mean coefficients
-of the 339 ASVs (posterior mode 1), estimated by maximum likelihood with
-phytools `r packageVersion("phytools")` (Revell 2012) and tested against λ = 0 with a
-likelihood-ratio test, on the ultrametric ML tree and, as a check, on a
-tree built from the taxonomy. We used λ rather than Blomberg's K because it
-has a likelihood-based test and is more robust to an imprecise tree
-(Münkemüller et al. 2012); as an index of phylogenetic signal, λ measures how
-much closely related taxa resemble each other relative to Brownian motion,
-independently of the rate of evolution (Pearse et al. 2025). The posterior
-standard deviations were not included as measurement error: the posterior
-means are already shrunk towards the community mean, and with the error
-term λ reached its upper bound for every predictor.
+The parameter ρ of the occurrence model measures the phylogenetic signal in
+the responses of the ASVs to all predictors together. Because ρ is shared
+by all predictors, we also asked which responses carry the signal: for each
+predictor, Pagel's λ of the posterior mean coefficients of the model without
+phylogeny (posterior mode 1), estimated by maximum likelihood with phytools
+`r packageVersion("phytools")` (Revell 2012) and tested against λ = 0 with a
+likelihood-ratio test. The model without phylogeny was used so that the
+coefficients were not shrunk along the tree beforehand. We used λ rather
+than Blomberg's K because it has a likelihood-based test and is more robust
+to an imprecise tree (Münkemüller et al. 2012); λ measures how much closely
+related taxa resemble each other relative to Brownian motion, independently
+of the rate of evolution (Pearse et al. 2025). Details, including a
+taxonomy-based tree, are in the Supplementary Information.
 
 ## Predator effect through prey
 
@@ -252,7 +264,8 @@ the total effect is the direct *Didinium* coefficient plus the indirect
 effect. The two stages were fitted separately and their posterior draws
 paired at random, so the uncertainty of the indirect effect does not
 include correlation between stages. As a check, the total effect was
-compared with the *Didinium* coefficient of a model without prey.
+compared with the *Didinium* coefficient of a model without prey (fitted
+without phylogeny).
 
 ## Cross-validation
 
@@ -263,7 +276,9 @@ unreliable for these models, whether conditional on or integrated over the
 patch's latent factors (Li et al. 2016; Merkle et al. 2019). Two partitions
 were used: one 5 × 5 quadrant of every landscape per fold, which tests
 prediction into an unsampled area, and patches assigned to folds at random
-within landscapes, which tests prediction among sampled patches. In each
+within landscapes, which tests prediction among sampled patches. Cross-validation used the models without phylogeny, because its purpose
+was to compare spatial terms and refitting the phylogenetic model in every
+fold was not justified by that comparison. In each
 fold the model was refitted (four chains) and the held-out patches were
 predicted from the fixed effects and, for the spatial level, the latent
 factor interpolated from the training patches. Occurrence models were
@@ -336,8 +351,14 @@ variation in ASV occurrence: landscape identity `r f2(vp$landscape)`, prey
 `r f2(vp$didinium)` (@fig-vp). The remaining
 `r f2(vp$spatial + vp$nonspatial)` was residual co-occurrence among ASVs,
 part of which may be spatial; how much could not be identified with the
-latent spatial factor. Mode 1 converged internally, whereas the latent
-factors of modes 2 and 3 did not; the fixed effects agreed across all modes
+latent spatial factor. In mode 1 (`r modes$n_chains[modes$mode == 1]` of 16
+chains) all coefficients converged (maximum R-hat
+`r f2(max(conv3$rhat_max[conv3$mode == 1 & conv3$parameter == "Beta"]))`);
+in modes 2 and 3 the latent factors did not, and in mode 3, with
+`r modes$n_chains[modes$mode == 3]` chains,
+`r round(100 * conv3$prop_rhat_gt_1.1[conv3$mode == 3 & conv3$parameter == "Beta"])`%
+of the coefficients had R-hat > 1.1. The numbers of ASVs with supported
+effects were similar across modes, and we report their range
 (Supplementary Information).
 
 ```{r}
@@ -374,7 +395,15 @@ associations: *Colpidium* with more occurrences
 (`r rng("paramecium", "n_neg_0.95")` ASVs). Edge patches had more occurrences
 of `r rng("edge", "n_pos_0.95")` ASVs. *Didinium* had a supported effect on
 `r rng("didinium", "n_pos_0.95")` ASVs, well below the about `r chance` per
-direction expected by chance.
+direction expected by chance. Without the phylogeny, the coefficients were
+similar (Spearman correlation of the posterior means
+`r rng2(phy_eff$spearman_vs_main)` across predictors), but fewer ASVs had
+supported responses: for example `r phy_eff$n_pos_main[phy_eff$term == "seed"]`
+instead of `r phy_eff$n_pos_phylo[phy_eff$term == "seed"]` for seed and
+`r phy_eff$n_pos_main[phy_eff$term == "edge"]` instead of
+`r phy_eff$n_pos_phylo[phy_eff$term == "edge"]` for edge (mode 1; Supplementary
+Information); the model shares information among related ASVs, which
+sharpens their estimates.
 
 ```{r}
 #| label: fig-beta
@@ -616,19 +645,20 @@ knitr::include_graphics(normalizePath("output/figures/legionellaceae_tree.png"))
 
 ## Phylogenetic signal
 
-Responses to the resource and to both prey were phylogenetically conserved:
-λ = `r lam_f("seed")` for seed (*P* `r lam_p("seed")`), `r lam_f("colpidium")`
-for *Colpidium* (*P* `r lam_p("colpidium")`) and `r lam_f("paramecium")` for
-*Paramecium* (*P* `r lam_p("paramecium")`). The response to *Didinium* had a
-weak signal (λ = `r lam_f("didinium")`, *P* `r lam_p("didinium")`) that was
-not supported on the taxonomy tree (λ = `r lam_f("didinium", "taxonomy")`,
-*P* `r lam_p("didinium", "taxonomy")`), and the response to edge position had
-none (λ = `r lam_f("edge")`, *P* `r lam_p("edge")`). The taxonomy tree gave
-the same ranking (λ = `r paste(sapply(c("seed", "colpidium", "paramecium", "didinium", "edge"), lam_f, tr = "taxonomy"), collapse = ", ")`
-in the same order). Because the modelled ASVs are the most prevalent ones
-rather than a random sample of the community, and because the test treats
-the posterior means as exact, these values describe the common taxa and are
-more uncertain than the *P* values suggest (Pearse et al. 2025).
+The responses of the ASVs were strongly structured by their phylogeny:
+ρ = `r f2(rho$mean[rho$set == "all"])` (95% interval
+`r f2(rho$lower[rho$set == "all"])`–`r f2(rho$upper[rho$set == "all"])`; posterior
+probability of ρ = 0: `r f2(rho$p_zero[rho$set == "all"])`), similar in all
+chains and posterior modes. Among predictors, the signal was carried by the responses to the
+resource and to both prey (Pagel's λ in the model without phylogeny:
+`r lam_f("seed")` for seed, `r lam_f("colpidium")` for *Colpidium* and
+`r lam_f("paramecium")` for *Paramecium*, all *P* < 0.001), whereas the
+response to *Didinium* had a weak signal (λ = `r lam_f("didinium")`,
+*P* `r lam_p("didinium")`) that was not supported on a taxonomy-based tree,
+and the response to edge position had none (λ = `r lam_f("edge")`)
+(Supplementary Information). Because the modelled ASVs are the most
+prevalent ones rather than a random sample of the community, these values
+describe the common taxa (Pearse et al. 2025).
 
 # AI disclosure
 
@@ -779,6 +809,10 @@ doi:10.1093/nar/gks1219
 R Core Team (2026) R: A Language and Environment for Statistical Computing.
 R Foundation for Statistical Computing, Vienna, Austria.
 doi:10.32614/R.manuals
+
+Rahman AU, Tikhonov G, Oksanen J, Rossi T, Ovaskainen O (2024) Accelerating
+joint species distribution modelling with Hmsc-HPC by GPU porting. *PLOS
+Computational Biology* 20: e1011914. doi:10.1371/journal.pcbi.1011914
 
 Revell LJ (2012) phytools: an R package for phylogenetic comparative
 biology (and other things). *Methods in Ecology and Evolution* 3: 217–223.

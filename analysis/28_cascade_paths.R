@@ -23,7 +23,7 @@
 # Diagnostics: R-hat, bulk and tail ESS, divergent transitions, and
 # posterior predictive checks of the proportion of zeros and of the
 # distribution of log1p counts.
-# Usage: Rscript analysis/28_cascade_paths.R [cores = 4]
+# Usage: Rscript analysis/28_cascade_paths.R [cores = 4] [phylo|nophylo]
 
 suppressPackageStartupMessages({
   library(tidyverse)
@@ -36,7 +36,13 @@ n_cores <- if (length(args)) as.integer(args[1]) else 4L
 source("R/functions.R")
 out_dir <- paste0("output/phase1/extras", phase1_tag())
 fig_dir <- "output/figures"
-hmsc_stub <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12", phase1_tag())
+# Path b comes from the main model, which since 2026-10-23 is the
+# phylogenetic one (analysis/42-43); "nophylo" uses the model without
+# phylogeny and writes its outputs with the suffix _nophylo (supplement).
+variant <- if (length(args) >= 2) args[2] else "phylo"
+hmsc_stub <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12",
+                    if (variant == "phylo") "_phyloml", phase1_tag())
+sfx <- if (variant == "phylo") "" else "_nophylo"
 set.seed(20261018)
 
 d <- readRDS(phase1_inputs_file())
@@ -88,7 +94,7 @@ ppc <- imap_dfr(fits, \(f, p) {
 dir.create(fig_dir, recursive = TRUE, showWarnings = FALSE)
 g <- imap(fits, \(f, p) pp_check(f, type = "dens_overlay", ndraws = 50) +
             scale_x_continuous(trans = "log1p") + ggtitle(p))
-ggsave(file.path(fig_dir, paste0("cascade_prey_ppc", phase1_tag(), ".png")), patchwork::wrap_plots(g), width = 8, height = 3.5)
+ggsave(file.path(fig_dir, paste0("cascade_prey_ppc", sfx, phase1_tag(), ".png")), patchwork::wrap_plots(g), width = 8, height = 3.5)
 
 # Path a: Didinium -> prey, on the Hmsc covariate scale --------------------
 # For every draw, predictive counts of all patches with Didinium set to 0 and
@@ -137,12 +143,12 @@ check <- tibble(cor_total_vs_noprey = cor(by_otu$total, m1a$total[match(by_otu$o
                 median_total = median(by_otu$total),
                 median_noprey_total = median(m1a$total))
 
-write_csv(diag, file.path(out_dir, "cascade_prey_diagnostics.csv"))
-write_csv(coefs, file.path(out_dir, "cascade_prey_coefs.csv"))
-write_csv(ppc, file.path(out_dir, "cascade_prey_ppc.csv"))
-write_csv(a_summary, file.path(out_dir, "cascade_path_a.csv"))
-write_csv(by_otu, file.path(out_dir, "cascade_paths_by_otu.csv"))
-write_csv(summary_tbl, file.path(out_dir, "cascade_paths_summary.csv"))
-write_csv(check, file.path(out_dir, "cascade_paths_check.csv"))
+write_csv(diag, file.path(out_dir, paste0("cascade_prey_diagnostics", sfx, ".csv")))
+write_csv(coefs, file.path(out_dir, paste0("cascade_prey_coefs", sfx, ".csv")))
+write_csv(ppc, file.path(out_dir, paste0("cascade_prey_ppc", sfx, ".csv")))
+write_csv(a_summary, file.path(out_dir, paste0("cascade_path_a", sfx, ".csv")))
+write_csv(by_otu, file.path(out_dir, paste0("cascade_paths_by_otu", sfx, ".csv")))
+write_csv(summary_tbl, file.path(out_dir, paste0("cascade_paths_summary", sfx, ".csv")))
+write_csv(check, file.path(out_dir, paste0("cascade_paths_check", sfx, ".csv")))
 print(diag); print(coefs, n = Inf); print(ppc); print(a_summary)
 print(summary_tbl, width = Inf); print(check)

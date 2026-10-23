@@ -33,10 +33,15 @@ hm <- "output/phase1/hmsc"
 ex <- paste0("output/phase1/extras", tag)
 dd <- "output/phase1/dada2"
 main <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c4_fine_nf12", tag)
-c16 <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12", tag)
+# Main occurrence model: 16 chains with the phylogeny of the ASVs (Hmsc-HPC,
+# analysis/42-43); c16_np is the same model without phylogeny.
+c16 <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12_phyloml", tag)
+c16_np <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12", tag)
 rd <- \(stub, what) read_csv(file.path(hm, paste0(stub, "_", what, ".csv")), show_col_types = FALSE)
 rx <- \(what) read_csv(file.path(ex, paste0(what, ".csv")), show_col_types = FALSE)
 lam <- rx("phylo_signal_betas")
+rho <- rx("hmsc_phylo_rho")
+phy_eff <- rx("hmsc_phylo_effects")
 lam_f <- \(t, tr = "ml") sprintf("%.2f", lam$lambda[lam$tree == tr & lam$term == t])
 rdd <- \(what) read_csv(file.path(dd, paste0(what, ".csv")), show_col_types = FALSE)
 # One table per latent-factor mode of the 16-chain fit (see the appendix).
@@ -58,6 +63,7 @@ comp_fill <- scale_fill_manual(values = comp_cols, name = NULL)
 mode_col <- scale_colour_manual(values = c(`1` = "#009E73", `2` = "#E69F00", `3` = "#CC79A7"), name = "Mode")
 resp_col <- scale_colour_manual(values = c(`presence-absence` = "#000000", abundance = "#D55E00"), name = NULL)
 b3 <- rm3("beta_summary")
+vpm0 <- rm3("vp_split_species") |> summarise(across(all_of(comp_levels), mean))
 rng <- \(t, col) paste(range(b3[[col]][b3$term == t]), collapse = "–")
 paths <- rx("cascade_paths_summary")
 pth <- \(e, col) paths[[col]][paths$effect == e]
@@ -80,10 +86,12 @@ community composition. Technical details are in the appendix.
 Main results:
 
 1. **The resource and the prey are the main measured drivers.** The measured
-   patch variables together explain about a quarter of the variation in ASV
-   occurrences (landscape 17%, prey 5%, seed 3%); the rest is co-occurrence
+   patch variables together explain about
+   `r round(100 * sum(vpm0[1:5]))`% of the variation in ASV occurrences
+   (landscape `r round(100 * vpm0$landscape)`%, prey `r round(100 * vpm0$prey)`%,
+   seed `r round(100 * vpm0$seed)`%); the rest is co-occurrence
    among ASVs that these variables do not capture. Seed increases the
-   occurrence of `r rng("seed", "n_pos_0.95")` of `r n_pa` ASVs (13–15%), and
+   occurrence of `r rng("seed", "n_pos_0.95")` of `r n_pa` ASVs, and
    seed and *Paramecium* are the only variables with a clear effect on
    overall community composition.
 2. **The two prey act in opposite directions.** *Colpidium* is associated
@@ -93,8 +101,8 @@ Main results:
    weeks, but does not explain the *Paramecium* effect.
 3. **A cascade on some taxa, not on the community.** *Didinium* strongly
    suppresses *Paramecium*, and through this suppression it indirectly
-   favours a subset of bacteria (about 28 ASVs with a clear positive indirect
-   effect, against about 17 expected by chance). But its total effect on
+   favours a subset of bacteria (`r pth("indirect", "n_pos_0.95")` ASVs with a
+   clear positive indirect effect, against about `r chance` expected by chance). But its total effect on
    bacterial occurrences, averaged over ASVs, and on community composition
    is not distinguishable from zero.
 4. **Disturbance erodes spatial structure.** Undisturbed landscapes show
@@ -111,17 +119,21 @@ Main results:
    identical to *Legionella*-like bacteria isolated from the testate amoeba
    *Arcella* and only 94.6% identical to the nearest described species, so
    it is most likely an undescribed amoeba-associated lineage.
-7. **Phylogenetic signal in the responses:** closely related ASVs respond
-   alike to the resource and to both prey (Pagel's λ =
-   `r lam_f("paramecium")`–`r lam_f("seed")`), but not to *Didinium* or to
-   edge position (λ ≤ `r lam_f("didinium")`).
+7. **Closely related ASVs respond alike.** The main occurrence model now
+   includes the phylogeny of the ASVs; its phylogenetic signal is strong
+   (ρ = `r f2(rho$mean[rho$set == "all"])`, 95% interval
+   `r f2(rho$lower[rho$set == "all"])`–`r f2(rho$upper[rho$set == "all"])`), and
+   it is carried by the responses to the resource and to both prey, not by
+   those to *Didinium* or edge position. With the phylogeny, more ASVs have
+   clear responses (the model borrows information from relatives), and all
+   the conclusions above hold.
 
 **What changed with the reprocessing.** The ASVs reproduce the composition
 of the original OTU table almost exactly (Procrustes and Mantel r ≥ 0.96;
 appendix A7), and the db-RDA, spatial and cross-validation results are
 unchanged. Two results of the earlier OTU-based draft did not hold: the
-number of taxa responding to seed (about half of the OTUs, now 13–15% of the
-ASVs) and a small positive total effect of *Didinium* on bacteria (now not
+number of taxa responding to seed (about half of the OTUs, now
+`r rng("seed", "n_pos_0.95")` of `r n_pa` ASVs) and a small positive total effect of *Didinium* on bacteria (now not
 distinguishable from zero). Both were inflated by many OTUs that were
 variants or sequencing noise of the same few bacteria, each repeating the
 response of its parent taxon.
@@ -179,7 +191,11 @@ SILVA 138.2 classification (appendix A7).
   variables do not explain is shared among ASVs as residual co-occurrence.
   The variation in each ASV is split into the parts explained by each
   variable, by space and by residual co-occurrence. A second version models
-  abundance where the ASV is present (`r n_ab` most abundant ASVs).
+  abundance where the ASV is present (`r n_ab` most abundant ASVs). The
+  occurrence model also includes the phylogeny of the ASVs, so that related
+  ASVs can share information about their responses; this model was fitted
+  with Hmsc-HPC, a much faster implementation (under 2 hours instead of
+  about 6 days per chain). The version without phylogeny is in the appendix.
 - **Space** enters either as smooth spatial patterns estimated by the model,
   or as explicit spatial variables (Moran's eigenvector maps, MEMs: maps of
   broad- to fine-scale spatial patterns on the lattice).
@@ -195,7 +211,7 @@ SILVA 138.2 classification (appendix A7).
 
 # What structures the bacterial communities
 
-## Measured variables explain about a quarter of the variation
+## Measured variables explain a minority of the variation
 
 ```{r vp-main, fig.height = 2.2}
 #| fig-cap: !expr 'sprintf("Mean share of the variation in ASV occurrence (%d ASVs) explained by each measured variable, and the remainder (space and residual co-occurrence among ASVs, which the model cannot separate reliably; see the appendix).", n_pa)'
@@ -218,7 +234,7 @@ vpm <- summarise(vp3, across(all_of(comp_levels), mean))
   landscape identity `r round(100 * vpm$landscape)`%, prey
   `r round(100 * vpm$prey)`%, seed `r round(100 * vpm$seed)`%, *Didinium* and
   edge about 1% each.
-- The remaining three quarters reflect ASVs that co-occur more (or less)
+- The remaining `r round(100 * (1 - sum(vpm[1:5])))`% reflects ASVs that co-occur more (or less)
   than the measured variables predict. Part of it may be spatial, but the
   model cannot say how much (appendix A2).
 
@@ -636,17 +652,33 @@ mem_sp |>
 
 ## Phylogenetic signal in the responses
 
-Fitting the occurrence model with the phylogeny built in was not feasible
-(about six days per chain), so we asked a simpler question of the fitted
-model: do closely related ASVs have similar responses? Pagel's λ measures
-this on a 0–1 scale (0: no resemblance beyond chance; 1: resemblance as
-expected if responses evolved gradually along the tree). It was computed on
-the posterior mean coefficients of the 339 ASVs, on the ML tree and, as a
-check, on a taxonomy tree (analysis/38).
+The main occurrence model includes the phylogeny of the ASVs (ML tree). Its
+parameter ρ measures how much closely related ASVs respond alike, over all
+variables together (0: not at all; 1: as expected if responses evolved
+gradually along the tree): ρ = `r f2(rho$mean[rho$set == "all"])` (95% interval
+`r f2(rho$lower[rho$set == "all"])`–`r f2(rho$upper[rho$set == "all"])`), the same
+in all chains and modes. To see which responses carry the signal, Pagel's λ
+(same 0–1 scale) was computed for each variable on the posterior mean
+coefficients of the model *without* phylogeny (so that they were not
+already pulled together along the tree), on the ML tree and, as a check, on
+a taxonomy tree (analysis/38).
+
+With the phylogeny, more ASVs have clear responses, and the coefficients
+of the two models agree closely:
+
+```{r}
+#| tbl-cap: "ASVs with posterior support > 0.95 (positive / negative), with and without phylogeny (posterior mode 1), and Spearman correlation of the coefficients."
+phy_eff |>
+  transmute(variable = term,
+            `with phylogeny` = paste(n_pos_phylo, n_neg_phylo, sep = " / "),
+            `without phylogeny` = paste(n_pos_main, n_neg_main, sep = " / "),
+            `Spearman r` = round(spearman_vs_main, 2)) |>
+  knitr::kable()
+```
 
 ```{r}
 #| label: tbl-lambda
-#| tbl-cap: "Pagel's λ of the ASV responses to each predictor (posterior mode 1). P: likelihood-ratio test against λ = 0."
+#| tbl-cap: "Pagel's λ of the ASV responses to each predictor (model without phylogeny, posterior mode 1). P: likelihood-ratio test against λ = 0."
 lam |>
   transmute(tree = if_else(tree == "ml", "ML tree", "Taxonomy tree"), term,
             cell = sprintf("%.2f (P %s)", lambda,
@@ -779,8 +811,9 @@ vp3 |>
 ```
 
 - The same three modes as with the OTU table (spatial share of the residual
-  `r paste(f2(modes$space_share), collapse = ", ")`). Mode 1, with half of
-  the chains, converges internally; modes 2 and 3 do not.
+  `r paste(f2(modes$space_share), collapse = ", ")`). Mode 1, with
+  `r modes$n_chains[modes$mode == 1]` of 16 chains, converges internally;
+  modes 2 and 3 do not. The model without phylogeny had the same three modes.
 - **Robust:** the fixed effects, the fixed fraction and the total random
   fraction. **Not identified:** the split of the random part.
 

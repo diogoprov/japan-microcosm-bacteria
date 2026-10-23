@@ -19,7 +19,11 @@ suppressPackageStartupMessages({
 Sys.setenv(PHASE1_DATA = "asv")
 source("R/functions.R")
 fig <- "output/figures"
-stub <- "output/phase1/hmsc/hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12_asv_mode1"
+# Responses and variance shares from posterior mode 1 of the main
+# (phylogenetic) model; "nophylo" as argument uses the model without phylogeny.
+nophylo <- identical(commandArgs(trailingOnly = TRUE)[1], "nophylo")
+stub <- paste0("output/phase1/hmsc/hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12",
+               if (!nophylo) "_phyloml", "_asv_mode1")
 p <- readRDS("data/derived/dada2/phylo_C.rds")
 # Drawn: ML tree in substitutions per site, midpoint-rooted (see analysis/33).
 ml_tree <- phangorn::midpoint(p$ml_raw)
@@ -59,7 +63,7 @@ g1 <- gheatmap(base_tree(tr_pa), beta, offset = 0.02, width = 0.6, colnames_angl
                        limits = c(-lim, lim), na.value = "grey95",
                        name = "Effect on occurrence\n(probit; support > 0.95)") +
   ylim(-14, NA)
-ggsave(file.path(fig, "asv_tree_responses.png"), g1, width = 9, height = 10, dpi = 200, bg = "white")
+ggsave(file.path(fig, paste0("asv_tree_responses", if (nophylo) "_nophylo", ".png")), g1, width = 9, height = 10, dpi = 200, bg = "white")
 
 # 2. Variance partition -----------------------------------------------------------
 vp <- read_csv(paste0(stub, "_vp_split_species.csv"), show_col_types = FALSE) |>
@@ -76,7 +80,7 @@ g2 <- base_tree(tr_pa) +
   scale_fill_manual(values = vp_pal, name = NULL) +
   theme_tree2() + theme(legend.position = "right")
 g2 <- facet_widths(g2, widths = c(1, 1.2))
-ggsave(file.path(fig, "asv_tree_vp.png"), g2, width = 11, height = 10, dpi = 200, bg = "white")
+ggsave(file.path(fig, paste0("asv_tree_vp", if (nophylo) "_nophylo", ".png")), g2, width = 11, height = 10, dpi = 200, bg = "white")
 
 # 3. Prevalence per landscape -----------------------------------------------------
 counts <- phase1_counts(d$samples$sample_id)
@@ -87,4 +91,4 @@ g3 <- gheatmap(base_tree(ml_tree), prev, offset = 0.02, width = 0.4, colnames_an
                colnames_offset_y = -2, hjust = 1, font.size = 3) +
   scale_fill_viridis_c(option = "mako", direction = -1, name = "Prevalence\n(proportion of patches)") +
   ylim(-14, NA)
-ggsave(file.path(fig, "asv_tree_prevalence.png"), g3, width = 9, height = 10, dpi = 200, bg = "white")
+ggsave(file.path(fig, paste0("asv_tree_prevalence", if (nophylo) "_nophylo", ".png")), g3, width = 9, height = 10, dpi = 200, bg = "white")

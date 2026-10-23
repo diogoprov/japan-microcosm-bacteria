@@ -75,7 +75,7 @@ val_db |>
 
 ```{r}
 #| label: tbl-s5
-#| tbl-cap: "Posterior modes of the 16-chain occurrence model: number of chains, mean spatial scale α (patch spacings), spatial share of the residual variance, and convergence within each mode (maximum R-hat and proportion of parameters with R-hat > 1.1)."
+#| tbl-cap: "Posterior modes of the 16-chain occurrence model (with phylogeny): number of chains, mean spatial scale α (patch spacings), spatial share of the residual variance, and convergence within each mode (maximum R-hat and proportion of parameters with R-hat > 1.1)."
 conv <- rm3("convergence") |> filter(parameter %in% c("Beta", "Omega sample (1000 random pairs)"))
 modes |>
   transmute(mode, n_chains, alpha = alpha_mean, spatial_share = space_share) |>
@@ -146,3 +146,65 @@ rx("msr_env_fraction") |>
          `Total` = env_total, `Total (MSR)` = env_total_msr, p = p_msr) |>
   knitr::kable(digits = 3)
 ```
+
+## S7. Occurrence model without phylogeny
+
+The occurrence model was also fitted without the phylogeny (same predictors,
+random levels, priors and MCMC settings; Hmsc `r packageVersion("Hmsc")` in R).
+It had the same three posterior modes
+(spatial share of the residual variance
+`r paste(f2(sort(modes_np$space_share, decreasing = TRUE)), collapse = ", ")`;
+`r paste(modes_np$n_chains, collapse = ", ")` chains). Its coefficients were
+similar to those of the phylogenetic model, but fewer ASVs had supported
+responses (@tbl-s9), and the decomposition of the predator effect gave the
+same conclusions (@tbl-s10).
+
+```{r}
+#| label: tbl-s9
+#| tbl-cap: "Number of ASVs with posterior support > 0.95 for a positive or negative response, in the occurrence model with and without phylogeny (posterior mode 1), and Spearman correlation between the posterior mean coefficients of the two models."
+phy_eff |>
+  mutate(term = recode(term, didinium = "Didinium", paramecium = "Paramecium", colpidium = "Colpidium")) |>
+  transmute(Predictor = term,
+            `With phylogeny (+ / −)` = paste(n_pos_phylo, n_neg_phylo, sep = " / "),
+            `Without phylogeny (+ / −)` = paste(n_pos_main, n_neg_main, sep = " / "),
+            `Spearman r` = round(spearman_vs_main, 2)) |>
+  knitr::kable()
+```
+
+```{r}
+#| label: tbl-s10
+#| tbl-cap: "Effect of Didinium on bacterial occurrence averaged over ASVs (latent scale; mean and 95% interval) and number of ASVs with a supported positive or negative effect, with and without phylogeny in the occurrence model."
+bind_rows(rx("cascade_paths_summary") |> mutate(model = "With phylogeny"),
+          rx("cascade_paths_summary_nophylo") |> mutate(model = "Without phylogeny")) |>
+  filter(effect %in% c("direct", "indirect", "total")) |>
+  transmute(Model = model, Effect = effect,
+            Mean = sprintf("%.3f (%.3f to %.3f)", mean_over_otus, mean_lower, mean_upper),
+            `ASVs + / −` = paste(n_pos_0.95, n_neg_0.95, sep = " / ")) |>
+  knitr::kable()
+```
+
+## S8. Phylogenetic signal of each response (Pagel's λ)
+
+For each predictor, Pagel's λ of the posterior mean coefficients of the
+model without phylogeny (posterior mode 1, 339 ASVs) was estimated with
+phytools and tested against λ = 0 with a likelihood-ratio test, on the
+ultrametric ML tree and on a tree built from the taxonomy (@tbl-s11). With
+the posterior standard deviations as measurement error, λ reached its upper
+bound for every predictor (λ = 1, *P* = 1), because the posterior means are
+already shrunk towards the community mean and their spread across ASVs is no
+larger than their posterior standard deviation; that version was discarded.
+Values describe the common, modelled ASVs and are more uncertain than the
+*P* values suggest (Pearse et al. 2025).
+
+```{r}
+#| label: tbl-s11
+#| tbl-cap: "Pagel's λ of the responses to each predictor (model without phylogeny, mode 1), on the ML and taxonomy trees. P: likelihood-ratio test against λ = 0."
+lam |>
+  mutate(tree = if_else(tree == "ml", "ML tree", "Taxonomy tree"),
+         term = recode(term, didinium = "Didinium", paramecium = "Paramecium", colpidium = "Colpidium"),
+         cell = sprintf("%.2f (P %s)", lambda, if_else(lambda_p < 0.001, "< 0.001", sprintf("= %.3f", lambda_p)))) |>
+  select(Predictor = term, tree, cell) |>
+  pivot_wider(names_from = tree, values_from = cell) |>
+  knitr::kable()
+```
+

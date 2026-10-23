@@ -1832,3 +1832,25 @@ direção dos efeitos, não de contagens.
   Didinium 3/1 vs 1/0; Paramecium 10/39 vs 5/32; Colpidium 56/11 vs 34/9;
   edge 44/0 vs 13/0. A filogenia aumenta o número de efeitos claros; o
   Didinium continua abaixo do acaso.
+
+## 60. O modelo filogenético passa a ser o principal (2026-10-23)
+
+- Decisão do Diogo: o modelo de ocorrência com a filogenia (analysis/42) é o
+  principal; o modelo sem filogenia vai para o suplemento (S7), junto com o
+  λ de Pagel por preditor (S8).
+- analysis/43 importa as amostras do Hmsc-HPC num objeto do Hmsc 3.3.7 com a
+  matriz C (mesma posterior do phyloFast; conferido amostra a amostra contra a
+  importação do 3.4-1) e grava a posterior de ρ.
+- Re-rodados no modelo filogenético: 26 (modos), 10, 11 e 19 por modo, 28
+  (cascata; as saídas sem filogenia ficaram com o sufixo _nophylo) e 36
+  (figuras na árvore; versões _nophylo guardadas).
+- ρ = 0.72 (0.64–0.79), sem massa em zero, igual nos três modos.
+- Modo 1 (10 cadeias): betas convergidos (R-hat máx. 1.01). Modos 2 e 3: os
+  fatores latentes não convergem; no modo 3 (2 cadeias) 10% dos betas têm
+  R-hat > 1.1.
+- Números que mudaram: fração explicada pelos preditores 0.30 (antes ~0.25);
+  seed +59–60 ASVs; Colpidium +56–68; Paramecium −33–39; edge +44–67;
+  Didinium 3–6 (abaixo do acaso, ~17). Cascata: efeito total 0.036
+  (−0.038 a 0.111), indireto positivo em 36 ASVs (antes 28).
+- A validação cruzada e os modelos com MEMs continuam sem filogenia (dito
+  nos Methods).
