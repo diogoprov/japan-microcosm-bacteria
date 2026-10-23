@@ -11,7 +11,8 @@ abstract). The Discussion asks whether each of these findings carries down
 one trophic level, to the bacteria that the ciliates graze.
 
 Notes in square brackets are for the authors and are not text. Values are
-from the current analyses (ASV data, posterior mode 1 where relevant). All
+from the current analyses (ASV data; occurrence model with phylogeny,
+posterior mode 1 where relevant). All
 references below were checked against Crossref; the claim each one supports
 was checked against its abstract or a full-text passage (Scholar Gateway,
 Consensus, Undermind), except where marked "title only".
@@ -20,11 +21,11 @@ Consensus, Undermind), except where marked "title only".
 
 - Main result: at the protist level the predator was the strongest
   structuring factor; at the bacterial level its net effect on bacterial
-  occurrence was null (total effect averaged over 339 ASVs 0.041, 95%
-  interval −0.032 to 0.118), and *Didinium* did not change community
+  occurrence was null (total effect averaged over 339 ASVs 0.036, 95%
+  interval −0.038 to 0.111), and *Didinium* did not change community
   composition once prey were excluded (db-RDA, Hellinger p ≈ 0.44).
 - Resource supply and prey identity structured the bacteria instead: seed
-  affected 44–51 of 339 ASVs, and *Paramecium* and *Colpidium* had opposite
+  affected 59–60 of 339 ASVs, and *Paramecium* and *Colpidium* had opposite
   associations.
 - Context: cascade strength varies widely among systems (Shurin et al.
   2002). In plankton mesocosms, a four-link cascade from copepods reached
@@ -40,8 +41,8 @@ Consensus, Undermind), except where marked "title only".
   *Colpidium* (+0.19, −0.06 to 0.47), i.e. preferential consumption of one
   prey.
 - Path *b*: *Paramecium* was associated with fewer occurrences of many
-  ASVs, so suppressing it favoured 28 ASVs indirectly (about 17 expected by
-  chance); indirect effects made up about two thirds of the total.
+  ASVs, so suppressing it favoured 36 ASVs indirectly (about 17 expected by
+  chance); indirect effects made up most of the (null) total.
 - Why the community-level effect cancels out (interpretation, three
   non-exclusive mechanisms):
   1. *Selective grazing.* Protist grazing shifts bacterial composition
@@ -77,7 +78,9 @@ Consensus, Undermind), except where marked "title only".
 
 ## 3. Responses are phylogenetically conserved for resource and prey, not for the predator
 
-- Pagel's λ: seed 0.71, *Colpidium* 0.48, *Paramecium* 0.45 (all
+- Phylogenetic signal in the occurrence model: ρ = 0.72 (95% interval
+  0.64–0.79). Which responses carry it (Pagel's λ, model without
+  phylogeny): seed 0.71, *Colpidium* 0.48, *Paramecium* 0.45 (all
   P < 0.001); *Didinium* 0.19 (P = 0.045, not supported on the taxonomy
   tree); edge 0.03.
 - Microbial traits are often phylogenetically conserved, at depths that
