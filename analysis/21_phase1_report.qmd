@@ -104,10 +104,9 @@ Main results:
    overall community composition.
 2. ***Paramecium* reduces many bacteria; *Colpidium* is mixed.**
    *Paramecium* is associated with fewer occurrences of many ASVs; the
-   associations with *Colpidium* go both ways. (An earlier "positive
-   *Colpidium*" effect was partly an artefact: patches with more
-   *Colpidium* tended to be sequenced more deeply, and the model now
-   accounts for sequencing depth.) Each ciliate was
+   associations with *Colpidium* go both ways. Accounting for sequencing
+   depth matters here: patches with more *Colpidium* tended to be sequenced
+   more deeply, so a model without depth makes *Colpidium* look positive. Each ciliate was
    inoculated together with bacteria from its stock culture; the inoculated
    species still affects the composition of the abundant ASVs after six
    weeks, but does not explain the *Paramecium* effect.
