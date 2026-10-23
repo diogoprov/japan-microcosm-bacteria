@@ -1797,3 +1797,18 @@ Todos os critérios da seção 48 passaram.
   0.10 (p = 0.09); edge 0.03 / 0.00 (n.s.).
 - Entrou no Abstract, Methods e Results do manuscrito (com Pearse et al. 2025
   GEB e Revell 2012) e no relatório (item 7 do sumário e seção própria).
+
+## 58. Benchmark do Hmsc-HPC para a variante filogenética (2026-10-22)
+
+- Ambiente: ~/.venvs/hmsc-hpc (Python 3.12 via Homebrew, TensorFlow 2.21 CPU,
+  tensorflow-probability 0.25, hmsc-hpc do GitHub sem a dependência CUDA) e
+  Hmsc-R 3.4-1 (GitHub) numa biblioteca separada (~/.venvs/hmsc-hpc/Rlib);
+  as análises principais continuam no Hmsc 3.3.7 do CRAN.
+- Script: analysis/41_hmsc_hpc_benchmark.R (modelo principal fine nf 1+2,
+  ASVs; 1 cadeia; 500 iterações; float64; CPU).
+- Resultado (s/iteração): sem filogenia 0.005; com a matriz C 0.84; com a
+  árvore ML e phyloFast 0.038 (≈ 17 min por cadeia de 27.500 iterações).
+  O Hmsc em R levava 0.05 sem filogenia e ~19 com C. phyloFast é exato
+  (mesma posterior que a versão com C; documentação do Hmsc 3.4-1).
+- Ressalva: uma cadeia por vez; outro processo (fp_occu, ~4 núcleos) rodava
+  em paralelo durante parte da medida.
