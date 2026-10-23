@@ -1812,3 +1812,23 @@ Todos os critérios da seção 48 passaram.
   (mesma posterior que a versão com C; documentação do Hmsc 3.4-1).
 - Ressalva: uma cadeia por vez; outro processo (fp_occu, ~4 núcleos) rodava
   em paralelo durante parte da medida.
+
+## 59. Resultados da madrugada de 2026-10-23: gllvm e Hmsc filogenético
+
+**gllvm NB (analysis/40, 10 starts, 98 min):** os 10 starts chegaram ao mesmo
+logLik (−157 922.8) do teste com 1 start, mas o aviso de variâncias negativas
+(300 cargas latentes) persiste, então os erros-padrão de Wald e as contagens
+de ASVs com efeito não são confiáveis. Os coeficientes concordam com o Hmsc
+(Spearman 0.54–0.72; mesmo sinal em 68–77% das ASVs). Uso: checagem de
+direção dos efeitos, não de contagens.
+
+**Hmsc filogenético com Hmsc-HPC (analysis/42; 16 cadeias; 1 h 51 min):**
+- ρ = 0.71 (95%: 0.63–0.78) no modo 1; igual entre cadeias e modos.
+- Os três modos persistem (fração espacial do resíduo 0.40 / 0.32 / 0.20;
+  10 / 4 / 2 cadeias), como no modelo principal (0.42 / 0.29 / 0.19).
+- Modo 1: R-hat máx. 1.007, ESS mín. 1187 (betas).
+- Coeficientes vs. modelo principal (modo 1): Spearman 0.83–0.95.
+- ASVs com suporte > 0.95 (filo vs. principal, +/−): seed 59/8 vs 51/3;
+  Didinium 3/1 vs 1/0; Paramecium 10/39 vs 5/32; Colpidium 56/11 vs 34/9;
+  edge 44/0 vs 13/0. A filogenia aumenta o número de efeitos claros; o
+  Didinium continua abaixo do acaso.
