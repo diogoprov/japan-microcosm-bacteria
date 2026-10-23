@@ -231,3 +231,29 @@ ggplot(lcbd_map, aes(x, y)) +
   labs(x = NULL, y = NULL)
 ```
 
+Unique patches were not clustered in space (@fig-s7): of 24 distance classes
+(six per landscape), only two had significant positive autocorrelation after
+progressive Bonferroni correction, at the shortest distances in one
+undisturbed (No_3) and one disturbed (High_3) landscape. The uniqueness of
+edge patches in No_2 (@fig-s6) is therefore an edge effect, captured by the
+regression, rather than spatial clustering.
+
+```{r}
+#| label: fig-s7
+#| fig-cap: "Moran's I correlogram of relative LCBD (log2) in each landscape (isotropic; distance classes of one lattice unit, the first being rook neighbours; 999 permutations). Filled points: p < 0.05 after progressive Bonferroni correction."
+#| fig-width: 7
+#| fig-height: 2.4
+rx("lcbd_correlogram") |>
+  mutate(landscape = factor(land_id, lands),
+         test = if_else(signif, "p < 0.05 (progressive Bonferroni)", "n.s.")) |>
+  ggplot(aes(class, moran_I)) +
+  geom_hline(yintercept = 0, colour = "grey60") +
+  geom_line(colour = "grey40") +
+  geom_point(aes(shape = test), size = 2.2, fill = "#D55E00") +
+  scale_shape_manual(values = c(`p < 0.05 (progressive Bonferroni)` = 21, n.s. = 1), name = NULL) +
+  facet_wrap(~ landscape, nrow = 1) +
+  scale_x_continuous(breaks = 1:6) +
+  labs(x = "Distance class (lattice units)", y = "Moran's I of LCBD") +
+  theme(legend.position = "bottom")
+```
+

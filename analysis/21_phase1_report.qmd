@@ -489,6 +489,32 @@ ggplot(lcbd_map, aes(x, y)) +
   labs(x = NULL, y = NULL)
 ```
 
+- **Are unique patches clustered?** Hardly: in a Moran's I correlogram of
+  LCBD (analysis/44; isotropic, distance classes of one lattice unit), only
+  2 of 24 classes are significant after correction, at short distances in
+  one undisturbed (No_3) and one disturbed (High_3) landscape. The unique
+  edge patches of No_2 are an edge effect, not spatial clustering. LCBD
+  adds no evidence for or against the loss of spatial structure with
+  disturbance; that result rests on the db-RDA.
+
+```{r}
+#| fig-cap: "Moran's I correlogram of relative LCBD per landscape. Filled points: p < 0.05 after progressive Bonferroni correction."
+#| fig-width: 7
+#| fig-height: 2.4
+rx("lcbd_correlogram") |>
+  mutate(landscape = factor(land_id, lands),
+         test = if_else(signif, "p < 0.05 (progressive Bonferroni)", "n.s.")) |>
+  ggplot(aes(class, moran_I)) +
+  geom_hline(yintercept = 0, colour = "grey60") +
+  geom_line(colour = "grey40") +
+  geom_point(aes(shape = test), size = 2.2, fill = "#D55E00") +
+  scale_shape_manual(values = c(`p < 0.05 (progressive Bonferroni)` = 21, n.s. = 1), name = NULL) +
+  facet_wrap(~ landscape, nrow = 1) +
+  scale_x_continuous(breaks = 1:6) +
+  labs(x = "Distance class (lattice units)", y = "Moran's I of LCBD") +
+  theme(legend.position = "bottom")
+```
+
 ## Space as explicit variables (MEMs)
 
 The bacterial models were refitted with the five broadest spatial patterns
