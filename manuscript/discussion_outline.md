@@ -67,7 +67,7 @@ Consensus, Undermind), except where marked "title only".
   predator richness, structured the bacteria (Canter et al. 2018).
 - LCBD result (new, analysis/39): patches with *Didinium* were
   compositionally more typical (relative LCBD −0.19 on the log scale, 95%
-  interval −0.35 to −0.04); not supported in the disturbed-only model. In
+  interval −0.34 to −0.04); not supported in the disturbed-only model. In
   protist metacommunities, a specialist predator with dispersal generated
   source–sink dynamics and marginally lower beta diversity of its prey,
   whereas a generalist increased it (Johnston et al. 2016). *Didinium* is a
@@ -101,7 +101,7 @@ Consensus, Undermind), except where marked "title only".
 
 - Bacteria were spatially structured in the undisturbed landscapes but not
   in the disturbed ones (db-RDA global spatial tests), and disturbance
-  increased total beta diversity (BDtotal 0.13 and 0.22 undisturbed; 0.30
+  increased total beta diversity (BDtotal 0.12 and 0.22 undisturbed; 0.30
   and 0.29 disturbed). Two landscapes per regime: descriptive.
 - The spatial structure is local: a smooth latent spatial term improved the
   prediction of patches left out at random (Δelpd +142, SE 52), but not of

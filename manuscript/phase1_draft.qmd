@@ -286,6 +286,22 @@ four landscapes conditioned on landscape and permuted within landscapes; it
 was also fitted without the prey, to test the total effect of *Didinium* on
 composition, and with the inoculated ciliate as an additional factor.
 
+The local contribution of each patch to beta diversity (LCBD; Legendre &
+De Cáceres 2013) was computed within each landscape from the
+Hellinger-transformed rarefied counts, with a permutation test per patch
+(999 permutations; Holm correction within landscapes), together with the
+total beta diversity of each landscape (BDtotal) and the contribution of
+each ASV (SCBD). To ask what makes a patch compositionally unique, relative
+LCBD (LCBD multiplied by the number of patches in the landscape, so that its
+mean is 1) was modelled with a gamma regression (log link) in brms, with
+landscape, seed, *Didinium*, *Paramecium*, *Colpidium* and edge as
+predictors; a second model used only the disturbed landscapes and added
+patch age. Priors were Normal(0, 1) for the coefficients, Student-t(3, 0,
+2.5) for the intercept and Gamma(2, 0.1) for the shape (4 chains of 3,000
+iterations, 1,500 warm-up). We checked R-hat, effective sample sizes,
+divergent transitions, posterior predictive density overlays, and Moran's I
+of the residuals within each landscape (rook neighbours, 999 permutations).
+
 All analyses were run in R `r paste(R.version$major, R.version$minor, sep = ".")`
 (R Core Team 2026) with dada2 `r packageVersion("dada2")`, DECIPHER
 `r packageVersion("DECIPHER")`, Hmsc `r packageVersion("Hmsc")`, brms
@@ -495,6 +511,27 @@ With explicit spatial predictors, space explained
 occurrence and `r f2(mem_mean$space[mem_mean$response == "Abundance"])` in
 abundance (@fig-vp).
 
+Total beta diversity was higher in the disturbed landscapes (BDtotal
+`r paste(f2(lcbd_uniq$BDtotal[lcbd_uniq$disturbance == "High"]), collapse = " and ")`)
+than in the undisturbed ones
+(`r paste(f2(lcbd_uniq$BDtotal[lcbd_uniq$disturbance == "No"]), collapse = " and ")`).
+No patch was individually unique after correction for multiple tests
+(`r sum(lcbd_uniq$n_p05)` of `r sum(lcbd_uniq$n)` patches had p < 0.05
+before correction). Patches with *Didinium* were compositionally more
+typical (log-scale coefficient `r lb("didinium")`), and edge patches more
+unique (`r lb("edge")`); *Colpidium* had a small positive effect
+(`r lb("colpidium")`), and seed and *Paramecium* had none. In the disturbed
+landscapes alone, none of these effects was supported, and patch age had no
+effect (`r lb("patch_age_z", "high")`). The models converged (R-hat ≤
+`r sprintf("%.2f", max(lcbd_diag$rhat_max))`, bulk ESS ≥
+`r round(min(lcbd_diag$ess_bulk_min))`, no divergent transitions), the
+posterior predictive distributions matched the observed LCBD, and residual
+spatial autocorrelation was significant in `r sum(lcbd_moran$p < 0.05)` of
+`r nrow(lcbd_moran)` landscape tests. The *Legionella*-like ASV contributed
+most to beta diversity (SCBD) in
+`r sum(slice_max(lcbd_scbd, SCBD, n = 1, by = land_id)$asv == "ASV0001")`
+of 4 landscapes.
+
 ## Prediction of new patches
 
 In-sample discrimination of the occurrence model was high (median AUC over
@@ -697,6 +734,10 @@ Li L, Qiu S, Zhang B, Feng CX (2016) Approximating cross-validatory
 predictive evaluation in Bayesian latent variable models with integrated IS
 and WAIC. *Statistics and Computing* 26: 881–897.
 doi:10.1007/s11222-015-9577-2
+
+Legendre P, De Cáceres M (2013) Beta diversity as the variance of
+community data: dissimilarity coefficients and partitioning. *Ecology
+Letters* 16: 951–963. doi:10.1111/ele.12141
 
 Livingston G, Fukumori K, Provete DB, Kawachi M, Takamura N, Leibold MA
 (2017) Predators regulate prey species sorting and spatial distribution in

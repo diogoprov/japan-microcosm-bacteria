@@ -97,4 +97,13 @@ lam <- rx("phylo_signal_betas")
 lam_ml <- \(t) lam |> filter(tree == "ml", term == t)
 lam_f <- \(t, tr = "ml") sprintf("%.2f", lam$lambda[lam$tree == tr & lam$term == t])
 lam_p <- \(t, tr = "ml") { p <- lam$lambda_p[lam$tree == tr & lam$term == t]; if (p < 0.001) "< 0.001" else if (p < 0.1) sprintf("= %.3f", p) else sprintf("= %.2f", p) }
+
+# LCBD and its gamma regression (analysis/39)
+lcbd_uniq <- rx("lcbd_unique_patches")
+lcbd_coef <- rx("lcbd_brms_coefs")
+lcbd_diag <- rx("lcbd_brms_diagnostics")
+lcbd_moran <- rx("lcbd_brms_moran")
+lcbd_scbd <- rx("lcbd_scbd_top10")
+lb <- \(v, set = "all") { r <- lcbd_coef[lcbd_coef$set == set & lcbd_coef$variable == paste0("b_", v), ]
+  gsub("-", "−", sprintf("%.2f, 95%% interval %.2f to %.2f", r$mean, r$`2.5%`, r$`97.5%`)) }
 ```
