@@ -11,8 +11,8 @@ abstract). The Discussion asks whether each of these findings carries down
 one trophic level, to the bacteria that the ciliates graze.
 
 Notes in square brackets are for the authors and are not text. Values are
-from the current analyses (ASV data; occurrence model with phylogeny,
-posterior mode 1 where relevant). All
+from the current analyses (ASV data; occurrence model with phylogeny
+and sequencing depth, posterior mode 1 where relevant). All
 references below were checked against Crossref; the claim each one supports
 was checked against its abstract or a full-text passage (Scholar Gateway,
 Consensus, Undermind), except where marked "title only".
@@ -21,12 +21,16 @@ Consensus, Undermind), except where marked "title only".
 
 - Main result: at the protist level the predator was the strongest
   structuring factor; at the bacterial level its net effect on bacterial
-  occurrence was null (total effect averaged over 339 ASVs 0.036, 95%
-  interval −0.038 to 0.111), and *Didinium* did not change community
+  occurrence was null (total effect averaged over 339 ASVs 0.003, 95%
+  interval −0.050 to 0.055), and *Didinium* did not change community
   composition once prey were excluded (db-RDA, Hellinger p ≈ 0.44).
 - Resource supply and prey identity structured the bacteria instead: seed
-  affected 59–60 of 339 ASVs, and *Paramecium* and *Colpidium* had opposite
-  associations.
+  affected 61–62 of 339 ASVs, *Paramecium* was associated with fewer
+  occurrences of 29–36 ASVs, and *Colpidium* had mixed associations (34–44
+  positive, 22–25 negative). Without sequencing depth in the model,
+  *Colpidium* looked clearly positive, because patches with more *Colpidium*
+  tended to have more reads [a point for the Methods/Discussion, not a
+  finding].
 - Context: cascade strength varies widely among systems (Shurin et al.
   2002). In plankton mesocosms, a four-link cascade from copepods reached
   bacteria but was dampened for bacterial numbers while still changing
@@ -41,7 +45,7 @@ Consensus, Undermind), except where marked "title only".
   *Colpidium* (+0.19, −0.06 to 0.47), i.e. preferential consumption of one
   prey.
 - Path *b*: *Paramecium* was associated with fewer occurrences of many
-  ASVs, so suppressing it favoured 36 ASVs indirectly (about 17 expected by
+  ASVs, so suppressing it favoured 32 ASVs indirectly (about 17 expected by
   chance); indirect effects made up most of the (null) total.
 - Why the community-level effect cancels out (interpretation, three
   non-exclusive mechanisms):
@@ -78,8 +82,8 @@ Consensus, Undermind), except where marked "title only".
 
 ## 3. Responses are phylogenetically conserved for resource and prey, not for the predator
 
-- Phylogenetic signal in the occurrence model: ρ = 0.72 (95% interval
-  0.64–0.79). Which responses carry it (Pagel's λ, model without
+- Phylogenetic signal in the occurrence model: ρ = 0.73 (95% interval
+  0.65–0.79). Which responses carry it (Pagel's λ, model without
   phylogeny): seed 0.71, *Colpidium* 0.48, *Paramecium* 0.45 (all
   P < 0.001); *Didinium* 0.19 (P = 0.045, not supported on the taxonomy
   tree); edge 0.03.
