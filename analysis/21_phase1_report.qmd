@@ -99,7 +99,9 @@ Main results:
    is not distinguishable from zero.
 4. **Disturbance erodes spatial structure.** Undisturbed landscapes show
    clear spatial structure in community composition; disturbed landscapes
-   show none (db-RDA).
+   show none (db-RDA), and their communities differ more from patch to
+   patch (higher total beta diversity). Patches with *Didinium* are more
+   typical, edge patches more unique (LCBD).
 5. **Spatial structure is local.** A smooth spatial pattern improves the
    prediction of patches left out at random (neighbours help predict each
    other), but not of an unsampled corner of a landscape. Explicit spatial
@@ -399,6 +401,57 @@ rx("bacteria_vs_protists_vp") |>
 ```
 
 - For protists, the contrast between disturbance regimes is not consistent.
+
+## Which patches are unique (LCBD)
+
+```{r}
+lcbd_uniq <- rx("lcbd_unique_patches")
+lcbd_coef <- rx("lcbd_brms_coefs")
+lcbd_diag <- rx("lcbd_brms_diagnostics")
+lcbd_moran <- rx("lcbd_brms_moran")
+lcbd_scbd <- rx("lcbd_scbd_top10")
+```
+
+The local contribution to beta diversity (LCBD; Legendre & De Cáceres 2013)
+measures how much each patch differs from the others in its landscape
+(Hellinger distances). It does not depend on the Hmsc model. Relative LCBD
+(mean 1 within each landscape) was modelled with a gamma regression in
+`brms` on the same variables as the occurrence model (analysis/39).
+
+- **Disturbed landscapes are more heterogeneous:** total beta diversity
+  `r paste(f2(lcbd_uniq$BDtotal[lcbd_uniq$disturbance == "High"]), collapse = " and ")`
+  in the disturbed landscapes against
+  `r paste(f2(lcbd_uniq$BDtotal[lcbd_uniq$disturbance == "No"]), collapse = " and ")`
+  in the undisturbed ones (two landscapes per regime: descriptive).
+- **No single patch stands out:** `r sum(lcbd_uniq$n_p05)` of
+  `r sum(lcbd_uniq$n)` patches had p < 0.05 before correction, none after.
+- **What makes a patch unique** (figure below): patches with *Didinium* are
+  more typical, edge patches more unique, and *Colpidium* adds a little
+  uniqueness. In the disturbed landscapes alone none of these effects is
+  supported, and patch age has no effect.
+- **The *Legionella*-like ASV** contributes most to beta diversity in
+  `r sum(slice_max(lcbd_scbd, SCBD, n = 1, by = land_id)$asv == "ASV0001")`
+  of 4 landscapes (SCBD).
+- Checks: R-hat ≤ `r sprintf("%.2f", max(lcbd_diag$rhat_max))`, bulk
+  ESS ≥ `r round(min(lcbd_diag$ess_bulk_min))`, no divergent transitions;
+  the posterior predictive check matches the observed LCBD; residual spatial
+  autocorrelation in `r sum(lcbd_moran$p < 0.05)` of `r nrow(lcbd_moran)`
+  landscape tests.
+
+```{r}
+#| fig-cap: "Effects on relative LCBD (log scale; positive = more unique). Points: posterior mean; lines: 95% interval. All landscapes (landscape as fixed effect) and disturbed landscapes only (with patch age)."
+#| fig-height: 3
+lcbd_coef |>
+  filter(str_starts(variable, "b_"), !str_detect(variable, "Intercept|land_id")) |>
+  mutate(term = recode(str_remove(variable, "^b_"), patch_age_z = "patch age",
+                       didinium = "Didinium", paramecium = "Paramecium", colpidium = "Colpidium"),
+         set = recode(set, all = "All landscapes", high = "Disturbed only")) |>
+  ggplot(aes(mean, fct_rev(term), colour = set)) +
+  geom_vline(xintercept = 0, colour = "grey60") +
+  geom_pointrange(aes(xmin = `2.5%`, xmax = `97.5%`), position = position_dodge(width = 0.5)) +
+  scale_colour_manual(values = c(`All landscapes` = "#0072B2", `Disturbed only` = "#D55E00"), name = NULL) +
+  labs(x = "Effect on relative LCBD (log scale)", y = NULL)
+```
 
 ## Space as explicit variables (MEMs)
 
@@ -939,6 +992,9 @@ knitr::include_graphics(normalizePath("output/figures/asv_tree_msa.png"))
 - Lebret K, Langenheder S, Colinas N, Östman Ö, Lindström ES (2018) Increased
   water colour affects freshwater plankton communities in a mesocosm study.
   *Aquatic Microbial Ecology* 81: 1–17. doi:10.3354/ame01858
+- Legendre P, De Cáceres M (2013) Beta diversity as the variance of
+  community data: dissimilarity coefficients and partitioning. *Ecology
+  Letters* 16: 951–963. doi:10.1111/ele.12141
 - Li L, Qiu S, Zhang B, Feng CX (2016) Approximating cross-validatory
   predictive evaluation in Bayesian latent variable models with integrated
   IS and WAIC. *Statistics and Computing* 26: 881–897.
