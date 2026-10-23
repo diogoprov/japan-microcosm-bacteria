@@ -1854,3 +1854,19 @@ direção dos efeitos, não de contagens.
   (−0.038 a 0.111), indireto positivo em 36 ASVs (antes 28).
 - A validação cruzada e os modelos com MEMs continuam sem filogenia (dito
   nos Methods).
+
+## 61. Profundidade de sequenciamento como covariável (2026-10-23)
+
+- A presença/ausência vem das contagens não rarefeitas (≥ 2.000 leituras) e
+  a profundidade varia 300× entre patches (2.027–655.050; mediana ~20 mil).
+  Ela prevê a riqueza observada das ASVs modeladas (r = 0.71), mas quase não
+  se relaciona com os preditores (R² = 0.045; seed 0.000; Colpidium +0.04
+  log10 por DP, p = 0.065; No_3 +0.12, p = 0.04).
+- Risco: parte do efeito positivo do Colpidium pode ser detecção.
+- Variante: modelo filogenético principal + log(profundidade) como covariável
+  (R/hmsc_model.R depth = TRUE; analysis/42 e 43 com "depth"; 28 com
+  "depth"). Rodada no Hmsc-HPC lançada em 2026-10-23 10:32
+  (output/models/run_hmsc_hpc_phylo_depth.sh).
+- Decisão depois dos resultados: se os efeitos dos preditores mudarem pouco,
+  manter o modelo atual como principal e reportar a variante no suplemento;
+  se o Colpidium mudar, adotar a variante com profundidade como principal.

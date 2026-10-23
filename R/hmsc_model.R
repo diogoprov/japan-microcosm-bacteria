@@ -26,11 +26,16 @@ build_hmsc_m2 <- function(d, nf_max = Inf, alphapw = NULL) {
 # non-spatial level (residual co-distribution, nf_ns factors). The spatial
 # level is listed first. prey = FALSE drops the prey abundances (model M1a,
 # the total effect of Didinium for the cascade test, Q1). C: optional
-# phylogenetic correlation matrix of the species (analysis/32).
-build_hmsc_m2_2lev <- function(d, nf_sp = 2, nf_ns = 3, alphapw = NULL, prey = TRUE, C = NULL) {
+# phylogenetic correlation matrix of the species (analysis/32). depth = TRUE
+# adds log sequencing depth as a covariate (detection depends on depth).
+build_hmsc_m2_2lev <- function(d, nf_sp = 2, nf_ns = 3, alphapw = NULL, prey = TRUE, C = NULL,
+                               depth = FALSE) {
   s <- d$samples
-  xvars <- c("land_id", "seed", "didinium", if (prey) c("paramecium", "colpidium"), "edge")
-  X <- d$env[, xvars]
+  xvars <- c("land_id", "seed", "didinium", if (prey) c("paramecium", "colpidium"), "edge",
+             if (depth) "log_depth")
+  X <- d$env
+  if (depth) X$log_depth <- log(s$depth_prok)
+  X <- X[, xvars]
   xy <- data.frame(x = s$x + (as.integer(s$land_id) - 1) * 100, y = s$y)
   rownames(xy) <- s$sample_id
   rl_sp <- Hmsc::HmscRandomLevel(sData = xy)

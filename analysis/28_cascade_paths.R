@@ -40,9 +40,11 @@ fig_dir <- "output/figures"
 # phylogenetic one (analysis/42-43); "nophylo" uses the model without
 # phylogeny and writes its outputs with the suffix _nophylo (supplement).
 variant <- if (length(args) >= 2) args[2] else "phylo"
+# "depth": the phylogenetic model with log sequencing depth (plan section 61).
 hmsc_stub <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12",
-                    if (variant == "phylo") "_phyloml", phase1_tag())
-sfx <- if (variant == "phylo") "" else "_nophylo"
+                    switch(variant, phylo = "_phyloml", depth = "_phyloml_depth", nophylo = ""),
+                    phase1_tag())
+sfx <- switch(variant, phylo = "", depth = "_depth", nophylo = "_nophylo")
 set.seed(20261018)
 
 d <- readRDS(phase1_inputs_file())
