@@ -29,17 +29,19 @@ them, is poorly known. We sequenced the 16S rRNA gene of bacteria in
 the protist predator *Didinium* and its prey *Paramecium* and *Colpidium*
 had been manipulated (Livingston et al. 2017). We resolved amplicon sequence
 variants (ASVs), analysed their occurrences and abundances with joint
-species distribution models, decomposed the predator effect into direct and
+species distribution models that accounted for phylogeny and sequencing
+depth, decomposed the predator effect into direct and
 prey-mediated paths, assessed spatial structure with explicit and latent
 spatial terms evaluated by cross-validation, and partitioned community
 composition with distance-based redundancy analysis. The measured patch
 variables explained about `r round(100 * sum(vp[1:5]))`% of the variation in ASV occurrence,
 mostly landscape identity, prey and resource. Resource addition increased
-the occurrence of `r round(100 * min(beta3$n_pos_0.95[beta3$term == "seed"]) / n_pa)`–`r round(100 * max(beta3$n_pos_0.95[beta3$term == "seed"]) / n_pa)`%
+the occurrence of `r paste(unique(round(100 * range(beta3$n_pos_0.95[beta3$term == "seed"]) / n_pa)), collapse = "–")`%
 of the ASVs, and resource and *Paramecium* were the only variables that
-shifted overall composition. The two prey had opposite associations with
-bacteria, positive for *Colpidium* and negative for *Paramecium*, which
-were not explained by the bacteria inoculated with each ciliate.
+shifted overall composition. *Paramecium* was associated with fewer
+occurrences of many bacteria, which was not explained by the bacteria
+inoculated with each ciliate, whereas the associations with *Colpidium*
+were mixed.
 By suppressing *Paramecium*, *Didinium* indirectly favoured a subset of
 bacterial taxa, but it had no net effect on bacterial occurrence or on
 community composition. Composition was spatially structured in the
@@ -184,7 +186,10 @@ included in the occurrence models; instead, we repeated the pooled db-RDA
 
 We fitted hierarchical models of species communities (Hmsc; Ovaskainen et al. 2017;
 Tikhonov et al. 2025). The occurrence model
-was a probit model with the predictors above as fixed effects and two
+was a probit model with the predictors above as fixed effects, plus the
+log number of reads of each patch, because presence was recorded from the
+unrarefied reads (at least 2,000 per patch) and the detection of an ASV
+increases with sequencing depth; it had two
 random levels on the patches: a spatial level with one latent factor and an
 exponential spatial kernel (landscapes placed 100 units apart, so that
 spatial dependence acts only within a landscape), and a non-spatial level
@@ -209,7 +214,7 @@ without phylogeny is reported in the Supplementary Information.
 Convergence was assessed with the potential scale reduction factor (R-hat)
 and effective sample sizes.
 
-The chains settled in `r nrow(modes)` distinct posterior modes, as they did without phylogeny, in which the
+The chains settled in `r nrow(modes)` distinct posterior modes, as in the simpler models (Supplementary Information), in which the
 spatial factor took `r paste(f2(sort(modes$space_share)), collapse = ", ")`
 of the residual variance. We therefore summarised each mode separately
 (chains grouped by their spatial share) and report quantities that agreed
@@ -354,16 +359,17 @@ part of which may be spatial; how much could not be identified with the
 latent spatial factor. In mode 1 (`r modes$n_chains[modes$mode == 1]` of 16
 chains) all coefficients converged (maximum R-hat
 `r f2(max(conv3$rhat_max[conv3$mode == 1 & conv3$parameter == "Beta"]))`);
-in modes 2 and 3 the latent factors did not, and in mode 3, with
-`r modes$n_chains[modes$mode == 3]` chains,
-`r round(100 * conv3$prop_rhat_gt_1.1[conv3$mode == 3 & conv3$parameter == "Beta"])`%
+mode 2 consisted of `r modes$n_chains[modes$mode == 2]` chain, and in mode 3
+(`r modes$n_chains[modes$mode == 3]` chains) the latent factors did not
+converge, whereas
+`r sprintf("%.1f", 100 * conv3$prop_rhat_gt_1.1[conv3$mode == 3 & conv3$parameter == "Beta"])`%
 of the coefficients had R-hat > 1.1. The numbers of ASVs with supported
 effects were similar across modes, and we report their range
 (Supplementary Information).
 
 ```{r}
 #| label: fig-vp
-#| fig-cap: !expr 'sprintf("Mean share of the variation explained by each predictor, by space and by residual co-occurrence among ASVs. Top: occurrence model with a latent spatial factor, in which space and co-occurrence are not separable (grey). Middle and bottom: models with explicit spatial predictors (MEMs) for occurrence (%d ASVs) and for abundance conditional on presence (%d ASVs).", n_pa, n_ab)'
+#| fig-cap: !expr 'sprintf("Mean share of the variation explained by each predictor, by sequencing depth, by space and by residual co-occurrence among ASVs. Top: occurrence model with a latent spatial factor, in which space and co-occurrence are not separable (grey). Middle and bottom: models with explicit spatial predictors (MEMs) for occurrence (%d ASVs) and for abundance conditional on presence (%d ASVs).", n_pa, n_ab)'
 #| fig-width: 7
 #| fig-height: 2.8
 lat <- vp |>
@@ -376,12 +382,12 @@ memv <- mem_sp |>
   mutate(model = paste0(response, ", MEMs"), .keep = "unused")
 bind_rows(lat, memv) |>
   pivot_longer(-model, names_to = "component", values_to = "fraction", values_drop_na = TRUE) |>
-  mutate(component = factor(component, rev(c(comp_levels[1:5], "spatial", "nonspatial", "space + co-occurrence"))),
+  mutate(component = factor(component, rev(c(comp_levels[1:6], "spatial", "nonspatial", "space + co-occurrence"))),
          model = factor(model, rev(c("Occurrence, latent space", "Occurrence, MEMs", "Abundance, MEMs")))) |>
   ggplot(aes(fraction, model, fill = component)) +
   geom_col(width = 0.7) +
   scale_fill_manual(values = c(comp_cols, `space + co-occurrence` = "#DDDDDD"),
-                    labels = c(spatial = "space (MEMs)", nonspatial = "co-occurrence"), name = NULL) +
+                    labels = c(log_depth = "sequencing depth", spatial = "space (MEMs)", nonspatial = "co-occurrence"), name = NULL) +
   guides(fill = guide_legend(reverse = TRUE, nrow = 2)) +
   labs(x = "Mean share of variation", y = NULL) +
   theme(legend.position = "bottom")
@@ -389,21 +395,29 @@ bind_rows(lat, memv) |>
 
 Seed increased the occurrence of `r rng("seed", "n_pos_0.95")` of `r n_pa`
 ASVs (posterior support > 0.95; ranges across posterior modes) and decreased
-`r rng("seed", "n_neg_0.95")` (@fig-beta). The two prey had opposite
-associations: *Colpidium* with more occurrences
-(`r rng("colpidium", "n_pos_0.95")` ASVs) and *Paramecium* with fewer
-(`r rng("paramecium", "n_neg_0.95")` ASVs). Edge patches had more occurrences
-of `r rng("edge", "n_pos_0.95")` ASVs. *Didinium* had a supported effect on
-`r rng("didinium", "n_pos_0.95")` ASVs, well below the about `r chance` per
-direction expected by chance. Without the phylogeny, the coefficients were
+`r rng("seed", "n_neg_0.95")` (@fig-beta). *Paramecium* was associated with
+fewer occurrences of `r rng("paramecium", "n_neg_0.95")` ASVs and more of
+`r rng("paramecium", "n_pos_0.95")`, whereas the associations with
+*Colpidium* were mixed: more occurrences of `r rng("colpidium", "n_pos_0.95")`
+ASVs and fewer of `r rng("colpidium", "n_neg_0.95")`. Edge patches had more
+occurrences of `r rng("edge", "n_pos_0.95")` ASVs. *Didinium* had supported
+effects on few ASVs: positive on `r rng("didinium", "n_pos_0.95")` and negative
+on `r rng("didinium", "n_neg_0.95")` (ranges across modes), below the about
+`r chance` per direction expected by chance. Sequencing depth increased the detection of
+`r rng("log_depth", "n_pos_0.95")` ASVs and explained
+`r f2(vp$log_depth)` of the variation. Without it, *Colpidium* appeared
+associated with more occurrences of `r rngnd("colpidium", "n_pos_0.95")` ASVs
+and fewer of only `r rngnd("colpidium", "n_neg_0.95")`, because patches with
+more *Colpidium* tended to have been sequenced more deeply; the other
+responses changed little (Supplementary Information). In the models without
+sequencing depth, removing the phylogeny left the coefficients
 similar (Spearman correlation of the posterior means
 `r rng2(phy_eff$spearman_vs_main)` across predictors), but fewer ASVs had
 supported responses: for example `r phy_eff$n_pos_main[phy_eff$term == "seed"]`
 instead of `r phy_eff$n_pos_phylo[phy_eff$term == "seed"]` for seed and
 `r phy_eff$n_pos_main[phy_eff$term == "edge"]` instead of
-`r phy_eff$n_pos_phylo[phy_eff$term == "edge"]` for edge (mode 1; Supplementary
-Information); the model shares information among related ASVs, which
-sharpens their estimates.
+`r phy_eff$n_pos_phylo[phy_eff$term == "edge"]` for edge (mode 1); the model
+shares information among related ASVs, which sharpens their estimates.
 
 ```{r}
 #| label: fig-beta
@@ -411,7 +425,7 @@ sharpens their estimates.
 #| fig-width: 6.5
 #| fig-height: 2.8
 beta3 |>
-  filter(!str_starts(term, "land_id"), term != "(Intercept)") |>
+  filter(!str_starts(term, "land_id"), !term %in% c("(Intercept)", "log_depth")) |>
   pivot_longer(c(n_pos_0.95, n_neg_0.95), names_to = "direction", values_to = "n") |>
   mutate(n = if_else(direction == "n_neg_0.95", -n, n),
          direction = if_else(direction == "n_pos_0.95", "positive", "negative"),

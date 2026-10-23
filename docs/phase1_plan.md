@@ -1870,3 +1870,14 @@ direção dos efeitos, não de contagens.
 - Decisão depois dos resultados: se os efeitos dos preditores mudarem pouco,
   manter o modelo atual como principal e reportar a variante no suplemento;
   se o Colpidium mudar, adotar a variante com profundidade como principal.
+
+**Resultado (2026-10-23, 12:50; 2 h 18 min no Hmsc-HPC):** log(profundidade)
+aumenta a detecção de 335 de 339 ASVs e explica 0.19 da variação. O
+Colpidium passa de 56–68 ASVs positivas / 6–11 negativas para 34–44 / 22–25
+(associação mista); Paramecium 13–17 / 29–36; seed 61–62 / 9–12; edge 34–52;
+Didinium 1 / 3–6. ρ = 0.73 (0.65–0.79). Modos: 9 / 1 / 6 cadeias (modo 1
+convergido, R-hat máx. dos betas 1.02). Cascata: total 0.003 (−0.050 a
+0.055), indireto positivo em 32 ASVs. **Decisão (regra acima): o modelo com
+filogenia e profundidade é o principal**; os sem profundidade (_nodepth) e
+sem filogenia nem profundidade (_nophylo) vão para o suplemento (S7, Tabelas
+S9–S10). Manuscrito, suplemento e relatório recompilados.

@@ -75,7 +75,7 @@ val_db |>
 
 ```{r}
 #| label: tbl-s5
-#| tbl-cap: "Posterior modes of the 16-chain occurrence model (with phylogeny): number of chains, mean spatial scale α (patch spacings), spatial share of the residual variance, and convergence within each mode (maximum R-hat and proportion of parameters with R-hat > 1.1)."
+#| tbl-cap: "Posterior modes of the 16-chain occurrence model (with phylogeny and sequencing depth): number of chains, mean spatial scale α (patch spacings), spatial share of the residual variance, and convergence within each mode (maximum R-hat and proportion of parameters with R-hat > 1.1)."
 conv <- rm3("convergence") |> filter(parameter %in% c("Beta", "Omega sample (1000 random pairs)"))
 modes |>
   transmute(mode, n_chains, alpha = alpha_mean, spatial_share = space_share) |>
@@ -147,35 +147,46 @@ rx("msr_env_fraction") |>
   knitr::kable(digits = 3)
 ```
 
-## S7. Occurrence model without phylogeny
+## S7. Occurrence models without sequencing depth or phylogeny
 
-The occurrence model was also fitted without the phylogeny (same predictors,
-random levels, priors and MCMC settings; Hmsc `r packageVersion("Hmsc")` in R).
-It had the same three posterior modes
-(spatial share of the residual variance
+The main occurrence model includes the phylogeny of the ASVs and the log
+number of reads per patch. Two simpler versions were fitted with the same
+predictors, random levels, priors and MCMC settings: one with the phylogeny
+but without sequencing depth (Hmsc-HPC), and one with neither (Hmsc
+`r packageVersion("Hmsc")` in R). All three had three posterior modes (without
+phylogeny or depth: spatial share of the residual variance
 `r paste(f2(sort(modes_np$space_share, decreasing = TRUE)), collapse = ", ")`;
-`r paste(modes_np$n_chains, collapse = ", ")` chains). Its coefficients were
-similar to those of the phylogenetic model, but fewer ASVs had supported
-responses (@tbl-s9), and the decomposition of the predator effect gave the
-same conclusions (@tbl-s10).
+`r paste(modes_np$n_chains, collapse = ", ")` chains). Sequencing depth mainly
+changed the response to *Colpidium*: without it, patches with more
+*Colpidium*, which tended to have been sequenced more deeply, appeared to
+have more occurrences of many ASVs (@tbl-s9). The phylogeny increased the
+number of ASVs with supported responses without changing the coefficients
+much. The decomposition of the predator effect gave the same conclusions in
+the three models (@tbl-s10).
 
 ```{r}
 #| label: tbl-s9
-#| tbl-cap: "Number of ASVs with posterior support > 0.95 for a positive or negative response, in the occurrence model with and without phylogeny (posterior mode 1), and Spearman correlation between the posterior mean coefficients of the two models."
-phy_eff |>
-  mutate(term = recode(term, didinium = "Didinium", paramecium = "Paramecium", colpidium = "Colpidium")) |>
-  transmute(Predictor = term,
-            `With phylogeny (+ / −)` = paste(n_pos_phylo, n_neg_phylo, sep = " / "),
-            `Without phylogeny (+ / −)` = paste(n_pos_main, n_neg_main, sep = " / "),
-            `Spearman r` = round(spearman_vs_main, 2)) |>
+#| tbl-cap: "Number of ASVs with posterior support > 0.95 for a positive or negative response (+ / −) in the three occurrence models (posterior mode 1), and Spearman correlation between the posterior mean coefficients of each model and those of the main model."
+cmp3 |>
+  mutate(model = recode(model, main = "Phylogeny + depth (main)", nodepth = "Phylogeny, no depth",
+                        nophylo = "No phylogeny, no depth"),
+         term = recode(term, didinium = "Didinium", paramecium = "Paramecium", colpidium = "Colpidium",
+                       log_depth = "log sequencing depth"),
+         cell = if_else(model == "Phylogeny + depth (main)", sprintf("%d / %d", n_pos, n_neg),
+                        sprintf("%d / %d (r = %.2f)", n_pos, n_neg, spearman_vs_main))) |>
+  mutate(term = factor(term, c("seed", "Paramecium", "Colpidium", "Didinium", "edge", "log sequencing depth"))) |>
+  arrange(term) |>
+  select(Predictor = term, model, cell) |>
+  pivot_wider(names_from = model, values_from = cell, values_fill = "–") |>
   knitr::kable()
 ```
 
 ```{r}
 #| label: tbl-s10
-#| tbl-cap: "Effect of Didinium on bacterial occurrence averaged over ASVs (latent scale; mean and 95% interval) and number of ASVs with a supported positive or negative effect, with and without phylogeny in the occurrence model."
-bind_rows(rx("cascade_paths_summary") |> mutate(model = "With phylogeny"),
-          rx("cascade_paths_summary_nophylo") |> mutate(model = "Without phylogeny")) |>
+#| tbl-cap: "Effect of Didinium on bacterial occurrence averaged over ASVs (latent scale; mean and 95% interval) and number of ASVs with a supported positive or negative effect, in the three occurrence models."
+bind_rows(rx("cascade_paths_summary") |> mutate(model = "Phylogeny + depth (main)"),
+          rx("cascade_paths_summary_nodepth") |> mutate(model = "Phylogeny, no depth"),
+          rx("cascade_paths_summary_nophylo") |> mutate(model = "No phylogeny, no depth")) |>
   filter(effect %in% c("direct", "indirect", "total")) |>
   transmute(Model = model, Effect = effect,
             Mean = sprintf("%.3f (%.3f to %.3f)", mean_over_otus, mean_lower, mean_upper),

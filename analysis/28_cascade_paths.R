@@ -23,7 +23,7 @@
 # Diagnostics: R-hat, bulk and tail ESS, divergent transitions, and
 # posterior predictive checks of the proportion of zeros and of the
 # distribution of log1p counts.
-# Usage: Rscript analysis/28_cascade_paths.R [cores = 4] [phylo|nophylo]
+# Usage: Rscript analysis/28_cascade_paths.R [cores = 4] [main|nodepth|nophylo]
 
 suppressPackageStartupMessages({
   library(tidyverse)
@@ -37,14 +37,14 @@ source("R/functions.R")
 out_dir <- paste0("output/phase1/extras", phase1_tag())
 fig_dir <- "output/figures"
 # Path b comes from the main model, which since 2026-10-23 is the
-# phylogenetic one (analysis/42-43); "nophylo" uses the model without
-# phylogeny and writes its outputs with the suffix _nophylo (supplement).
-variant <- if (length(args) >= 2) args[2] else "phylo"
-# "depth": the phylogenetic model with log sequencing depth (plan section 61).
+# phylogenetic one with log sequencing depth (analysis/42-43; plan sections
+# 60-61). "nodepth" (phylogeny, no depth) and "nophylo" (neither) write their
+# outputs with those suffixes (supplement).
+variant <- if (length(args) >= 2) args[2] else "main"
 hmsc_stub <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12",
-                    switch(variant, phylo = "_phyloml", depth = "_phyloml_depth", nophylo = ""),
+                    switch(variant, main = "_phyloml_depth", nodepth = "_phyloml", nophylo = ""),
                     phase1_tag())
-sfx <- switch(variant, phylo = "", depth = "_depth", nophylo = "_nophylo")
+sfx <- switch(variant, main = "", nodepth = "_nodepth", nophylo = "_nophylo")
 set.seed(20261018)
 
 d <- readRDS(phase1_inputs_file())

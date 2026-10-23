@@ -33,19 +33,25 @@ hm <- "output/phase1/hmsc"
 ex <- paste0("output/phase1/extras", tag)
 dd <- "output/phase1/dada2"
 main <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c4_fine_nf12", tag)
-# Main occurrence model: 16 chains with the phylogeny of the ASVs (Hmsc-HPC,
-# analysis/42-43); c16_np is the same model without phylogeny.
-c16 <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12_phyloml", tag)
+# Main occurrence model: 16 chains with the phylogeny of the ASVs and log
+# sequencing depth (Hmsc-HPC, analysis/42-43); c16_nd without depth, c16_np
+# without phylogeny or depth.
+c16 <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12_phyloml_depth", tag)
+c16_nd <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12_phyloml", tag)
 c16_np <- paste0("hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12", tag)
 rd <- \(stub, what) read_csv(file.path(hm, paste0(stub, "_", what, ".csv")), show_col_types = FALSE)
 rx <- \(what) read_csv(file.path(ex, paste0(what, ".csv")), show_col_types = FALSE)
 lam <- rx("phylo_signal_betas")
-rho <- rx("hmsc_phylo_rho")
+rho <- rx("hmsc_phylo_depth_rho")
 phy_eff <- rx("hmsc_phylo_effects")
 lam_f <- \(t, tr = "ml") sprintf("%.2f", lam$lambda[lam$tree == tr & lam$term == t])
 rdd <- \(what) read_csv(file.path(dd, paste0(what, ".csv")), show_col_types = FALSE)
 # One table per latent-factor mode of the 16-chain fit (see the appendix).
-rm3 <- \(what) map_dfr(1:3, \(k) rd(sprintf("%s_mode%d", c16, k), what) |> mutate(mode = k, .before = 1))
+# Modes with a single chain have no convergence diagnostics; missing files are skipped.
+rm3 <- \(what) map_dfr(1:3, \(k) {
+  if (file.exists(file.path(hm, sprintf("%s_mode%d_%s.csv", c16, k, what))))
+    rd(sprintf("%s_mode%d", c16, k), what) |> mutate(mode = k, .before = 1)
+})
 memstub <- \(r, k = NULL) paste0("hmsc_mem5_", r, "_s250_t100_tr2500_c8", tag, if (!is.null(k)) paste0("_mode", k))
 d <- readRDS(phase1_inputs_file())
 tax <- phase1_taxonomy()
@@ -56,15 +62,17 @@ chance <- round(0.05 * n_pa)
 kab <- \(x, cap = NULL, digits = 3) knitr::kable(x, caption = cap, digits = digits)
 lands <- c("No_2", "No_3", "High_2", "High_3")
 # Colour-blind-safe qualitative palette (Okabe-Ito).
-comp_levels <- c("landscape", "seed", "didinium", "prey", "edge", "spatial", "nonspatial")
+comp_levels <- c("landscape", "seed", "didinium", "prey", "edge", "log_depth", "spatial", "nonspatial")
 comp_cols <- c(landscape = "#999999", seed = "#E69F00", didinium = "#D55E00", prey = "#CC79A7",
-               edge = "#F0E442", spatial = "#0072B2", nonspatial = "#009E73")
+               edge = "#F0E442", log_depth = "#56B4E9", spatial = "#0072B2", nonspatial = "#009E73")
 comp_fill <- scale_fill_manual(values = comp_cols, name = NULL)
 mode_col <- scale_colour_manual(values = c(`1` = "#009E73", `2` = "#E69F00", `3` = "#CC79A7"), name = "Mode")
 resp_col <- scale_colour_manual(values = c(`presence-absence` = "#000000", abundance = "#D55E00"), name = NULL)
 b3 <- rm3("beta_summary")
 vpm0 <- rm3("vp_split_species") |> summarise(across(all_of(comp_levels), mean))
-rng <- \(t, col) paste(range(b3[[col]][b3$term == t]), collapse = "–")
+rng <- \(t, col) paste(unique(range(b3[[col]][b3$term == t])), collapse = "–")
+b3nd <- map_dfr(1:3, \(k) rd(sprintf("%s_mode%d", c16_nd, k), "beta_summary"))
+rngnd <- \(t, col) paste(unique(range(b3nd[[col]][b3nd$term == t])), collapse = "–")
 paths <- rx("cascade_paths_summary")
 pth <- \(e, col) paths[[col]][paths$effect == e]
 f2 <- \(x) sprintf("%.2f", x)
@@ -94,8 +102,12 @@ Main results:
    occurrence of `r rng("seed", "n_pos_0.95")` of `r n_pa` ASVs, and
    seed and *Paramecium* are the only variables with a clear effect on
    overall community composition.
-2. **The two prey act in opposite directions.** *Colpidium* is associated
-   with more bacterial occurrences, *Paramecium* with fewer. Each ciliate was
+2. ***Paramecium* reduces many bacteria; *Colpidium* is mixed.**
+   *Paramecium* is associated with fewer occurrences of many ASVs; the
+   associations with *Colpidium* go both ways. (An earlier "positive
+   *Colpidium*" effect was partly an artefact: patches with more
+   *Colpidium* tended to be sequenced more deeply, and the model now
+   accounts for sequencing depth.) Each ciliate was
    inoculated together with bacteria from its stock culture; the inoculated
    species still affects the composition of the abundant ASVs after six
    weeks, but does not explain the *Paramecium* effect.
@@ -195,7 +207,9 @@ SILVA 138.2 classification (appendix A7).
   occurrence model also includes the phylogeny of the ASVs, so that related
   ASVs can share information about their responses; this model was fitted
   with Hmsc-HPC, a much faster implementation (under 2 hours instead of
-  about 6 days per chain). The version without phylogeny is in the appendix.
+  about 6 days per chain). It also includes the number of reads of each
+  patch, because presence is recorded from the reads and deeper sequencing
+  detects more taxa. Versions without these two terms are in the appendix.
 - **Space** enters either as smooth spatial patterns estimated by the model,
   or as explicit spatial variables (Moran's eigenvector maps, MEMs: maps of
   broad- to fine-scale spatial patterns on the lattice).
@@ -220,10 +234,10 @@ vp3 |>
   summarise(across(all_of(comp_levels), mean)) |>
   mutate(`space + co-occurrence` = spatial + nonspatial, .keep = "unused") |>
   pivot_longer(everything(), names_to = "component", values_to = "fraction") |>
-  mutate(component = factor(component, rev(c(comp_levels[1:5], "space + co-occurrence"))), y = "") |>
+  mutate(component = factor(component, rev(c(comp_levels[1:6], "space + co-occurrence"))), y = "") |>
   ggplot(aes(fraction, y, fill = component)) +
   geom_col(width = 0.6) +
-  scale_fill_manual(values = c(comp_cols[1:5], `space + co-occurrence` = "#DDDDDD"), name = NULL) +
+  scale_fill_manual(values = c(comp_cols[1:6], `space + co-occurrence` = "#DDDDDD"), labels = c(log_depth = "sequencing depth"), name = NULL) +
   guides(fill = guide_legend(reverse = TRUE, nrow = 1)) +
   labs(x = "Mean share of variation", y = NULL) +
   theme(legend.position = "bottom")
@@ -243,7 +257,7 @@ vpm <- summarise(vp3, across(all_of(comp_levels), mean))
 ```{r beta-main, fig.height = 3}
 #| fig-cap: !expr 'sprintf("Number of ASVs (of %d) with a clear positive (right) or negative (left) response to each variable (posterior support > 0.95). Points: mean over three equivalent model solutions; bars: their range. Dashed lines: about %d ASVs per direction expected by chance.", n_pa, chance)'
 b3 |>
-  filter(!str_starts(term, "land_id"), term != "(Intercept)") |>
+  filter(!str_starts(term, "land_id"), !term %in% c("(Intercept)", "log_depth")) |>
   pivot_longer(c(n_pos_0.95, n_neg_0.95), names_to = "direction", values_to = "n") |>
   mutate(n = if_else(direction == "n_neg_0.95", -n, n),
          direction = if_else(direction == "n_pos_0.95", "positive", "negative")) |>
@@ -261,13 +275,20 @@ b3 |>
 
 - **Seed** increases the occurrence of `r rng("seed", "n_pos_0.95")` of
   `r n_pa` ASVs and decreases `r rng("seed", "n_neg_0.95")`.
-- **The two prey act in opposite directions:** *Colpidium* (a bacterivore)
-  is associated with more occurrences (`r rng("colpidium", "n_pos_0.95")`
-  ASVs), *Paramecium* with fewer (`r rng("paramecium", "n_neg_0.95")` ASVs).
+- ***Paramecium*** is associated with fewer occurrences of
+  `r rng("paramecium", "n_neg_0.95")` ASVs (more of `r rng("paramecium", "n_pos_0.95")`).
+- ***Colpidium*** has mixed associations: more occurrences of
+  `r rng("colpidium", "n_pos_0.95")` ASVs, fewer of `r rng("colpidium", "n_neg_0.95")`.
+  Without sequencing depth in the model it looked clearly positive
+  (`r rngnd("colpidium", "n_pos_0.95")` vs `r rngnd("colpidium", "n_neg_0.95")`),
+  because patches with more *Colpidium* tended to have more reads.
+- **Sequencing depth** increases the detection of
+  `r rng("log_depth", "n_pos_0.95")` of `r n_pa` ASVs, as expected: presence
+  is recorded from the reads, and deeper sequencing finds more taxa.
 - **Edge patches** have more occurrences of some ASVs
   (`r rng("edge", "n_pos_0.95")`).
 - ***Didinium*** has a clear effect on almost no ASV
-  (`r rng("didinium", "n_pos_0.95")` positive), well below the
+  (`r rng("didinium", "n_pos_0.95")` positive, `r rng("didinium", "n_neg_0.95")` negative), well below the
   `r chance` per direction expected by chance.
 - The responses of the abundant taxa are shown on the phylogeny in appendix
   A9: seed effects occur in most clades, but within clades closely related
@@ -859,7 +880,9 @@ vp3 |>
 - The same three modes as with the OTU table (spatial share of the residual
   `r paste(f2(modes$space_share), collapse = ", ")`). Mode 1, with
   `r modes$n_chains[modes$mode == 1]` of 16 chains, converges internally;
-  modes 2 and 3 do not. The model without phylogeny had the same three modes.
+  mode 2 has `r modes$n_chains[modes$mode == 2]` chain(s) and mode 3 does not
+  converge in the latent factors. The models without depth or phylogeny had
+  the same three modes.
 - **Robust:** the fixed effects, the fixed fraction and the total random
   fraction. **Not identified:** the split of the random part.
 
@@ -883,7 +906,7 @@ cv_cmp |>
 ```{r beta-modes, fig.height = 3}
 #| fig-cap: !expr 'sprintf("Number of ASVs (of %d) with posterior support > 0.95 for a positive (right) or negative (left) effect, in each posterior mode. Dashed lines: about %d ASVs per direction expected by chance.", n_pa, chance)'
 b3 |>
-  filter(!str_starts(term, "land_id"), term != "(Intercept)") |>
+  filter(!str_starts(term, "land_id"), !term %in% c("(Intercept)", "log_depth")) |>
   mutate(term = fct_reorder(term, n_pos_0.95 + n_neg_0.95), mode = factor(mode)) |>
   ggplot(aes(y = term, colour = mode)) +
   geom_vline(xintercept = 0, colour = "grey40") +

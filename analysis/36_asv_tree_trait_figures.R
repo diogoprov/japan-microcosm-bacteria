@@ -19,11 +19,12 @@ suppressPackageStartupMessages({
 Sys.setenv(PHASE1_DATA = "asv")
 source("R/functions.R")
 fig <- "output/figures"
-# Responses and variance shares from posterior mode 1 of the main
-# (phylogenetic) model; "nophylo" as argument uses the model without phylogeny.
+# Responses and variance shares from posterior mode 1 of the main model
+# (phylogeny and log sequencing depth); "nophylo" as argument uses the model
+# without phylogeny or depth.
 nophylo <- identical(commandArgs(trailingOnly = TRUE)[1], "nophylo")
 stub <- paste0("output/phase1/hmsc/hmsc_m2_pa_2lev_s250_t100_tr2500_c16_fine_nf12",
-               if (!nophylo) "_phyloml", "_asv_mode1")
+               if (!nophylo) "_phyloml_depth", "_asv_mode1")
 p <- readRDS("data/derived/dada2/phylo_C.rds")
 # Drawn: ML tree in substitutions per site, midpoint-rooted (see analysis/33).
 ml_tree <- phangorn::midpoint(p$ml_raw)
@@ -68,12 +69,14 @@ ggsave(file.path(fig, paste0("asv_tree_responses", if (nophylo) "_nophylo", ".pn
 # 2. Variance partition -----------------------------------------------------------
 vp <- read_csv(paste0(stub, "_vp_split_species.csv"), show_col_types = FALSE) |>
   transmute(label = otu, Landscape = landscape, Seed = seed, Didinium = didinium, Prey = prey,
-            Edge = edge, Space = spatial, `Residual association` = nonspatial) |>
+            Edge = edge, `Sequencing depth` = if ("log_depth" %in% names(pick(everything()))) log_depth else 0,
+            Space = spatial, `Residual association` = nonspatial) |>
   pivot_longer(-label, names_to = "component", values_to = "share") |>
   mutate(component = factor(component, c("Landscape", "Seed", "Prey", "Didinium", "Edge",
-                                         "Space", "Residual association")))
+                                         "Sequencing depth", "Space", "Residual association")))
 vp_pal <- c(Landscape = "#999999", Seed = "#E69F00", Prey = "#CC79A7", Didinium = "#D55E00",
-            Edge = "#F0E442", Space = "#0072B2", "Residual association" = "#009E73")
+            Edge = "#F0E442", "Sequencing depth" = "#56B4E9", Space = "#0072B2",
+            "Residual association" = "#009E73")
 g2 <- base_tree(tr_pa) +
   geom_facet(panel = "Share of variation in occurrence", data = vp, geom = geom_col,
              mapping = aes(x = share, fill = component), orientation = "y", width = 1) +
