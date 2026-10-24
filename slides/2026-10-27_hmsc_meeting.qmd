@@ -139,6 +139,20 @@ read_csv("data/derived/patches_all400.csv", show_col_types = FALSE) |>
 - Dispersal between neighbouring dishes; disturbed landscapes had dishes
   replaced over time · <span class="small">two landscapes per regime: disturbance contrasts are descriptive</span>
 
+## The real landscapes: Petri dishes linked by an interdental brush
+
+::: {layout-ncol=3}
+![One landscape: 10 × 10 dishes](photos/landscape_lattice.png)
+
+![Dispersal: the brush carries medium between neighbouring dishes](photos/dispersal_brush.png)
+
+![Labelled dishes](photos/dishes_tray.png)
+:::
+
+In 2013 the dispersal rate was increased (larger brush) so that *Didinium* dispersed within the six weeks.
+
+<span class="small">Photos and dispersal change: G. Livingston, Ecolunch talk, 27 Feb 2014</span>
+
 ## Resource and prey structure the bacteria; the predator does not
 
 :::: {.columns}
