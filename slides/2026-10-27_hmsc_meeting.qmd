@@ -1,0 +1,192 @@
+---
+title: "Occurrence model (Hmsc): chains, modes and what we can read from it"
+subtitle: "Bacterial metacommunities in protist microcosm landscapes — Phase 1"
+date: 2026-10-27
+format:
+  revealjs:
+    slide-number: true
+    smaller: true
+    scrollable: true
+    theme: simple
+---
+
+## The model in one slide
+
+- **Data:** 292 patches (4 landscapes, 10 × 10 lattices), 339 ASVs present
+  in 10–90% of patches; presence/absence, probit link
+- **Fixed effects:** landscape, seed, *Didinium*, log *Paramecium*,
+  log *Colpidium*, edge, log sequencing depth
+- **Random effects:** two levels on the *same* patches
+  - "space": 1 latent factor with spatial structure (scale α, fine grid 0.5–12 patch spacings)
+  - "sample": 2 non-spatial latent factors (residual co-occurrence)
+- **Phylogeny:** responses covary along the ML tree of the ASVs (ρ estimated)
+- **MCMC:** 16 chains × (2,500 transient + 250 samples, thin 100)
+  = 4,000 posterior samples; fitted with Hmsc-HPC
+
+::: {.notes}
+Hmsc has no default number of chains (sampleMcmc: nChains = 1). We started
+with 4, as in Stan, and moved to 16 because 4 hid the multimodality.
+:::
+
+## Why it was slow: the phylogeny
+
+| Implementation | Time per iteration | One chain (27,500 it.) |
+|---|---|---|
+| Hmsc (R), no phylogeny | 0.05 s | ~23 min |
+| Hmsc (R), dense phylogenetic matrix C | ~19 s | **~6 days** |
+| Hmsc-HPC, matrix C | 0.84 s | ~6 h |
+| Hmsc-HPC, tree + `phyloFast` | 0.038 s | ~17 min |
+
+- `phyloFast` uses a linear-time algorithm on the tree and targets the same
+  posterior as the dense C matrix (checked sample by sample after import)
+- Final run: 16 chains in 2 h 18 min on a laptop CPU
+
+## Why it did not converge: space vs. co-occurrence
+
+- One observation per patch and ASV → the data constrain the **total**
+  residual covariance well, but not how it splits between the spatial and
+  the non-spatial level
+- The two levels can trade variance almost for free → the posterior has
+  several modes
+- Within each chain mixing is good (high ESS); chains just do not move
+  between modes
+- Latent factors in probit models are hard anyway: loadings are not
+  identified (rotation, sign) and a binary cell carries little information
+
+## How we got here
+
+1. **One random level:** the spatial share depended on the prior of α
+   (0 → 0.68) with almost the same fit
+2. **Two levels, default α grid:** in 3 of 4 chains the "spatial" level
+   went to α = 0 and became a second non-spatial level
+3. **Default grid too coarse:** its smallest α (3.09) is above the real
+   scale (~1.4 patch spacings) → fine grid without zero
+4. **Fine grid, 4 chains:** "converged" — but all four fell in the same mode
+5. **Fine grid, 16 chains:** three modes appeared
+6. **Fixing α did not help:** for the same α, chains still found different
+   splits → the multimodality is in the loadings, not only in α
+
+## What a "mode" is
+
+- A group of chains that settled on the same split of the residual variance
+- Defined per chain by the **spatial share** of the residual variance:
+  tr(Λ'Λ) of the spatial level / sum over both levels
+- Chains grouped by hierarchical clustering of that share (cut at 0.05);
+  modes numbered by decreasing spatial share
+- Each mode summarised separately (diagnostics, variance partitioning,
+  effects)
+
+| Main model | Mode 1 | Mode 2 | Mode 3 |
+|---|---|---|---|
+| Chains (of 16) | 9 | 1 | 6 |
+| Spatial share of residual (earlier fits) | ~0.4 | ~0.3 | ~0.2 |
+| Converged within mode | yes (max R-hat β 1.02) | single chain | latent factors no |
+
+## What is robust across modes
+
+**Robust**
+
+- Fixed effects (β): correlation of posterior means ≥ 0.98 between modes
+  (OTU fit); supported-ASV counts similar across modes (main fit)
+- Variance explained by the predictors and total residual variance
+- Phylogenetic signal: ρ = 0.73 (0.65–0.79), same in all modes
+
+**Not robust — not interpreted**
+
+- How the residual splits into space vs. co-occurrence (~0.2 to ~0.4)
+- Anything built on that split (per-site spatial fractions, gradients with
+  patch age, landscape contrasts)
+
+## Main results of the occurrence model
+
+ASVs with posterior support > 0.95 (range across modes; ~17 per direction
+expected by chance)
+
+| Predictor | Positive | Negative |
+|---|---|---|
+| Seed | 61–62 | 9–12 |
+| *Paramecium* | 13–17 | 29–36 |
+| *Colpidium* | 34–44 | 22–25 |
+| Edge | 34–52 | – |
+| *Didinium* | 1 | 3–6 |
+| log depth | 335 of 339 | – |
+
+- Depth explains 0.19 of the variation; without it *Colpidium* looked
+  mostly positive (a detection artefact)
+- Predator effect through prey: total ≈ 0 (0.003; −0.050 to 0.055), but
+  32 ASVs with a supported positive indirect effect via *Paramecium*
+
+## Was a JSDM the right choice?
+
+**Yes, for the questions that are about taxa — as a complement, not a replacement**
+
+| Question | db-RDA | LCBD | JSDM (Hmsc) |
+|---|---|---|---|
+| Does composition respond to X? | **yes** | – | indirectly |
+| Which taxa respond, and in which direction? | – | – | **yes** |
+| Predator effect via prey, per taxon | total only | – | **direct / indirect** |
+| Phylogenetic structure of responses | – | – | **ρ, λ** |
+| Detection (sequencing depth) per taxon | – | – | **yes** |
+| Prediction of new patches (CV) | – | – | **yes** |
+| Spatial structure × disturbance | **clear** | – | not identifiable |
+| Which patches are unique? | – | **yes** | – |
+
+## What the JSDM added
+
+- **Mixed responses hidden in composition:** *Colpidium* has no effect on
+  composition (pooled db-RDA, n.s.) but favours 34–44 ASVs and disfavours
+  22–25
+- **Cascade at the taxon level:** db-RDA and the mean JSDM effect both say
+  *Didinium* has no net effect; the JSDM shows that a subset of taxa is
+  favoured through the suppression of *Paramecium*
+- **Phylogeny:** responses to resource and prey are phylogenetically
+  conserved; responses to the predator and to edge are not
+- **Detection:** depth changed the *Colpidium* conclusion — only visible per
+  taxon
+- **Predictive check:** the latent spatial factor helps for patches left
+  out at random but not for an unsampled part of a landscape;
+  MEMs worsen prediction → local autocorrelation, not broad gradients
+
+## Where db-RDA and LCBD did better
+
+- **Spatial structure and disturbance:** db-RDA per landscape gives a clean
+  answer — significant spatial fraction in the undisturbed landscapes
+  (Hellinger R²adj 0.10–0.11), none in the disturbed ones. The JSDM cannot
+  separate space from co-occurrence
+- **Uses abundance and all ASVs:** db-RDA/LCBD use the rarefied counts of all
+  ASVs; the occurrence model only the 339 ASVs at 10–90% prevalence
+- **Site uniqueness (LCBD):** no patch unique after Holm correction;
+  *Didinium* patches more typical, edge patches more unique; higher total
+  beta diversity in the disturbed landscapes
+- **Cheap and assumption-light:** minutes vs. hours; no convergence issues
+
+## Where the methods agree
+
+- **Seed** and ***Paramecium*** structure the community
+  (db-RDA: both significant pooled; JSDM: most supported responses)
+- ***Didinium*** has no net effect (db-RDA, LCBD and JSDM)
+- **Space is local:** strong in undisturbed landscapes (db-RDA), short scale
+  α ~1.4 patch spacings (JSDM), no gain from broad-scale MEMs (CV)
+
+→ Convergent answers from three methods with different assumptions make
+the conclusions stronger
+
+## Take-home
+
+- 16 chains, three posterior modes; mode 1 (9 chains) converged
+- The modes differ only in how residual variance splits into space and
+  co-occurrence — a known identifiability limit of latent-factor JSDMs with
+  one observation per unit
+- Fixed effects, explained variance and phylogenetic signal are the same in
+  all modes, and those are what we interpret
+- db-RDA answers *whether* composition responds and how space changes with
+  disturbance; the JSDM answers *which taxa*, *in which direction*, *through
+  which path* and *how phylogenetically conserved*
+
+## Open points for discussion
+
+- Report the mode structure in the main text or only in the Supplement (S3)?
+- Keep the latent spatial factor, or drop it and rely on MEMs + db-RDA for
+  space?
+- Pending co-author input: replacement dishes in the disturbed landscapes
+  (affects the interpretation of patch age)
