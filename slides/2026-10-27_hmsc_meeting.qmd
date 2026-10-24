@@ -1,0 +1,336 @@
+---
+title: "Occurrence model (Hmsc): chains, modes and what we can read from it"
+subtitle: "Bacterial metacommunities in protist microcosm landscapes — Phase 1"
+date: 2026-10-27
+format:
+  revealjs:
+    slide-number: true
+    smaller: true
+    scrollable: true
+    theme: simple
+    fig-dpi: 200
+execute:
+  echo: false
+  warning: false
+  message: false
+knitr:
+  opts_knit:
+    root.dir: ".."
+---
+
+```{=html}
+<!-- Render from the repository root: quarto render slides/2026-10-27_hmsc_meeting.qmd
+     Figures are rebuilt from output/ with the same code as manuscript/phase1_draft.qmd. -->
+```
+
+{{< include ../manuscript/_setup.qmd >}}
+
+## The model in one slide
+
+- **Data:** 292 patches (4 landscapes, 10 × 10 lattices), 339 ASVs present
+  in 10–90% of patches; presence/absence, probit link
+- **Fixed effects:** landscape, seed, *Didinium*, log *Paramecium*,
+  log *Colpidium*, edge, log sequencing depth
+- **Random effects:** two levels on the *same* patches
+  - "space": 1 latent factor with spatial structure (scale α, uniform grid 0.5–12 patch spacings)
+  - "sample": 2 non-spatial latent factors (residual co-occurrence)
+- **Phylogeny:** responses covary along the ML tree of the ASVs (ρ estimated)
+- **MCMC:** 16 chains × (2,500 transient + 250 samples, thin 100)
+  = 4,000 posterior samples; fitted with Hmsc-HPC
+
+::: {.notes}
+Hmsc has no default number of chains (sampleMcmc: nChains = 1). We started
+with 4, as in Stan, and moved to 16 because 4 hid the multimodality.
+:::
+
+## Why it was slow: the phylogeny
+
+| Implementation | Time per iteration | One chain (27,500 it.) |
+|---|---|---|
+| Hmsc (R), no phylogeny | 0.05 s | ~23 min |
+| Hmsc (R), dense phylogenetic matrix C | ~19 s | **~6 days** |
+| Hmsc-HPC, matrix C | 0.84 s | ~6 h |
+| Hmsc-HPC, tree + `phyloFast` | 0.038 s | ~17 min |
+
+- `phyloFast` uses a linear-time algorithm on the tree and targets the same
+  posterior as the dense C matrix (checked sample by sample after import)
+- 16 chains on a MacBook Pro M5 Pro CPU: 1 h 51 min without sequencing
+  depth, 2 h 18 min with it (main model)
+
+## Why it did not converge: space vs. co-occurrence
+
+- One observation per patch and ASV → the data constrain the **total**
+  residual covariance well, but not how it splits between the spatial and
+  the non-spatial level
+- The two levels can trade variance almost for free → the posterior has
+  several modes
+- Within each chain mixing is good (high ESS); chains just do not move
+  between modes
+- Latent factors in probit models are hard anyway: loadings are not
+  identified (rotation, sign) and a binary cell carries little information
+
+## How we got here
+
+1. **One random level:** the spatial share depended on the prior of α
+   (0 → 0.68) with almost the same fit
+2. **Two levels, default α grid:** in 3 of 4 chains the "spatial" level
+   went to α = 0 and became a second non-spatial level
+3. **Default grid too coarse:** its smallest α (3.09) is above the real
+   scale (~1.4 patch spacings) → uniform grid 0.5–12, without zero
+4. **Fine grid, 4 chains:** "converged" — but all four fell in the same mode
+5. **Fine grid, 16 chains:** three modes appeared
+6. **Fixing α did not help:** for the same α, chains still found different
+   splits → the multimodality is in the loadings, not only in α
+
+## What a "mode" is
+
+- A group of chains that settled on the same split of the residual variance
+- Defined per chain by the **spatial share** of the residual variance:
+  tr(Λ'Λ) of the spatial level / sum over both levels
+- Chains grouped by hierarchical clustering of that share (cut at 0.05);
+  modes numbered by decreasing spatial share
+- Each mode summarised separately (diagnostics, variance partitioning,
+  effects)
+
+| Main model | Mode 1 | Mode 2 | Mode 3 |
+|---|---|---|---|
+| Chains (of 16) | 9 | 1 | 6 |
+| Spatial share of the residual variance | 0.44 | 0.30 | 0.24 |
+| Converged within mode | yes (max R-hat β 1.02) | single chain | latent factors no; 0.2% of β R-hat > 1.1 |
+
+## What is robust across modes
+
+**Robust**
+
+- Fixed effects (β): correlation of posterior means ≥ 0.98 between modes
+  (OTU fit); supported-ASV counts similar across modes (main fit)
+- Variance explained by the predictors and total residual variance
+- Phylogenetic signal: ρ = 0.73 (0.65–0.79), same in all modes
+
+**Not robust — not interpreted**
+
+- How the residual splits into space vs. co-occurrence (0.24 to 0.44)
+- Anything built on that split (per-site spatial fractions, gradients with
+  patch age, landscape contrasts)
+
+## Variance partitioning
+
+```{r}
+#| fig-width: 7
+#| fig-height: 2.8
+lat <- vp |>
+  mutate(`space + co-occurrence` = spatial + nonspatial, .keep = "unused") |>
+  mutate(model = "Occurrence, latent space")
+memv <- mem_sp |>
+  group_by(response) |>
+  summarise(across(c(landscape, seed, didinium, prey, edge, space_mem, nonspatial), mean)) |>
+  rename(spatial = space_mem) |>
+  mutate(model = paste0(response, ", MEMs"), .keep = "unused")
+bind_rows(lat, memv) |>
+  pivot_longer(-model, names_to = "component", values_to = "fraction", values_drop_na = TRUE) |>
+  mutate(component = factor(component, rev(c(comp_levels[1:6], "spatial", "nonspatial", "space + co-occurrence"))),
+         model = factor(model, rev(c("Occurrence, latent space", "Occurrence, MEMs", "Abundance, MEMs")))) |>
+  ggplot(aes(fraction, model, fill = component)) +
+  geom_col(width = 0.7) +
+  scale_fill_manual(values = c(comp_cols, `space + co-occurrence` = "#DDDDDD"),
+                    labels = c(log_depth = "sequencing depth", spatial = "space (MEMs)", nonspatial = "co-occurrence"), name = NULL) +
+  guides(fill = guide_legend(reverse = TRUE, nrow = 2)) +
+  labs(x = "Mean share of variation", y = NULL) +
+  theme(legend.position = "bottom")
+```
+
+- Predictors 0.28 (landscape 0.20, prey 0.04, seed 0.03, edge 0.01,
+  *Didinium* 0.01); sequencing depth 0.19; residual co-occurrence 0.53
+- With explicit MEMs, space takes 0.25 (occurrence) and 0.47 (abundance)
+
+## Responses of the ASVs
+
+```{r}
+#| fig-width: 6.5
+#| fig-height: 2.8
+beta3 |>
+  filter(!str_starts(term, "land_id"), !term %in% c("(Intercept)", "log_depth")) |>
+  pivot_longer(c(n_pos_0.95, n_neg_0.95), names_to = "direction", values_to = "n") |>
+  mutate(n = if_else(direction == "n_neg_0.95", -n, n),
+         direction = if_else(direction == "n_pos_0.95", "positive", "negative"),
+         term = recode(term, didinium = "Didinium", paramecium = "Paramecium", colpidium = "Colpidium")) |>
+  group_by(term, direction) |>
+  summarise(mean = mean(n), lo = min(n), hi = max(n), .groups = "drop") |>
+  filter(abs(hi) > 0 | abs(lo) > 0) |>
+  mutate(term = fct_reorder(term, abs(mean), .fun = sum)) |>
+  ggplot(aes(mean, term, colour = direction)) +
+  geom_vline(xintercept = 0, colour = "grey40") +
+  geom_vline(xintercept = c(-chance, chance), linetype = 2, colour = "grey60") +
+  geom_pointrange(aes(xmin = lo, xmax = hi)) +
+  scale_colour_manual(values = c(positive = "#0072B2", negative = "#D55E00"), name = NULL) +
+  labs(x = "Number of ASVs (negative | positive)", y = NULL)
+```
+
+- Seed + 61–62 / − 9–12; *Paramecium* + 13–17 / − 29–36;
+  *Colpidium* + 34–44 / − 22–25; edge + 34–52; *Didinium* + 1 / − 3–6
+  (of 339; ~17 per direction by chance; ranges across modes)
+- Depth increases detection of 335 ASVs; without it *Colpidium* looked mostly
+  positive (+ 56–68 / − 6–11): a detection artefact
+
+## Predator effect through prey
+
+```{r}
+#| fig-width: 7
+#| fig-height: 2.8
+pa_ <- pa_a |>
+  mutate(prey = str_to_sentence(prey)) |>
+  ggplot(aes(a_mean, prey)) +
+  geom_vline(xintercept = 0, colour = "grey50") +
+  geom_pointrange(aes(xmin = a_lower, xmax = a_upper)) +
+  labs(x = "Didinium → prey (SD)", y = NULL, tag = "(a)")
+pb_ <- paths |>
+  mutate(effect = recode(effect, via_paramecium = "via Paramecium", via_colpidium = "via Colpidium",
+                         indirect = "indirect (both prey)"),
+         effect = factor(effect, rev(c("direct", "via Paramecium", "via Colpidium", "indirect (both prey)", "total")))) |>
+  ggplot(aes(mean_over_otus, effect)) +
+  geom_vline(xintercept = 0, colour = "grey50") +
+  geom_pointrange(aes(xmin = mean_lower, xmax = mean_upper)) +
+  labs(x = "Didinium → bacteria (mean over ASVs)", y = NULL, tag = "(b)")
+wrap_plots(pa_, pb_, widths = c(1, 1.4))
+```
+
+- *Didinium* → *Paramecium*: −1.00 SD (0.70–1.28); → *Colpidium*: 0.19 (−0.06 to 0.47)
+- On bacteria (mean over ASVs): total 0.003 (−0.050 to 0.055); indirect 0.020
+  (−0.008 to 0.051); direct −0.018 (−0.076 to 0.039)
+- But 32 ASVs with a supported positive indirect effect (8 negative)
+
+## Was a JSDM the right choice?
+
+**Yes, for the questions that are about taxa — as a complement, not a replacement**
+
+| Question | db-RDA | LCBD | JSDM (Hmsc) |
+|---|---|---|---|
+| Does composition respond to X? | **yes** | – | indirectly |
+| Which taxa respond, and in which direction? | – | – | **yes** |
+| Predator effect via prey, per taxon | total only | – | **direct / indirect** |
+| Phylogenetic structure of responses | – | – | **ρ, λ** |
+| Detection (sequencing depth) per taxon | – | – | **yes** |
+| Prediction of new patches (CV) | – | – | **yes** |
+| Spatial structure × disturbance | **clear** | – | not identifiable |
+| Which patches are unique? | – | **yes** | – |
+
+## What the JSDM added
+
+- **Mixed responses hidden in composition:** *Colpidium* does not shift
+  overall composition (pooled db-RDA) but favours 34–44 ASVs and disfavours
+  22–25
+- **Cascade at the taxon level:** db-RDA and the mean JSDM effect both say
+  *Didinium* has no net effect; the JSDM shows that 32 taxa are favoured
+  through the suppression of *Paramecium*
+- **Phylogeny:** responses to resource and prey are phylogenetically
+  conserved (Pagel's λ 0.71 seed, 0.48 *Colpidium*, 0.45 *Paramecium*);
+  responses to the predator (0.19) and to edge (0.03) are not
+- **Detection:** depth changed the *Colpidium* conclusion — only visible per
+  taxon
+- **Predictive check:** next slide
+
+## Prediction of new patches
+
+```{r}
+#| fig-width: 7
+#| fig-height: 3.2
+stub_lab <- c("hmsc_mem0_pa_s250_t100_tr2500_c4" = "no space",
+              "hmsc_mem5_pa_s250_t100_tr2500_c8" = "MEMs",
+              "hmsc_m2_pa_alpha_S0" = "no space, 3 factors",
+              "hmsc_m2_pa_2lev_s250_t100_tr2500_c4_fine_nf12" = "latent spatial factor")
+cv_lab <- set_names(stub_lab, paste0(names(stub_lab), tag))
+mod_cols <- c(`no space` = "#999999", MEMs = "#0072B2", `no space, 3 factors` = "#009E73",
+              `latent spatial factor` = "#D55E00")
+g1 <- cv_cmp |>
+  mutate(model = factor(cv_lab[model], stub_lab), scheme = cv_scheme[scheme]) |>
+  ggplot(aes(AUC_cv_median, scheme, colour = model)) +
+  geom_vline(xintercept = 0.5, linetype = 2, colour = "grey60") +
+  geom_point(size = 2.8, position = position_dodge(width = 0.5)) +
+  scale_colour_manual(values = mod_cols, limits = names(mod_cols), name = NULL) +
+  labs(x = "Median AUC", y = NULL, tag = "(a)") +
+  theme(legend.position = "bottom") + guides(colour = guide_legend(nrow = 2))
+g2 <- ab_cv |>
+  mutate(model = factor(if_else(k == 0, "no space", "MEMs"), stub_lab), scheme = cv_scheme[scheme]) |>
+  ggplot(aes(R2_cv_median, scheme, colour = model)) +
+  geom_vline(xintercept = 0, linetype = 2, colour = "grey60") +
+  geom_point(size = 2.8, position = position_dodge(width = 0.5)) +
+  scale_colour_manual(values = mod_cols, limits = names(mod_cols), name = NULL) +
+  labs(x = "Median R²", y = NULL, tag = "(b)") +
+  theme(axis.text.y = element_blank(), legend.position = "none")
+g1 + g2
+```
+
+- AUC 0.85 in sample, 0.60 out of sample (quadrants)
+- Latent spatial factor: better for random patches (Δelpd 142, SE 52), no gain
+  for an unsampled quadrant (Δelpd −73, SE 55)
+- MEMs worsen prediction (Δelpd −2,493 and −8,710) → local autocorrelation,
+  not broad gradients
+
+## Where db-RDA and LCBD did better
+
+```{r}
+#| fig-width: 7
+#| fig-height: 3.2
+uniq |>
+  mutate(landscape = factor(land_id, lands),
+         transform = recode(transform, hellinger = "Hellinger", rclr = "Robust CLR"),
+         block = factor(block, c("resource", "predator", "prey", "space")),
+         p = coalesce(p_torus_translation, p_permutation),
+         test = case_when(is.na(p) ~ "not tested", p < 0.05 ~ "p < 0.05", TRUE ~ "p ≥ 0.05"),
+         unique_r2adj = replace_na(unique_r2adj, 0)) |>
+  ggplot(aes(landscape, unique_r2adj, colour = block, shape = test)) +
+  geom_hline(yintercept = 0, colour = "grey60") +
+  geom_point(size = 2.4, position = position_dodge(width = 0.6), stroke = 1) +
+  scale_shape_manual(values = c(`p < 0.05` = 16, `p ≥ 0.05` = 1, `not tested` = 4), name = NULL) +
+  scale_colour_manual(values = c(resource = "#E69F00", predator = "#D55E00", prey = "#CC79A7", space = "#0072B2"), name = NULL) +
+  facet_wrap(~ transform) +
+  labs(x = NULL, y = "Unique fraction (adjusted R²)")
+```
+
+- **Space × disturbance:** unique spatial fraction 0.10–0.11 (Hellinger) in
+  the undisturbed landscapes, none in the disturbed ones
+- **All ASVs and abundances**, not only the 339 at 10–90% prevalence
+
+## LCBD
+
+- Total beta diversity higher in the disturbed landscapes (BDtotal 0.30, 0.29)
+  than in the undisturbed (0.12, 0.22)
+- No patch unique after Holm correction (30 of 292 with p < 0.05 before)
+- *Didinium* patches more typical (−0.19; −0.34 to −0.04); edge patches more
+  unique (0.17; 0.06 to 0.28); *Colpidium* small positive (0.09; 0.02 to 0.15);
+  seed and *Paramecium* none
+- Disturbed landscapes alone: no supported effect, patch age none
+- Cheap and assumption-light: minutes, no convergence issues
+
+## Where the methods agree
+
+- **Seed** and ***Paramecium*** structure the community
+  (pooled db-RDA: *Paramecium* P = 0.003 / 0.011, seed P = 0.001 Hellinger;
+  JSDM: most supported responses)
+- ***Didinium*** has no net effect (db-RDA P ≥ 0.66; without prey P = 0.43 /
+  0.11; JSDM total ≈ 0)
+- **Space is local:** strong in undisturbed landscapes (db-RDA), short scale
+  α ~1.4 patch spacings (JSDM), no gain from broad-scale MEMs (CV)
+
+→ Convergent answers from three methods with different assumptions make
+the conclusions stronger
+
+## Take-home
+
+- 16 chains, three posterior modes; mode 1 (9 chains) converged
+- The modes differ only in how residual variance splits into space and
+  co-occurrence — a known identifiability limit of latent-factor JSDMs with
+  one observation per unit
+- Fixed effects, explained variance and phylogenetic signal are the same in
+  all modes, and those are what we interpret
+- db-RDA answers *whether* composition responds and how space changes with
+  disturbance; the JSDM answers *which taxa*, *in which direction*, *through
+  which path* and *how phylogenetically conserved*
+
+## Open points for discussion
+
+- Report the mode structure in the main text or only in the Supplement (S3)?
+- Keep the latent spatial factor, or drop it and rely on MEMs + db-RDA for
+  space?
+- Pending co-author input: replacement dishes in the disturbed landscapes
+  (affects the interpretation of patch age)
