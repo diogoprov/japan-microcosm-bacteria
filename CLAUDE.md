@@ -66,9 +66,28 @@ O log corrido do projeto é `docs/phase1_plan.md`, com seções numeradas citada
   suplemento; pede consentimento para ENA/Zenodo). Os Google Docs compartilhados ainda não
   foram atualizados para o modelo filogenético.
 
+## Slides da reunião (24/10/2026)
+
+- `slides/2026-10-27_hmsc_meeting.qmd` → HTML revealjs autocontido (~5,7 MB), tema
+  `slides/theme.scss` (Okabe-Ito). Renderizar da raiz: `quarto render slides/2026-10-27_hmsc_meeting.qmd`.
+  Números e figuras lidos via `manuscript/_setup.qmd` (mesmo código do manuscrito).
+- Estrutura: resultados primeiro, um resultado por slide (título = frase do resultado):
+  pergunta com diagrama da cascata → desenho (grades 4 × 10 × 10) → fotos do experimento →
+  recurso/presas → cascata → sinal filogenético (ρ + λ) → distúrbio/espaço → mapa do LCBD →
+  *Legionella* → o que se pode interpretar → "Decisions for today". Métodos (modelo,
+  Hmsc-HPC, modos, CV, JSDM × db-RDA × LCBD) em backup vertical (seta ↓), texto maior.
+- Silhuetas em `slides/phylopic/`: PhyloPic CC0 (*Paramecium*; *Colpidium* representado por
+  *Tetrahymena*, mesma família; bactéria) e *Didinium* do IAN Symbol Library (CC BY-SA 4.0,
+  com atribuição no slide).
+- Fotos do experimento em `slides/photos/` (gitignored, material de coautores), extraídas de
+  `Dropbox/Japan_bacteria_assembly_cascades/presentations/Ecolunch_2_27_14.pptx` (palestra do
+  George, 27/02/2014). A dispersão era feita com escova interdental.
+- O usuário aprovou a apresentação ("pode resolver várias dúvidas"). Pré-visualização no app:
+  `.claude/launch.json` (servidor `slides`, porta 8765; não versionado).
+
 ## Próximo passo
 
-Reunião com Catalina e Jasper em **terça 27/10/2026** — levar
+Reunião com Catalina e Jasper em **terça 27/10/2026** — apresentar os slides acima e levar
 `manuscript/discussion_outline.md`.
 
 ## Coautores e dados
@@ -90,7 +109,8 @@ Reunião com Catalina e Jasper em **terça 27/10/2026** — levar
 
 Relatório final = `.qmd` + HTML autocontido (`embed-resources: true`), em inglês, lendo
 resultados de objetos salvos (`output/models`, `output/phase1`), não refazendo ajustes.
-Perguntar antes de enviar qualquer coisa a coautores.
+Perguntar antes de enviar qualquer coisa a coautores. Em texto sobre resultados, escrever
+"interpret", nunca "read" ("what we can interpret from it").
 
 ## Limite de desenho
 
