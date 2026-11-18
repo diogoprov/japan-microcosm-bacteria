@@ -1,0 +1,225 @@
+---
+title: "Do bacteria explain part of the ciliate distribution?"
+subtitle: "A first test of the bacteria → ciliate route (week 6)"
+author: "Diogo B. Provete"
+date: today
+format:
+  pdf:
+    documentclass: article
+    papersize: a4
+    geometry: margin=2.2cm
+    fontsize: 11pt
+    colorlinks: true
+    fig-width: 7
+    fig-height: 4
+execute:
+  echo: false
+  warning: false
+  message: false
+knitr:
+  opts_knit:
+    root.dir: ".."
+---
+
+```{r setup}
+suppressPackageStartupMessages({
+  library(tidyverse)
+  library(knitr)
+  library(kableExtra)
+})
+ktab <- \(x, ...) kable(x, format = "latex", booktabs = TRUE, escape = TRUE, linesep = "", ...) |>
+  kable_styling(latex_options = c("hold_position", "scale_down"), font_size = 9)
+ex <- "output/phase1/extras_asv"
+cmp <- read_csv(file.path(ex, "b2c_comparison.csv"), show_col_types = FALSE)
+fit <- read_csv(file.path(ex, "b2c_fit.csv"), show_col_types = FALSE)
+coefs <- read_csv(file.path(ex, "b2c_coefs.csv"), show_col_types = FALSE)
+diags <- read_csv(file.path(ex, "b2c_diagnostics.csv"), show_col_types = FALSE)
+moran <- read_csv(file.path(ex, "b2c_moran.csv"), show_col_types = FALSE)
+taxa <- read_csv(file.path(ex, "b2c_axis_taxa.csv"), show_col_types = FALSE)
+axvar <- read_csv(file.path(ex, "b2c_axis_variance.csv"), show_col_types = FALSE)
+sp_lab <- c(para = "Paramecium", colp = "Colpidium")
+mod_lab <- c(base = "Baseline", bact5 = "+ 5 bacterial axes", bact10 = "+ 10 bacterial axes",
+             bact5_noleg = "+ 5 axes without Legionellaceae", base_lag = "Baseline + week-5 count",
+             bact5_lag = "+ week-5 count + 5 bacterial axes")
+f2 <- \(x) formatC(x, format = "f", digits = 2)
+f1 <- \(x) formatC(x, format = "f", digits = 1)
+okabe <- c("#E69F00", "#0072B2", "#009E73", "#D55E00", "#56B4E9", "#CC79A7")
+v5 <- sum(axvar$var_share[axvar$axis %in% paste0("B", 1:5)])
+m5 <- filter(cmp, model == "bact5")
+```
+
+## Question
+
+Livingston et al. (2017) explained part of the distribution of the two
+bacterivorous ciliates (*Paramecium* and *Colpidium*) with the resource,
+the predator *Didinium*, space and disturbance. Our occurrence models ask
+the top-down question (do the bacteria respond to the ciliates and to
+*Didinium*?). Here we ask the reverse: does the composition of the
+bacterial community explain part of the variation in ciliate abundance that
+those predictors leave unexplained?
+
+**What can and cannot be interpreted.** Bacteria and ciliates were sampled
+at the same time (week 6), so the association between them is symmetric
+and its direction cannot be identified from these data. Two further
+processes produce an association without any effect of the bacteria on the
+ciliates: the ciliates were inoculated together with bacteria from their
+stock cultures, and the 16S sample includes bacteria inside the ciliates
+(symbionts and food-vacuole contents). The test below is therefore whether
+bacterial composition *improves the out-of-sample prediction* of ciliate
+abundance beyond the predictors of the original paper, not a test of a
+causal bottom-up effect. The top-down side has an experimental basis
+(*Didinium* and the resource were manipulated); this side does not.
+
+## Approach
+
+- **Response.** Week-6 count of each ciliate in the 292 patches with 16S
+  data, modelled with a hurdle negative binomial regression in `brms`: one
+  part for presence/absence (zeros) and one for abundance when present,
+  with the same predictors in both.
+- **Baseline.** Landscape, resource (seed), *Didinium*, edge, the ciliate
+  inoculated at the start (*Paramecium*, *Colpidium* or none, to absorb the
+  legacy of the inoculum), and the abundance of the other ciliate.
+- **Bacterial composition.** The first five axes of a PCA of the
+  Hellinger-transformed rarefied ASV counts (`r round(100 * v5)`% of the
+  variation in composition).
+- **Sensitivity models.** Ten axes instead of five; axes computed without
+  Legionellaceae, the dominant lineage and a candidate for bacteria living
+  in protists; and a baseline that includes the week-5 count of the same
+  ciliate, which asks whether the bacteria explain the week-6 abundance
+  beyond the population already present one week earlier.
+- **Comparison.** Spatially blocked 4-fold cross-validation (5 × 5
+  quadrants within each landscape, the same folds used for the Hmsc
+  models): difference in expected log predictive density (ΔELPD) between
+  each model and its baseline. We also report the Bayesian R² and the share
+  of the baseline's unexplained variance captured by the bacterial axes,
+  (R²~full~ − R²~baseline~) / (1 − R²~baseline~).
+- **Decision rule, fixed before the run.** The bacteria explain part of the
+  residual only if ΔELPD(+5 axes − baseline) is larger than twice its
+  standard error and the gain persists without Legionellaceae.
+- **Priors.** Normal(0, 1) on the coefficients of the abundance part and
+  normal(0, 1.5) on those of the zero part (continuous predictors
+  standardised); Student-t(3, 0, 2.5) and logistic(0, 1) on the intercepts;
+  exponential(1) on the negative binomial shape.
+
+## Model checks
+
+```{r diag}
+diags |>
+  mutate(species = sp_lab[species], model = mod_lab[model],
+         rhat_max = f2(rhat_max), ess_bulk_min = round(ess_bulk_min),
+         ess_tail_min = round(ess_tail_min)) |>
+  ktab(col.names = c("Ciliate", "Model", "Divergent transitions", "Max R-hat",
+                      "Min bulk ESS", "Min tail ESS"),
+        caption = "Convergence diagnostics (4 chains, 1,500 post-warmup draws each).")
+```
+
+```{r moran}
+mr <- moran |> filter(model %in% c("base", "bact5"))
+```
+
+Residual spatial autocorrelation (Moran's I of the Pearson residuals within
+each landscape, rook neighbours): `r sum(mr$p < 0.05)` of `r nrow(mr)` tests
+had p < 0.05 (baseline and five-axis models, both ciliates, four
+landscapes).
+
+![Posterior predictive checks of the five-axis models (Paramecium above, Colpidium below): proportion of zeros (left) and density of log(1 + count) (right).](../output/figures/ppc_b2c_para_bact5_asv.png){width=100%}
+
+![](../output/figures/ppc_b2c_colp_bact5_asv.png){width=100%}
+
+## Results
+
+```{r cmp}
+cmp |>
+  mutate(species = sp_lab[species], model = mod_lab[model], reference = mod_lab[reference],
+         d = paste0(f1(elpd_diff), " (", f1(elpd_diff_se), ")"),
+         R2 = paste0(f2(R2_ref), " → ", f2(R2)),
+         residual_share = paste0(round(100 * residual_share), "%"),
+         supported = if_else(supported, "yes", "no")) |>
+  select(species, model, reference, d, R2, residual_share, supported) |>
+  ktab(col.names = c("Ciliate", "Model", "Compared with", "ΔELPD (SE)",
+                      "R²: reference → model", "Residual captured", "ΔELPD > 2 SE"),
+        caption = "Out-of-sample comparison with the baseline (spatially blocked 4-fold cross-validation). Positive ΔELPD favours the model with bacterial axes.")
+```
+
+```{r fig-coefs, fig.cap="Coefficients of the five bacterial axes (posterior mean and 95% credible interval). Abundance part: log scale, positive = more individuals when present. Zero part: logit of absence, positive = more often absent."}
+coefs |>
+  filter(model == "bact5", str_detect(variable, "^b_(hu_)?B[0-9]$")) |>
+  mutate(part = if_else(str_detect(variable, "hu_"), "Zero part (absence)", "Abundance part"),
+         axis = str_extract(variable, "B[0-9]"),
+         axis = factor(axis, rev(paste0("B", 1:5))),
+         species = factor(sp_lab[species], sp_lab)) |>
+  ggplot(aes(mean, axis, colour = species)) +
+  geom_vline(xintercept = 0, linetype = 2, colour = "grey50") +
+  geom_pointrange(aes(xmin = `2.5%`, xmax = `97.5%`),
+                  position = position_dodge(width = 0.5)) +
+  facet_wrap(~part) +
+  scale_colour_manual(values = okabe[c(1, 2)], name = NULL) +
+  labs(x = "Coefficient", y = "Bacterial axis") +
+  theme_bw(base_size = 11) + theme(legend.position = "bottom")
+```
+
+```{r taxa}
+taxa |>
+  group_by(axis) |> slice_max(abs(loading), n = 4) |> ungroup() |>
+  mutate(axis = paste0(axis, " (", round(100 * var_share), "%)"),
+         taxon = coalesce(genus, family, "unclassified"),
+         loading = f2(loading)) |>
+  select(axis, asv, taxon, loading) |>
+  ktab(col.names = c("Axis (variation)", "ASV", "Genus (or family)", "Loading"),
+        caption = "ASVs with the largest loadings on each bacterial axis.")
+```
+
+## Interpretation
+
+```{r interp-values}
+g <- \(sp, m) filter(cmp, species == sp, model == m)
+pb1 <- filter(coefs, species == "para", model == "bact5", variable == "b_B1")
+dtxt <- \(r) paste0(f1(r$elpd_diff), " ± ", f1(r$elpd_diff_se))
+```
+
+The models converged (no divergent transitions, maximum R-hat
+`r f2(max(diags$rhat_max))`, minimum bulk and tail ESS
+`r round(min(diags$ess_bulk_min, diags$ess_tail_min))`), and the posterior
+predictive checks reproduce the proportion of zeros and the distribution of
+counts of both ciliates. Residual spatial autocorrelation remained in some
+landscapes (`r sum(mr$p < 0.05)` of `r nrow(mr)` tests), which is why the
+comparison relies on spatially blocked cross-validation rather than on
+in-sample fit.
+
+**Bacterial composition does not improve the prediction of ciliate
+abundance beyond the predictors of the original paper.** Within the sample,
+the five bacterial axes captured `r round(100 * g("para", "bact5")$residual_share)`%
+of the residual variance of *Paramecium* and
+`r round(100 * g("colp", "bact5")$residual_share)`% of that of *Colpidium*, but
+this gain did not carry over to patches left out of the fit. For
+*Paramecium*, the difference in predictive density was indistinguishable
+from zero (ΔELPD = `r dtxt(g("para", "bact5"))`), also without
+Legionellaceae (`r dtxt(g("para", "bact5_noleg"))`) and when the week-5
+count was in the baseline (`r dtxt(g("para", "bact5_lag"))`). For
+*Colpidium*, adding the bacterial axes made the predictions worse
+(ΔELPD = `r dtxt(g("colp", "bact5"))`), as expected when the extra
+coefficients fit noise. Ten axes performed worse than five for both
+ciliates. By the rule fixed before the analysis, the bacteria do not
+explain part of the residual distribution of the ciliates.
+
+The one clear association was between the first bacterial axis and the
+abundance of *Paramecium* (`r f2(pb1$mean)`, 95% CI `r f2(pb1[["2.5%"]])` to
+`r f2(pb1[["97.5%"]])`). This axis contrasts communities dominated by the
+*Legionella*-like ASV with communities rich in *Pseudomonas* and
+*Prosthecobacter*. It is the same covariation captured in the other
+direction by the db-RDA, in which *Paramecium* was associated with
+bacterial composition, so it does not add an independent bottom-up
+result. That the association involves the *Legionella*-like lineage is
+consistent with bacteria living in or with the ciliates, although we have
+not tested this.
+
+**What this means for the story.** With these data, the bacteria → ciliate
+route can be stated as tested and not supported: bacterial composition at
+week 6 carries no information about ciliate abundance that resource,
+predator, space, disturbance and the inoculum do not already provide. The
+top-down side remains the interpretable one. A negative result here is
+limited by the design: a single sampling time, which cannot separate the
+two directions, and community-level axes, which could miss effects of
+individual taxa on the ciliates.
+
+*Script: `analysis/47_bacteria_to_ciliates.R`; plan: `docs/phase1_plan.md`, section 63.*

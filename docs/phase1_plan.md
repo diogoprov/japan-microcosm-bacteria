@@ -1893,3 +1893,68 @@ S9–S10). Manuscrito, suplemento e relatório recompilados.
   significativo nas duas tabelas e transformações, seed com Hellinger nas
   duas e com CLR robusto só nas ASVs agrupadas). Os Methods ficaram com uma
   frase; os parâmetros do DADA2 estão no S1.
+
+## 63. Rota bactéria → ciliado: as bactérias explicam parte do resíduo dos ciliados? (2026-11-16)
+
+- Origem: e-mail da Catalina (16/11/2026). Ela propõe a pergunta inversa à
+  dos modelos de ocorrência: a composição bacteriana explica parte da
+  distribuição de *Paramecium* e *Colpidium* que os preditores do JAE 2017
+  deixaram sem explicação? Com as duas direções, a história fica top-down
+  (*Didinium* → ciliados → bactérias) + bottom-up (bactérias → ciliados).
+- Regra de parada: passa. Se a Introdução usar o enquadramento top-down +
+  bottom-up, um revisor vai pedir esse teste, e o resultado pode mudar uma
+  frase do abstract.
+- Limite declarado de saída: bactérias e ciliados foram amostrados juntos
+  (semana 6), então a associação é simétrica e a direção não é identificável.
+  Pesam ainda o legado do inóculo (os ciliados vieram com as bactérias das
+  culturas-estoque) e o DNA de bactérias dentro dos ciliados (simbiontes,
+  vacúolos; possivelmente a linhagem *Legionella*-like). O resultado é
+  **associação preditiva**, não efeito bottom-up causal. Lado top-down tem
+  base experimental (*Didinium* e semente manipulados); o bottom-up não.
+- Script: `analysis/47_bacteria_to_ciliates.R` (`brms`, cmdstanr).
+  - Resposta: contagem de cada ciliado na semana 6, hurdle negative binomial
+    (mesmos preditores na parte de zeros e na de contagem).
+  - Linha de base: paisagem, seed, *Didinium*, borda, ciliado inoculado e o
+    outro ciliado (log1p, padronizado).
+  - Composição bacteriana: 5 primeiros eixos de PCA das contagens
+    rarefeitas transformadas por Hellinger (1.405 ASVs; eixos 1–5 = 30, 14,
+    8, 6 e 4% da variação).
+  - Sensibilidades: 10 eixos; eixos sem Legionellaceae; com a contagem da
+    semana 5 do mesmo ciliado (as bactérias explicam algo além da população
+    que já estava lá?).
+  - Comparação: CV espacial em blocos de 4 folds (quadrantes 5 × 5, os mesmos
+    do Hmsc), diferença de elpd para a linha de base; Bayes R² e fração do
+    resíduo da linha de base capturada, (R²_full − R²_base) / (1 − R²_base).
+  - Regra de decisão (fixada antes de rodar): as bactérias explicam parte do
+    resíduo só se elpd_diff(bact5 − base) > 2 EP e o sinal se mantém sem
+    Legionellaceae.
+  - Priors: b ~ N(0, 1) na contagem e N(0, 1,5) na parte de zeros;
+    interceptos student_t(3, 0, 2,5) e logistic(0, 1); shape ~ exponential(1).
+  - Diagnósticos: R-hat, ESS, divergências, PPC (proporção de zeros,
+    densidade de log1p) e I de Moran dos resíduos por paisagem.
+  - Teste rápido (16/11, 1 cadeia, 300 iterações): roda sem erro;
+    *Colpidium* tem 62% de zeros e *Paramecium* 15%.
+- Rodada: 12 ajustes + 48 reajustes da CV, estimativa de 30–60 min com 4
+  núcleos. Agendada para 17/11, com a máquina livre:
+  `PHASE1_DATA=asv nohup Rscript analysis/47_bacteria_to_ciliates.R 4 > output/models/47_b2c.log 2>&1 & disown`
+  (conferir PPID = 1; esperar a linha `DONE analysis/47` no log).
+- Saídas: `output/phase1/extras_asv/b2c_*.csv`,
+  `output/figures/ppc_b2c_*.png`, `output/models/b2c_*.rds`.
+- Agendado em 16/11 22:41 via `output/models/run_b2c_noon.sh` (nohup, PPID 1):
+  espera até 17/11 12:00, adia em passos de 10 min se a carga > 10, roda com
+  `caffeinate -i`; log em `output/models/47_b2c.log`.
+- 17–18/11: o agendador morreu com uma reinicialização; relançado, disparou às
+  09:44 de 18/11 e morreu em segundos. Causa: `caffeinate -i Rscript` em
+  segundo plano mata o processo (sem caffeinate roda normalmente; teste em
+  18/11). Rodada refeita em 18/11 14:4x sem caffeinate.
+
+**Resultado (2026-11-18, 22 min):** convergência limpa (0 divergências,
+R-hat 1.00, ESS ≥ 2.749); PPCs adequados; Moran residual em 6 de 16 testes.
+Não sustentado pela regra: Paramecium ΔELPD(bact5 − base) = 2.6 ± 5.1 (sem
+Legionellaceae 1.3 ± 4.6; com contagem da semana 5 −2.2 ± 4.6); Colpidium
+−13.1 ± 4.9 (piora, sobreajuste); 10 eixos pior nos dois. Ganho só dentro da
+amostra (12% e 7% do resíduo). Única associação clara: eixo B1
+(Legionella-like + / Pseudomonas, Prosthecobacter −) com a abundância de
+Paramecium, 0.31 (0.12–0.51), a mesma covariação do db-RDA. Relatório:
+`analysis/47_b2c_report.qmd` → PDF em
+`output/sharing/2026-11-18_catalina/bacteria_to_ciliates_test.pdf`.
