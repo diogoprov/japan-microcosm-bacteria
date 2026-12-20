@@ -553,7 +553,7 @@ O piloto também tem 7 OTUs eucarióticos (plastídios etc.).
 
 Conversa de abril a agosto de 2013 entre George e **Silke Langenheder**
 (Department of Ecology and Genetics/Limnology, Uppsala University;
-silke.langenheder@ebc.uu.se em 2013, endereço a confirmar).
+[e-mail removido] em 2013, endereço a confirmar).
 
 - **Preparo das amostras:**
   - A Silke recomendou não pré-filtrar, porque perderia bactérias
@@ -646,12 +646,12 @@ CPU com as rodadas de α (agora terminadas).
 
 ## 23. Pasta "PredProt" no Google Drive (Catalina, encontrada em 2026-10-16)
 
-Pasta de cc349@humboldt.edu, criada em 2025-08-06. Conteúdo:
+Pasta de Catalina (conta Humboldt), criada em 2025-08-06. Conteúdo:
 
 - `DATA Diogo and Silke-20250806T182315Z-1-004.zip` (2,1 GB, ago/2025).
   - O nome segue o padrão de download dividido do Google Drive, então deve
     ser a **parte 4** de uma pasta chamada "DATA Diogo and Silke".
-  - As partes 1–3 não aparecem para dbprovete@gmail.com.
+  - As partes 1–3 não aparecem para a conta pessoal do DBP.
   - Pode conter leituras brutas ou sequências da Silke; o conteúdo não foi
     verificado.
 - `RoadMap.docx` (Catalina, dez/2025): bactérias vs. consumidores, efeito do
@@ -660,7 +660,7 @@ Pasta de cc349@humboldt.edu, criada em 2025-08-06. Conteúdo:
 - `JSDM Demo Videos` (Jasper, jan/2026): dois tutoriais de Hmsc. O grupo dela
   também planeja usar Hmsc.
 - Uma cópia da tabela de OTUs (do Jasper) e uma subpasta "Content from old
-  dropbox folder" criada pela conta diogo.provete@ufms.br, que não está
+  dropbox folder" criada pela conta institucional do DBP, que não está
   conectada aqui.
 
 Pendente:
@@ -1958,3 +1958,30 @@ amostra (12% e 7% do resíduo). Única associação clara: eixo B1
 Paramecium, 0.31 (0.12–0.51), a mesma covariação do db-RDA. Relatório:
 `analysis/47_b2c_report.qmd` → PDF em
 `output/sharing/2026-11-18_catalina/bacteria_to_ciliates_test.pdf`.
+
+## 64. H2: o predador transborda para as manchas vizinhas? (2026-12-19)
+
+**Por quê.** A Introdução da Catalina (rascunho de 16/12) tem a H2: manchas sem predador vizinhas de manchas com *Didinium* diferem das mais distantes. A H2 não tinha método. Pela regra de parada, o teste passa por pouco: só mudaria o abstract se desse positivo, mas um revisor pediria o teste se a H2 ficar na Introdução.
+
+**Desenho (`analysis/48_h2_spillover.R`).**
+- Unidade: manchas sem *Didinium* estabelecido na semana 6.
+- Exposição: número de vizinhas rook com *Didinium* na semana 6; sensibilidade com vizinhas-semana das semanas 3 a 6, contadas nas 400 manchas e sem toro.
+- Bactérias: db-RDA agrupado (Hellinger e rCLR), termo marginal, permutações dentro das paisagens; variantes com 5 MEMs por paisagem e sem presas.
+- Rota pelas presas: hurdle NB das contagens de *Paramecium* e *Colpidium* na semana 6, com os priors e a linha de base da §63, em todas as manchas sem *Didinium* das quatro paisagens.
+- Regra fixada antes: P < 0.05 nas duas transformações e mantido com MEMs; para as presas, intervalo de 95% sem o zero.
+
+**Resultado (19/12): não sustentada.**
+- 228 manchas sequenciadas sem *Didinium*: 107, 73, 37 e 11 com 0, 1, 2 e 3 vizinhas com *Didinium*.
+- Termo de vizinhança no db-RDA: Hellinger P = 0.28–0.42; rCLR P = 0.19–0.51, em todas as variantes.
+- Presas (315 manchas): os modelos convergiram (R-hat ≤ 1.002, ESS ≥ 2.041, 0 divergências).
+  - *Paramecium*: contagem 0.00 (−0.13 a 0.13), zeros −0.03 (−0.64 a 0.54).
+  - *Colpidium*: contagem 0.03 (−0.37 a 0.44), zeros −0.21 (−0.49 a 0.08).
+- Interpretação: o *Didinium* já não alterava a composição na própria mancha; a vizinhança também não muda as presas, então não há rota para um transbordamento.
+
+## 65. Depósitos: ENA e Zenodo em andamento (2026-12-20)
+
+- Java 21 (Temurin) instalado; Webin-CLI 11.0.0 em `tools/webin-cli.jar` (fora do git). Coordenadas do NIES no `34` (36.0501, 140.1195; pin do Google Maps indicado pelo usuário).
+- Rascunhos no Gmail pessoal, não enviados: à Silke, pedindo autorização por escrito para o depósito no ENA; à Kayoko, pedindo a data da coleta da semana 6 e o acordo sobre depositar os dados de protistas no Zenodo.
+- `analysis/49_zenodo_deposit.R` (zen4R): cria ou retoma um rascunho no Zenodo, reserva o DOI e envia o pacote do `46` mais o tarball de um tag do GitHub (baixado com `gh`, funciona com o repositório privado). Nunca publica; testar primeiro no sandbox.
+- Pendências: termo ENVO do meio ambiental; data da semana 6; ORCIDs; afiliação da Omneya (a Silke passou um e-mail do IVL); licença; refazer o pacote do `46`; criar o tag.
+- Atualização (2026-12-20): ORCIDs de sete autores informados pelo DBP (dígitos verificadores conferidos; Kawachi e Takamura sem ORCID) e licença CC BY 4.0 para os dados; ambos já no `49` e em `docs/zenodo/README.md`. Seguem pendentes: ENVO do meio, data da semana 6, afiliação da Omneya, ordem dos autores do meio, rebuild do `46`, tag.

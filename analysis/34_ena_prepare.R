@@ -27,8 +27,8 @@ settings <- list(
   project_name = "Japan protist microcosm bacteria (Livingston et al. 2017 experiment)",
   collection_date = "2013-07",              # TO_CONFIRM: week-6 sampling date
   country = "Japan",
-  latitude = "TO_CONFIRM",                  # NIES, Tsukuba (decimal degrees)
-  longitude = "TO_CONFIRM",
+  latitude = "36.0501",                     # NIES, Tsukuba (Google Maps pin of NIES, given by DBP on 2026-12-20)
+  longitude = "140.1195",
   broad_env = "TO_CONFIRM",                 # ENVO term, e.g. laboratory environment
   local_env = "TO_CONFIRM",                 # ENVO term, e.g. microcosm
   env_medium = "TO_CONFIRM",                # ENVO term, e.g. culture medium

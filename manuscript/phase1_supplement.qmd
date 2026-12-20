@@ -23,6 +23,53 @@ knitr:
 
 {{< include _setup.qmd >}}
 
+## Supplementary methods
+
+These details complement the Methods of the main text.
+
+**Occurrence model.** In the spatial level, the four landscapes were placed
+100 units apart, so that spatial dependence acted only within a landscape.
+The prior for the spatial scale was a uniform grid of 0.5–12 patch spacings,
+because with the default grid, which includes zero, the spatial level
+collapsed into a second non-spatial level. The other priors were the Hmsc
+defaults. The phylogenetic model was too slow in the R implementation (about
+19 s per iteration), so it was fitted with Hmsc-HPC (Rahman et al. 2024), the
+TensorFlow implementation of the Hmsc Gibbs sampler, with the development
+version of Hmsc (3.4-1) and its linear-time tree algorithm, which targets the
+same posterior as the phylogenetic correlation matrix (1 h 51 min for the 16
+chains on a MacBook Pro M5 Pro CPU). The samples were imported into Hmsc
+3.3.7 for post-processing. The chains settled in three posterior modes, as in
+the simpler models, which differed in the spatial share of the residual
+variance (@tbl-s5). We summarised each mode separately, grouping the chains by
+their spatial share.
+
+**Models with explicit spatial predictors.** The five MEMs of each landscape
+were entered as separate columns, set to zero outside their landscape (20
+columns in all), together with the same fixed effects and one non-spatial
+level with two latent factors. Eight chains were run.
+
+**Decomposition of the effect of *Didinium*.** The prey models used
+Normal(0, 1) priors for the coefficients, Student-t(3, 0, 2.5) for the
+intercepts, and Gamma(2, 0.1) for the shape parameter, with four chains of
+2,000 iterations (1,000 warm-up). Posterior predictive checks compared the
+observed proportion of zeros and the distribution of log counts with
+replicated data (@tbl-s7). Path *a* was expressed on the scale of the prey
+covariate of the occurrence model by averaging, over patches, the posterior
+predictive difference in standardised log(1 + count) with *Didinium* set to 1
+and to 0. Path *b* used the posterior draws of all 16 chains of the
+occurrence model. The model without prey used to check the total effect was
+fitted without phylogeny.
+
+**Cross-validation.** WAIC conditions on the latent factors of each patch,
+and Pareto-smoothed importance sampling leave-one-out cross-validation was
+unreliable for these models whether conditional on or integrated over the
+latent factors of the left-out patch (Li et al. 2016; Merkle et al. 2019).
+Refitting the phylogenetic model in every fold was not justified for a
+comparison of spatial terms, so cross-validation used the models without
+phylogeny. In each fold the model was refitted with four chains, and the
+held-out patches were predicted from the fixed effects and, for the spatial
+level, from the latent factor interpolated from the training patches.
+
 ## S1. Sequence processing
 
 Primers were removed with cutadapt, discarding read pairs without both

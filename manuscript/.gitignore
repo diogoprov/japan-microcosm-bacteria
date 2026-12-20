@@ -1,0 +1,9 @@
+/.quarto/
+**/*.quarto_ipynb
+
+# Word drafts exchanged with co-authors (unpublished)
+/coauthor_drafts/
+
+# Draft manuscript text (unpublished; kept out of the public repository and the Zenodo release)
+/phase1_draft.qmd
+/discussion_outline.md

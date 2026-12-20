@@ -21,3 +21,7 @@ tools/
 
 # Photos of the 2013 experiment (co-authors; not distributed)
 slides/photos/
+
+# Local agent instructions (contain notes on collaborators; not distributed)
+CLAUDE.md
+.claude/
