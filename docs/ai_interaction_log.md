@@ -12,7 +12,7 @@ in every phase of the research.
 |---|---|
 | Engine | Claude Opus 5.5 (Anthropic), model id `claude-opus-5-5` |
 | Interface | Claude Code (desktop app), with file, shell, browser and Gmail/Drive access granted by the first author |
-| Period | 2026-10-15 to 2026-10-22 |
+| Period | 2026-10-15 to 2026-12-20 |
 | Sessions | 3 (ids `0b29656e`, `ecf7c6d2`, `5969c992`); the same engine in all of them |
 | Operator | Diogo B. Provete, who issued every prompt and approved every step |
 
@@ -151,13 +151,103 @@ management.
 
 The AI drafted the Methods, Results, Abstract and Supplement from the
 analysis outputs, and the analysis report (`analysis/21_phase1_report.qmd`).
-No Introduction or Discussion was drafted by the AI. Every reference was
+No Introduction or Discussion was drafted by the AI up to this point (for the
+Discussion, see phase 9). Every reference was
 checked against Crossref, PubMed, the publisher's page or a PDF supplied by
 the operator.
 
-### 7. Correspondence (2026-10-16 to 2026-10-22)
+### 8. Further analyses (2026-10-23 to 2026-12-20)
 
-The AI drafted e-mails to co-authors from the operator's instructions. The
+AIdIT uses: statistical model formulation, new code generation, refining
+existing code, comparing multiple approaches, error management.
+
+> "sim, rode o LCBD + brms e programe o gllvm para rodar de madrugada hoje."
+
+> "não, vamos usar o modelo com filogenia como principal, rode o resto das
+> análises nele e coloque o modelo sem filogenia no mat suppl."
+
+> "sim, acho que é justamente isso que ela quer: ver se essa rota bactéria ->
+> ciliado explica em parte ao menos o resíduo. escreva o plano e o script do
+> brms e vamos rodar amanhã [...]"
+
+> "qual análise poderia ser feita pra testar H2?"
+
+> "rode a H2 e siga com a discussão em seguida"
+
+The AI wrote and ran the LCBD and gllvm analyses (`analysis/39`, `40`), the
+phylogenetic Hmsc model fitted with Hmsc-HPC (`analysis/43`), the test of the
+bacteria-to-ciliate route (`analysis/47`) and the spillover test (H2,
+`analysis/48`). The hypotheses came from the co-authors (C. Cuellar-Gempeler
+for the bacteria-to-ciliate route); the decision rules of `47` and `48` were
+fixed in the plan before the models were run, and both hypotheses were
+reported as not supported. The operator chose the phylogenetic model as the
+main model.
+
+### 9. Writing and journal formatting (2026-12-19 to 2026-12-20)
+
+AIdIT uses: text generation based on prompts, text editing for
+style/grammar/spelling, identification of literature to cite, bibliography
+management.
+
+> "leia o email e o docx nos downloads que a Catalina e Jasper trabalharam.
+> atualize o M&M de acordo com a memória do projeto, inclua os autores e
+> afiliações. Depois vamos fechar a discussão, como a Catalina pediu [...]"
+
+> "tira a H2 e segue com a discussão, buscando literature nos conectores e
+> OpenAlex tb."
+
+> "como ficou o texto? coloque nas normas da Mol Ecol, que estão no
+> downloads [...]"
+
+> "escreva a cover letter pra Mol Ecol."
+
+In the co-authors' Word draft, as tracked changes, the AI updated the Methods,
+wrote the Results for H2 and H3, and drafted the Discussion from the
+co-authors' notes and the analysis outputs. The Introduction was written by
+C. Cuellar-Gempeler and J. Leavitt; the AI only formatted its citations,
+corrected typing errors, verified its references and added them to the list,
+and filled one placeholder sentence with examples taken from two of the cited
+reviews. The AI also rewrote the Abstract to the 250-word limit of
+*Molecular Ecology*, formatted the manuscript to the journal's guidelines, and
+drafted the cover letter. Author contributions and the conflict-of-interest
+statement were dictated by the operator. Every reference added was checked in
+OpenAlex and Crossref; two citations that could not be found were left as
+`[CITAR: ...]` placeholders for the co-authors.
+
+### 10. Data and code deposits (2026-10-22 to 2026-12-20)
+
+AIdIT uses: new code generation, data cross-checking, error management.
+
+> "sim, vamos para o depósito no ENA, me de o passo-a-passo. temos de
+> depositar os dados e scripts no zenodo tb com zen4R a partir do github"
+
+> "mantém MIT pro código. já tornei o repo publico no github, faça a tag e já
+> liguei a integração do repo com zenodo. publique a release."
+
+The AI prepared the ENA sample sheet and read manifests (`analysis/34`), the
+Webin-CLI submission script (`analysis/35`), the Zenodo metadata
+(`.zenodo.json`) and the Zenodo deposit script (`analysis/49`), and created
+the v1.0 release at the operator's request. The operator registered the ENA
+study and samples in the Webin portal and typed all passwords; tokens and
+passwords were never handled by the AI.
+
+### 11. AI disclosure statement (2026-12-20)
+
+> "Para o uso de IA, siga o AIdit, use o shinyapp para preencher a
+> declaração, e faça o AI interaction log.md"
+
+The statement in the manuscript follows the wording that the AIdIT generator
+produces (Shiny app in `code/app.R` of github.com/szymekdr/AI_reporting). The
+app itself was not run by the AI; its answers (engine, uses, the three
+yes/no questions, and the free-text comments) are stored in
+`docs/aidit_state.xml`, which can be loaded into the app ("Load from XML") to
+regenerate and check the text.
+
+### 12. Correspondence (2026-10-16 to 2026-12-20)
+
+The AI drafted e-mails to co-authors (including the requests for written
+authorisation to deposit the data) and to the ENA helpdesk from the operator's
+instructions. The
 operator edited and sent them; the AI never sent a message.
 
 ## Errors caught during human review
@@ -173,6 +263,13 @@ AI's output.
 | 2026-10-22 | A reference (Nearing et al. 2018) first written from memory | reference rule; checked against PubMed | replaced with the verified record |
 | 2026-10-22 | Reference names misassigned in the Legionellaceae tree | visual check of the figure | label mapping fixed |
 | 2026-10-22 | Pagel's λ with posterior SD as measurement error hit the bound (λ = 1, p = 1) | AI diagnostic; shrunken posterior means make the error term double-count | measurement-error version discarded |
+| 2026-10-24 | "read" used for interpreting results in the slides | operator | replaced by "interpret" throughout |
+| 2026-12-20 | ENA `submit test` run against the test server, which does not know studies and samples registered in production | Webin-CLI errors | switched to validation against production |
+| 2026-12-20 | Submission script exited silently (shell assignment under `set -e`) | operator saw no output | script fixed and checked |
+| 2026-12-20 | Six libraries with empty FASTQ files failed validation | Webin-CLI validation | registered as samples without runs |
+| 2026-12-20 | Methods of H2 said neighbours were counted on "400 patches of each landscape" (100 per landscape) | AI check during journal formatting | corrected |
+| 2026-12-20 | Two Introduction citations (Ye et al. 2023; Holyoak 2008) not found, and one cited with the wrong year | reference check in OpenAlex/Crossref | left as `[CITAR]` for the co-authors; year corrected |
+| 2026-12-20 | Author contributions first drafted from inferred roles | flagged by the AI as unconfirmed | roles dictated by the operator |
 
 ## References
 

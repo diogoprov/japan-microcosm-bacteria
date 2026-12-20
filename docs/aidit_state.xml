@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AIReport generated_at="2026-12-20">
+  <negative>FALSE</negative>
+  <negative_disclosure></negative_disclosure>
+  <supervised_verified>yes</supervised_verified>
+  <ethics_compliance>yes</ethics_compliance>
+  <prompts_archived>supplementary</prompts_archived>
+  <other_comments>The AI engine was used from 2026-10-15 to 2026-12-20. The AI interaction log lists, for each phase of the research, representative prompts, the tasks performed by the AI, and the errors caught during human review [PENDING: attach as Supporting Information and archive in the next code release]; the full session transcripts are available upon request. The AI was not used to generate, augment, or modify data. It proposed analysis plans and model specifications, which the authors reviewed, modified, or rejected; the study design and the interpretation of the results are the authors&#x27;. The Introduction was written by the authors; the AI drafted the Methods, Results, and Discussion from the analysis outputs and the co-authors&#x27; notes [TO CONFIRM before submission: all authors have reviewed and edited these sections]. All code written by the AI was run and checked by the authors, and every reference it suggested was checked against the original publication or its DOI record. The use of AI also complied with CNPq Ordinance No. 2,664 of 6 March 2026 (CNPq 2026), Art. 9, I(c, d, f). This statement follows the AIdIT framework (Drobniak et al. 2026).</other_comments>
+  <num_models>1</num_models>
+  <models>
+    <model>
+      <name>Claude Opus 5.5 (Anthropic), via Claude Code</name>
+      <version>claude-opus-5-5</version>
+      <date>2026-12-20</date>
+      <uses><use>new code generation</use><use>statistical model formulation</use><use>identifying appropriate methods</use><use>protocol generation/review</use><use>code generation for visuals</use><use>identification of literature to cite</use><use>text generation based on prompts</use><use>data cleaning</use><use>refining existing code</use><use>methods/protocols refinement</use><use>data cross-checking</use><use>error management</use><use>review of visual aesthetics</use><use>bibliography management</use><use>text editing for style/grammar/spelling</use><use>summarising multiple data sources</use><use>comparing multiple approaches</use></uses>
+    </model>
+  </models>
+  <groups><group1/><group2/><group3/><group4/><group5/></groups>
+</AIReport>
