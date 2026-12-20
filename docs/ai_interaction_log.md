@@ -214,6 +214,20 @@ statement were dictated by the operator. Every reference added was checked in
 OpenAlex and Crossref; two citations that could not be found were left as
 `[CITAR: ...]` placeholders for the co-authors.
 
+> "o data analysis segue o Davis & Kay e Zuur & Ieno? e o BARG pra parte
+> Bayesiana do MHSC?"
+
+> "sim, faça o texto e todas as 8 pendencias. Use scholar gateway pra ler os
+> artigos"
+
+The AI checked the Data analysis against Davis & Kay (2023), Zuur & Ieno
+(2016), and the BARG (Kruschke 2021), listed eight gaps, wrote
+`analysis/50_model_checks.R` (collinearity, posterior predictive checks and
+residuals of the occurrence model, power-scaling prior sensitivity of the
+brms models, refits with wider priors), and added the text to the Methods,
+Results, and Supplementary Information. The operator decided that the Hmsc
+priors would be justified rather than varied.
+
 ### 10. Data and code deposits (2026-10-22 to 2026-12-20)
 
 AIdIT uses: new code generation, data cross-checking, error management.

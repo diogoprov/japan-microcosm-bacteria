@@ -4,7 +4,9 @@ subtitle: "Resource, prey and disturbance structure bacterial metacommunities in
 date: today
 format:
   docx:
-    toc: false
+    toc: true
+    toc-depth: 2
+    toc-title: "Contents"
     number-sections: false
     fig-dpi: 300
 crossref:
@@ -32,7 +34,15 @@ These details complement the Methods of the main text.
 The prior for the spatial scale was a uniform grid of 0.5–12 patch spacings,
 because with the default grid, which includes zero, the spatial level
 collapsed into a second non-spatial level. The other priors were the Hmsc
-defaults. The phylogenetic model was too slow in the R implementation (about
+defaults, on the scale of the standardised predictors: Normal(0, 1) for the
+community mean response to each predictor; an inverse-Wishart distribution
+with 11 degrees of freedom and identity scale for the covariance of the
+responses among ASVs; for the phylogenetic strength ρ, probability 0.5 at
+ρ = 0 and the rest spread evenly over 0.01–1; and the multiplicative gamma
+process shrinkage prior on the latent factors (ν = 3, a₁ = a₂ = 50,
+b₁ = b₂ = 1). We did not vary these priors: a refit of the phylogenetic
+model takes about 2 h, and the posterior was already multimodal. Prior
+sensitivity was assessed for the brms models instead (S10). The phylogenetic model was too slow in the R implementation (about
 19 s per iteration), so it was fitted with Hmsc-HPC (Rahman et al. 2024), the
 TensorFlow implementation of the Hmsc Gibbs sampler, with the development
 version of Hmsc (3.4-1) and its linear-time tree algorithm, which targets the
@@ -334,3 +344,93 @@ rx("lcbd_correlogram") |>
   theme(legend.position = "bottom")
 ```
 
+## S10. Model checks
+
+These checks follow Zuur & Ieno (2016), Davis & Kay (2023) and the Bayesian
+analysis reporting guidelines (Kruschke 2021); they were computed from the
+fitted models without refitting the occurrence model (`analysis/50`).
+
+**Predictors.** The predictors of the occurrence model were weakly correlated
+(@tbl-s12); the strongest correlation, between *Didinium* and *Paramecium*,
+reflects predation.
+
+```{r}
+#| label: tbl-s12
+#| tbl-cap: "Variance inflation factor (VIF) of each predictor of the occurrence model, regressed on all the others with landscape as a factor, and its largest absolute Pearson correlation with another predictor."
+cr <- rx("checks_predictor_cor")
+rx("checks_predictor_vif") |>
+  mutate(max_abs_r = map_dbl(predictor, \(v) max(abs(cr$r[cr$var1 == v | cr$var2 == v])))) |>
+  rename(Predictor = predictor, VIF = vif, `Max |r|` = max_abs_r) |>
+  knitr::kable(digits = 2)
+```
+
+**Posterior predictive checks of the occurrence model.** Replicated data were
+drawn from every fifth posterior sample of each chain, separately for the two
+posterior modes with more than one chain (@tbl-s13).
+
+```{r}
+#| label: tbl-s13
+#| tbl-cap: "Posterior predictive checks and explanatory power of the occurrence model in each posterior mode: proportion of ASVs whose observed prevalence, and of patches whose observed richness, fell within the 95% interval of replicated data; observed and replicated mean and SD of patch richness, with the proportion of replicates with SD at least as large as observed; and mean AUC and Tjur's R² over the 339 ASVs."
+rx("checks_hmsc_ppc") |>
+  transmute(Mode = mode, Chains = n_chains, Draws = n_draws,
+            `Prevalence in 95% PI` = asv_prevalence_coverage, `Richness in 95% PI` = patch_richness_coverage,
+            `Mean richness (obs / rep)` = sprintf("%.1f / %.1f", richness_mean_obs, richness_mean_rep),
+            `SD richness (obs / rep)` = sprintf("%.1f / %.1f", richness_sd_obs, richness_sd_rep),
+            `P(SD rep ≥ obs)` = richness_sd_p, AUC = auc_mean, `Tjur R²` = tjur_mean) |>
+  knitr::kable(digits = 3)
+```
+
+**Residuals.** The patch residuals (observed minus expected richness) were
+unrelated to the predictors and only weakly similar between neighbouring
+patches in three landscapes (Moran's I below 0.3; @tbl-s14). The fixed effects
+also agreed with those of the model with
+five MEMs per landscape instead of the spatial latent level (@tbl-s15); that
+model has no phylogeny and no sequencing depth, which explains why it supports
+more responses to seed and edge.
+
+```{r}
+#| label: tbl-s14
+#| tbl-cap: "Residuals of patch richness in the occurrence model: Pearson correlation with each predictor (all landscapes) and Moran's I within each landscape (rook neighbours, 999 permutations), in posterior modes 1 and 3."
+rx("checks_hmsc_residuals") |>
+  select(Mode = mode, Check = check, Landscape = land_id, Value = value, p) |>
+  knitr::kable(digits = 3)
+```
+
+```{r}
+#| label: tbl-s15
+#| tbl-cap: "Fixed effects of the occurrence model (posterior mode 1) and of the model with explicit spatial predictors (five MEMs per landscape, no phylogeny): Spearman correlation of the posterior mean coefficients across the 339 ASVs, number of ASVs with posterior support > 0.95 for either sign in each model, and proportion of the ASVs supported in the main model with the same sign in the MEM model."
+rx("checks_fixed_effects_vs_mem") |>
+  select(Predictor = term, Spearman = spearman, `Supported (main)` = n_supported_main,
+         `Supported (MEM)` = n_supported_mem, `Same sign` = same_sign_if_supported_main) |>
+  knitr::kable(digits = 2)
+```
+
+**Prior sensitivity of the brms models.** Sensitivity of each coefficient to
+power-scaling of the prior and of the likelihood was measured with priorsense
+(Kallioinen et al. 2024); values above 0.05 for both indicate a possible
+prior–likelihood conflict. No coefficient of the LCBD models was flagged. In
+the hurdle negative binomial models of the prey, flags were concentrated in
+the zero parts (@tbl-s16). The prey models of the cascade and of H2 were
+refitted with coefficient priors of SD 2.5 instead of 1 (1.5 in the zero part
+of the H2 models), and the reported effects did not change (@tbl-s17). The H3
+models were not refitted, because their conclusion rests on cross-validated
+predictive density rather than on individual coefficients.
+
+```{r}
+#| label: tbl-s16
+#| tbl-cap: "Coefficients flagged by power-scaling (possible prior–likelihood conflict), by model, out of all coefficients."
+rx("checks_priorsense") |>
+  group_by(Model = model) |>
+  summarise(Coefficients = n(), Flagged = sum(diagnosis != "-"),
+            `Flagged (zero part)` = sum(diagnosis != "-" & str_detect(variable, "^b_hu_")),
+            `Max prior sensitivity` = max(prior)) |>
+  knitr::kable(digits = 3)
+```
+
+```{r}
+#| label: tbl-s17
+#| tbl-cap: "Key quantities of the prey models with the priors used (main) and with coefficient priors 2.5 times wider (wide): path a of the cascade (effect of Didinium on each prey, in SD of log(1 + count)) and the coefficient of the number of neighbours with Didinium in the H2 models (count and zero parts). Mean and 95% interval."
+rx("checks_wide_priors") |>
+  select(Model = model, Quantity = quantity, Prior = prior, Mean = mean, Lower = lower, Upper = upper) |>
+  knitr::kable(digits = 2)
+```
