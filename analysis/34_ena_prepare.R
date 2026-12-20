@@ -29,9 +29,13 @@ settings <- list(
   country = "Japan",
   latitude = "36.0501",                     # NIES, Tsukuba (Google Maps pin of NIES, given by DBP on 2026-12-20)
   longitude = "140.1195",
-  broad_env = "TO_CONFIRM",                 # ENVO term, e.g. laboratory environment
-  local_env = "TO_CONFIRM",                 # ENVO term, e.g. microcosm
-  env_medium = "TO_CONFIRM",                # ENVO term, e.g. culture medium
+  # ENVO terms checked in OLS4 on 2026-12-20; broad and local context agreed by DBP.
+  broad_env = "laboratory environment [ENVO:01001405]",
+  local_env = "microcosm [ENVO:01000621]",
+  # The medium was protozoan pellet medium (a freshwater culture medium). ENVO has no
+  # "culture medium" material class (only cell-culture terms), so fresh water is the
+  # closest environmental material.
+  env_medium = "fresh water [ENVO:00002011]",
   instrument = "Illumina MiSeq",
   insert_size = "465"                       # amplicon length with primers
 )
@@ -82,7 +86,18 @@ sheet <- smp |>
 write_tsv(sheet, file.path(out, "samples_ERC000025.tsv"))
 
 # 2. Webin-CLI read manifests (sample given by alias; replace by the ERS
-# accessions if preferred).
+# accessions if preferred). Libraries that yielded no reads (empty FASTQ, found
+# by the Webin-CLI validation of 2026-12-20: six H3 patches) cannot be deposited
+# as runs: they get no manifest, stay registered as samples only, and are
+# listed in no_reads.tsv.
+files <- files |>
+  mutate(has_reads = map_lgl(r1, \(f) length(readLines(gzfile(f), n = 1)) > 0))
+empty <- filter(files, !has_reads)
+write_tsv(select(empty, alias, r1, r2), file.path(out, "no_reads.tsv"))
+file.remove(file.path(out, "manifests", paste0(empty$alias, ".txt"))[
+  file.exists(file.path(out, "manifests", paste0(empty$alias, ".txt")))])
+message("🚫 ", nrow(empty), " samples without reads (no manifest): ", paste(empty$alias, collapse = ", "))
+files <- filter(files, has_reads)
 walk(seq_len(nrow(files)), \(i) {
   writeLines(c(
     paste("STUDY", study), paste("SAMPLE", files$alias[i]), paste("NAME", paste0("AHWAP_", files$alias[i])),
@@ -93,4 +108,4 @@ walk(seq_len(nrow(files)), \(i) {
     file.path(out, "manifests", paste0(files$alias[i], ".txt")))
 })
 todo <- names(sheet)[map_lgl(sheet, \(x) any(x == "TO_CONFIRM"))]
-message(nrow(files), " samples; fields still TO_CONFIRM: ", paste(todo, collapse = "; "))
+message(nrow(files), " samples with reads (manifests); ", nrow(sheet), " in the sample sheet; fields still TO_CONFIRM: ", paste(todo, collapse = "; "))

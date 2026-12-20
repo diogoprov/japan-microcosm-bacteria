@@ -4,7 +4,7 @@
 - **Authors:** Diogo B. Provete (ORCID 0000-0002-0097-0651), Catalina Cuellar-Gempeler (0000-0002-2634-9599), Kayoko Fukumori (0000-0002-3123-9335), Masanobu Kawachi, Silke Langenheder (0000-0002-5245-9935), Jasper Leavitt (0000-0003-3147-026X), Omneya Ahmed Osman (0000-0002-1289-5070), Noriko Takamura, and Mathew A. Leibold (0000-0003-3954-3187) [TO CONFIRM: order of the middle authors]
 - **Contact:** Diogo B. Provete, Universidade Federal de Mato Grosso do Sul, Brazil (dbprovete@gmail.com)
 - **Associated article:** [TO CONFIRM: authors, year, title, journal, DOI]
-- **Raw sequence data:** European Nucleotide Archive, study [PENDING: PRJEB accession]
+- **Raw sequence data:** European Nucleotide Archive, study PRJEB132693
 - **Licence:** data under CC BY 4.0; code under the MIT licence
 
 ## Overview

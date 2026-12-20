@@ -37,7 +37,7 @@ sandbox <- TRUE                      # TRUE: sandbox.zenodo.org (test, nothing a
 version <- "v1.0"                    # package version, as built by analysis/46
 github_repo <- "diogoprov/japan-microcosm-bacteria"
 github_tag <- "v1.0"                 # tag of the release to snapshot (must exist on GitHub)
-ena_study <- NA_character_           # ENA study accession (PRJEBnnnnn) once registered; NA skips the link
+ena_study <- "PRJEB132693"           # ENA study accession, registered by DBP on 2026-12-20 (private until release)
 resume <- TRUE                       # TRUE: reuse the draft listed in the record file; FALSE: always create a new draft
 licence <- "cc-by-4.0"               # CC BY 4.0, decided by DBP on 2026-12-20 (code under MIT is stated in the README)
 
