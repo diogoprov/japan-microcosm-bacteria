@@ -25,7 +25,10 @@ settings <- list(
   tax_id = "1169740",                       # aquatic metagenome (ENA taxonomy)
   scientific_name = "aquatic metagenome",
   project_name = "Japan protist microcosm bacteria (Livingston et al. 2017 experiment)",
-  collection_date = "2013-07",              # TO_CONFIRM: week-6 sampling date
+  # Week 6, counted from the start of the experiment (2013-06-24, week 0; end on
+  # 2013-08-08), from K. Fukumori's records (2026-12-22). Range: the landscapes
+  # were started on different days within one week.
+  collection_date = "2013-08-05/2013-08-08",
   country = "Japan",
   latitude = "36.0501",                     # NIES, Tsukuba (Google Maps pin of NIES, given by DBP on 2026-12-20)
   longitude = "140.1195",

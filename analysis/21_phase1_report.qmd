@@ -354,8 +354,10 @@ and explained 2.8% of the variation. The 2013 notes say that replacement
 dishes were prepared in advance and kept under low light, without medium
 replacement, until they were added. Patch age therefore measures the time a
 patch was exposed to dispersal and to the landscape conditions, not the age
-of its community. Whether the replacement dishes already held bacteria is
-still open (see *Questions for the co-authors*).
+of its community. As far as K. Fukumori remembers (2026-12-22), the
+replacement dishes already contained bacteria when they were added, in line
+with the 2013 protocol. Disturbance would then have reset the protists, but
+not left the patch free of bacteria.
 
 # Space and disturbance
 
@@ -791,8 +793,9 @@ lam |>
 
 # Questions for the co-authors and next steps
 
-1. **Replacement dishes and sampling (KF, GL).** Did the replacement dishes
-   already contain bacteria (and protists), or only fresh medium? Did the
+1. **Replacement dishes and sampling (KF, GL).** The replacement dishes
+   already contained bacteria (KF, from memory, 2026-12-22); GL to confirm,
+   since the 2017 paper describes sterilized medium. Did the
    patches inoculated with no ciliate receive bacteria from a stock culture?
    Was the biofilm scraped into the sample tube for every dish?
 2. **Sequencing runs.** How were samples assigned to sequencing runs? This
