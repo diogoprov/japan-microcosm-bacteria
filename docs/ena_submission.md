@@ -7,7 +7,7 @@ Guia para o depósito das leituras do 16S (rodada completa AHWAP, 352 amostras) 
 - [ ] Autorização por escrito (email) de todos os coautores para o depósito.
 - [ ] Data de liberação: o ENA mantém o estudo privado até a data escolhida (no máximo 2 anos, renovável). Usar a data prevista de publicação.
 - [ ] Confirmar os campos marcados `TO_CONFIRM` em `analysis/34_ena_prepare.R`:
-  - data da coleta da semana 6 (hoje está "2013-07");
+  - data da coleta da semana 6: definida como `2013-08-05/2013-08-08` em 22/12/2026 (as amostras registradas em 20/12 têm "2013-07" e precisam ser atualizadas no portal Webin);
   - latitude e longitude do NIES (Tsukuba), em graus decimais;
   - os três termos ENVO (contexto amplo, contexto local e meio ambiental).
 - [ ] Java 17 ou mais recente (`java -version`).
