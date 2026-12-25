@@ -126,7 +126,7 @@ rec$setKeywords(c("16S rRNA", "amplicon sequence variants", "metacommunity", "tr
 rec$setLicense(licence, sandbox = sandbox)
 
 # Authors as in the manuscript draft of 2026-12-19 (order of the middle authors still to be decided).
-# ORCIDs given by DBP on 2026-12-20 (check digits verified); Kawachi's added on 2026-12-24; Takamura has none listed (NA).
+# ORCIDs given by DBP on 2026-12-20 (check digits verified); Kawachi's added on 2026-12-24. Author list updated on 2026-12-25.
 authors <- tribble(
   ~firstname,   ~lastname,               ~affiliation,                                         ~orcid,
   "Diogo B.",   "Provete",               "Universidade Federal de Mato Grosso do Sul",                          "0000-0002-0097-0651",
@@ -136,7 +136,6 @@ authors <- tribble(
   "Silke",      "Langenheder",           "Uppsala University",                                                  "0000-0002-5245-9935",
   "Jasper",     "Leavitt",               "California State Polytechnic University, Humboldt",                   "0000-0003-3147-026X",
   "Omneya Ahmed", "Osman",                "IVL Swedish Environmental Research Institute",                        "0000-0002-1289-5070",
-  "Noriko",     "Takamura",              "National Institute for Environmental Studies",                        NA_character_,
   "Mathew A.",  "Leibold",               "University of Florida",                                               "0000-0003-3954-3187"
 )
 rec$metadata$creators <- NULL   # rebuild the list on every run, so a resumed draft is not duplicated
