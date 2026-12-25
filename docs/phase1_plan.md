@@ -2005,9 +2005,12 @@ Paramecium, 0.31 (0.12–0.51), a mesma covariação do db-RDA. Relatório:
 - **Data da coleta (K. Fukumori):** início do experimento em 24/06/2013 (semana 0) e fim em 08/08; a semana 6 corresponde a 5–8 de agosto de 2013. A data foi contada pelo cronograma, não lida de um registro da coleta. O `34` passa a usar `2013-08-05/2013-08-08`.
 - **Pendente no ENA:** as 352 amostras registradas em 20/12 têm `2013-07`, que está errado. Rodar o `34` de novo e atualizar as amostras no portal Webin.
 - **Zenodo:** K. Fukumori concorda com o depósito dos dados, incluindo os de protistas.
-- **Placas de reposição:** já continham bactérias ao entrar na paisagem, pelo que K. Fukumori lembra. O artigo de 2017 fala em "sterilized medium"; falta a confirmação do George. O distúrbio provavelmente não deixou a mancha livre de bactérias, mas pode ter trocado uma comunidade por outra.
+- **Placas de reposição:** já continham bactérias ao entrar na paisagem, pelo que K. Fukumori lembra. Em 24/12, K. Fukumori precisou (de memória): eram preparadas com meio esterilizado (0,55 g/L de pellet em água deionizada), como no artigo de 2017, provavelmente sem meio das culturas-mãe; as bactérias devem ter vindo dos pellets, das sementes ou do ar. O distúrbio provavelmente trocou a comunidade bacteriana por outra, de origem diferente. Confirmar com o George, se possível.
 - **Origem das bactérias (K. Fukumori, 2026-12-23, a partir de `Experiment_notes_Japan.xlsx`):**
   - o meio levava pellet e sementes de trigo (20 min no micro-ondas); a composição inicial era a das culturas-mãe de *Paramecium* e *Colpidium*;
   - K. Fukumori não lembra de adição intencional de bactérias, ao contrário do que previa o protocolo escrito antes do experimento (§18) e do que foi feito em Fukumori et al. (2015, *Ecology*). O mais provável é que tenham vindo com o meio das culturas, na inoculação dos ciliados. **Não escrever que foram adicionadas de propósito;** citar como comunicação pessoal (autorizada);
-  - em aberto: como chegaram às placas de reposição e às manchas sem ciliado inoculado.
+  - em aberto: se as manchas sem ciliado inoculado receberam meio das culturas-mãe.
+- **Algas (K. Fukumori, 2026-12-24):** citar no Methods a *Chlamydomonas reinhardtii* NIES-2239 (NIES Culture Collection), 1 mL nas manchas sem semente, como em Livingston et al. (2017).
+- **Limitação nova:** semente e cultura de alga podem ter trazido bactérias diferentes, então o efeito de seed pode misturar recurso e inóculo. É inferência nossa; não sabemos se a cultura de alga era axênica.
+- **Metadados:** ORCID e afiliação de M. Kawachi incluídos em `.zenodo.json`, `49` e README do Zenodo.
 - Relatório (`21`) atualizado; falta o Methods do docx.

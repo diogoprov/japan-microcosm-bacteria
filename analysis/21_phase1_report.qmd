@@ -171,7 +171,9 @@ Patch-level variables (week 6):
 
 - **Landscape** (four lattices of 10 × 10 patches; two undisturbed, two
   disturbed).
-- **Resource:** seed added or not; patch age (weeks since the patch was added
+- **Resource:** seed added or not (seedless patches received 1 mL of stock
+  algae, *Chlamydomonas reinhardtii* NIES-2239, NIES Culture Collection;
+  Livingston et al. 2017); patch age (weeks since the patch was added
   to the landscape after a disturbance) in the disturbed landscapes.
 - **Predator:** *Didinium* presence (the established-population flag used by
   Livingston et al. 2017).
@@ -358,10 +360,12 @@ of its community. As far as K. Fukumori remembers (2026-12-22), the
 replacement dishes already contained bacteria when they were added.
 Bacteria were probably not added to the medium on purpose, although the
 protocol written before the experiment planned it: they most likely came with
-the medium of the ciliate stock cultures (K. Fukumori, 2026-12-23). How they
-reached dishes without ciliates is not known. Disturbance therefore probably
-did not leave a patch free of bacteria, but it may have replaced one bacterial
-community with another.
+the medium of the ciliate stock cultures (K. Fukumori, 2026-12-23). The
+replacement dishes contained sterilized medium, as in the 2017 paper, and
+probably received no medium from the stock cultures; their bacteria probably
+came from the pellets, the wheat seeds or the air (K. Fukumori, from memory,
+2026-12-24). Disturbance therefore probably did not leave a patch free of
+bacteria, but replaced its community with one of a different origin.
 
 # Space and disturbance
 
@@ -785,6 +789,10 @@ lam |>
 - The occurrence model excludes the near-ubiquitous dominant ASVs.
 - Seed is partly confounded with lattice row, a possible sequencing batch
   (checked on the OTU table only).
+- Seed may also be confounded with the source of the bacteria: seeds and the
+  stock algae given to seedless patches may each have carried their own
+  bacteria (we do not know whether the algal culture was axenic). The seed
+  effect may thus combine resource and inoculum.
 - *Didinium* is an observed flag, not a treatment.
 - The legacy of the bacterial inoculum was tested on composition (db-RDA)
   only; the per-ASV prey associations, notably the positive *Colpidium*
@@ -798,9 +806,11 @@ lam |>
 # Questions for the co-authors and next steps
 
 1. **Replacement dishes and sampling (KF, GL).** The replacement dishes
-   already contained bacteria (KF, from memory, 2026-12-22); GL to confirm,
-   since the 2017 paper describes sterilized medium. Did these dishes, and the
-   patches inoculated with no ciliate, receive medium from a stock culture?
+   were prepared with sterilized medium and had been colonised by bacteria
+   when added (KF, from memory, 2026-12-24); GL to confirm if possible. Did
+   the patches inoculated with no ciliate receive medium from a stock
+   culture? Was the algal culture axenic, and did seedless replacement dishes
+   also receive algae?
    Was the biofilm scraped into the sample tube for every dish?
 2. **Sequencing runs.** How were samples assigned to sequencing runs? This
    decides whether the row effect is a batch effect. Also: the two duplicated

@@ -126,13 +126,13 @@ rec$setKeywords(c("16S rRNA", "amplicon sequence variants", "metacommunity", "tr
 rec$setLicense(licence, sandbox = sandbox)
 
 # Authors as in the manuscript draft of 2026-12-19 (order of the middle authors still to be decided).
-# ORCIDs given by DBP on 2026-12-20 (check digits verified); Kawachi and Takamura have none listed (NA).
+# ORCIDs given by DBP on 2026-12-20 (check digits verified); Kawachi's added on 2026-12-24; Takamura has none listed (NA).
 authors <- tribble(
   ~firstname,   ~lastname,               ~affiliation,                                         ~orcid,
   "Diogo B.",   "Provete",               "Universidade Federal de Mato Grosso do Sul",                          "0000-0002-0097-0651",
   "Catalina",   "Cuellar-Gempeler",      "California State Polytechnic University, Humboldt",                   "0000-0002-2634-9599",
   "Kayoko",     "Fukumori",              "National Institute for Environmental Studies",                        "0000-0002-3123-9335",
-  "Masanobu",   "Kawachi",               "National Institute for Environmental Studies",                        NA_character_,
+  "Masanobu",   "Kawachi",               "Biodiversity Division, National Institute for Environmental Studies", "0000-0001-9911-0688",
   "Silke",      "Langenheder",           "Uppsala University",                                                  "0000-0002-5245-9935",
   "Jasper",     "Leavitt",               "California State Polytechnic University, Humboldt",                   "0000-0003-3147-026X",
   "Omneya Ahmed", "Osman",                "IVL Swedish Environmental Research Institute",                        "0000-0002-1289-5070",
