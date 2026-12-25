@@ -2013,4 +2013,5 @@ Paramecium, 0.31 (0.12–0.51), a mesma covariação do db-RDA. Relatório:
 - **Algas (K. Fukumori, 2026-12-24):** citar no Methods a *Chlamydomonas reinhardtii* NIES-2239 (NIES Culture Collection), 1 mL nas manchas sem semente, como em Livingston et al. (2017).
 - **Limitação nova:** semente e cultura de alga podem ter trazido bactérias diferentes, então o efeito de seed pode misturar recurso e inóculo. É inferência nossa; não sabemos se a cultura de alga era axênica.
 - **Metadados:** ORCID e afiliação de M. Kawachi incluídos em `.zenodo.json`, `49` e README do Zenodo.
+- **Lista de autores (2026-12-25):** passa a oito nomes em `.zenodo.json`, `LICENSE`, `49` e README do Zenodo. Falta corrigir o registro v1.0 no Zenodo e o docx.
 - Relatório (`21`) atualizado; falta o Methods do docx.
