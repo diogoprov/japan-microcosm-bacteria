@@ -340,10 +340,15 @@ wrap_plots(pa_, pb_, widths = c(1, 1.4))
 - The total effect of *Didinium* on bacterial occurrences is small and its
   interval includes zero (`r sprintf("%.3f", pth("total", "mean_over_otus"))`;
   `r sprintf("%.3f", pth("total", "mean_lower"))` to
-  `r sprintf("%.3f", pth("total", "mean_upper"))`). About
-  `r round(100 * pth("indirect", "prop_of_total"))`% of it runs through the
-  prey, mainly the suppression of *Paramecium*, but this indirect part also
-  includes zero.
+  `r sprintf("%.3f", pth("total", "mean_upper"))`). The
+  estimated direct part (`r sprintf("%.3f", pth("direct", "mean_over_otus"))`;
+  `r sprintf("%.3f", pth("direct", "mean_lower"))` to
+  `r sprintf("%.3f", pth("direct", "mean_upper"))`) and indirect part
+  (`r sprintf("%.3f", pth("indirect", "mean_over_otus"))`;
+  `r sprintf("%.3f", pth("indirect", "mean_lower"))` to
+  `r sprintf("%.3f", pth("indirect", "mean_upper"))`) have opposite signs and
+  nearly cancel out. The indirect part runs mainly through the suppression of
+  *Paramecium*, but its interval also includes zero.
 - *Didinium* is an observed flag (an established population), not an
   experimental treatment, and it is confounded with landscape and
   inoculation history.
@@ -950,8 +955,8 @@ rx("cascade_prey_diagnostics") |>
             by = "prey") |>
   kab("Prey models: convergence, divergent transitions, and posterior predictive check of the proportion of zero counts (observed and 95% interval of replicates)")
 paths |>
-  select(effect, mean_over_otus, mean_lower, mean_upper, prop_of_total, n_pos_0.95, n_neg_0.95) |>
-  kab("Path decomposition: mean over ASVs (95% interval), share of the total, and ASVs with support > 0.95 for a positive or negative effect", digits = 3)
+  select(effect, mean_over_otus, mean_lower, mean_upper, n_pos_0.95, n_neg_0.95) |>
+  kab("Path decomposition: mean over ASVs (95% interval), and ASVs with support > 0.95 for a positive or negative effect", digits = 3)
 chk <- rx("cascade_paths_check")
 ```
 
