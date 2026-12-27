@@ -2015,3 +2015,10 @@ Paramecium, 0.31 (0.12–0.51), a mesma covariação do db-RDA. Relatório:
 - **Metadados:** ORCID e afiliação de M. Kawachi incluídos em `.zenodo.json`, `49` e README do Zenodo.
 - **Lista de autores (2026-12-25):** passa a oito nomes em `.zenodo.json`, `LICENSE`, `49` e README do Zenodo. Falta corrigir o registro v1.0 no Zenodo e o docx.
 - Relatório (`21`) atualizado; falta o Methods do docx.
+
+## 68. Data corrigida no ENA e docx atualizado (2026-12-27)
+
+- **ENA:** as 352 amostras do PRJEB132693 passaram de `2013-07` para `2013-08-05/2013-08-08`: N3-9-9 editada no portal, H2-1-1 e as outras 350 por XML com a ação `MODIFY`. Os acessos ERS e SAMEA do recibo das 350 são os mesmos de 20/12. H2-1-1 e N2-10-10 conferidas no portal. O servidor de teste recusou o mesmo formato (erro do BioSamples). Passo a passo em `docs/ena_submission.md`. Resolve a pendência da §67.
+- **Docx:** cópia nova em tracked changes, com autores, Methods (origem das bactérias, alga, datas, placas de reposição) e Discussion (distúrbio como troca de comunidades; limitação sobre semente e inóculo) atualizados conforme a §67. Resolve as pendências do docx e do Methods na §67.
+- **Relatório (`21`):** renderizado sem erros com os textos da §67. A corrigir: na seção do predador, "About 744% of it runs through the prey" não tem sentido, porque o efeito total é quase zero.
+- **Em aberto:** registro v1.0 no Zenodo; envio das leituras (o login no FTP voltou a funcionar em 27/12; falta só a autorização de S. Langenheder); perguntas a K. Fukumori (meio nas manchas sem ciliado, alga axênica, alga nas placas de reposição sem semente, raspagem do biofilme).
