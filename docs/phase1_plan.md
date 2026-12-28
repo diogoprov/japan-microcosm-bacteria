@@ -2023,3 +2023,12 @@ Paramecium, 0.31 (0.12–0.51), a mesma covariação do db-RDA. Relatório:
 - **Relatório (`21`):** renderizado sem erros com os textos da §67. Corrigido depois da renderização: na seção do predador, "About 744% of it runs through the prey" não tinha sentido, porque o efeito total é quase zero e as partes direta e indireta têm sinais opostos. O texto agora mostra os dois efeitos com IC de 95%, e a coluna `prop_of_total` saiu da tabela do A5. Renderizado de novo em 27/12, sem erros.
 - **Zenodo:** a página do registro v1.0 lista os oito autores (corrigida em 25/12, conferida em 27/12). O `LICENSE` e o `.zenodo.json` dentro do zip da v1.0 têm a lista antiga; a v1.1 resolve.
 - **Em aberto:** envio das leituras (o login no FTP voltou a funcionar em 27/12; falta só a autorização de S. Langenheder); perguntas a K. Fukumori (meio nas manchas sem ciliado, alga axênica, alga nas placas de reposição sem semente, raspagem do biofilme).
+
+## 69. Respostas de K. Fukumori e nova versão do docx (2026-12-28)
+
+- **Confirmado (comunicação pessoal, 2026-12-28):** o experimento foi feito no NIES; a cultura de *Chlamydomonas reinhardtii* NIES-2239 era axênica (a página da cepa no NIES também diz axênica, mas com a data de fevereiro de 2018, posterior ao experimento).
+- **De memória, sem certeza:** as placas de reposição sem semente também receberam 1 mL de alga.
+- **Não confirmado:** se o biofilme foi raspado de todas as placas na semana 6. Com base no protocolo de 2013, ela acha que uma de três paisagens foi amostrada nessa semana; as amostras sequenciadas vêm de duas paisagens por nível de distúrbio (H2, H3, N2 e N3), então o desenho descrito no texto foi mantido.
+- **Limitação da §67 revista:** a parte da alga cai, porque a cultura era axênica. Fica só a semente, que pode ter levado bactérias apesar da esterilização; o efeito de seed pode não ser só de recurso.
+- **Docx:** cópia nova em tracked changes com esses pontos no Methods e na Discussion.
+- **Em aberto:** se as manchas sem ciliado receberam meio das culturas-mãe; envio das leituras (falta a autorização de S. Langenheder).
